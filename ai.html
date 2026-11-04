@@ -1,0 +1,445 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101114">
+
+    <title>community ai - speedy</title>
+    <meta name="description" content="an experimental AI shaped by community contributions.">
+
+    <link rel="icon" href="/favicon.ico?v=10" type="image/x-icon">
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        .ai-page {
+            max-width: 850px;
+            margin: auto;
+        }
+
+        .ai-banner {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 12px 15px;
+            margin: 25px 0;
+            border: 1px solid #252d3b;
+            border-radius: 9px;
+            background: #151b25;
+            color: #91baff;
+            font-size: 13px;
+        }
+
+        .ai-dot {
+            width: 7px;
+            height: 7px;
+            background: #91baff;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .ai-heading {
+            margin-bottom: 30px;
+        }
+
+        .ai-heading .eyebrow {
+            margin-bottom: 12px;
+        }
+
+        .ai-heading h1 {
+            margin-bottom: 12px;
+        }
+
+        .ai-tabs {
+            display: flex;
+            gap: 9px;
+            margin-bottom: 15px;
+        }
+
+        .ai-tab {
+            cursor: pointer;
+            font: inherit;
+            border: 1px solid #30333c;
+            background: #15171b;
+            color: #aaa;
+            padding: 9px 17px;
+            border-radius: 8px;
+        }
+
+        .ai-tab.active {
+            color: #91baff;
+            border-color: #91baff;
+            background: #182131;
+        }
+
+        .ai-panel {
+            display: none;
+        }
+
+        .ai-panel.active {
+            display: block;
+        }
+
+        .chat-box {
+            min-height: 350px;
+            max-height: 520px;
+            overflow-y: auto;
+            padding: 18px;
+            border: 1px solid #292b31;
+            border-radius: 10px;
+            background: #131519;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .chat-message {
+            max-width: 85%;
+            padding: 12px 15px;
+            border: 1px solid #292b31;
+            border-radius: 10px;
+            line-height: 1.65;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font-size: 14px;
+        }
+
+        .chat-message.user {
+            align-self: flex-end;
+            background: #1b293c;
+            border-color: #293d59;
+        }
+
+        .chat-message.ai {
+            align-self: flex-start;
+            background: #1a1c21;
+        }
+
+        .chat-message.error {
+            border-color: #633b3b;
+            color: #ffaaaa;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .chat-input-row input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .ai-input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #30333c;
+            border-radius: 8px;
+            background: #15171b;
+            color: #eee;
+            font: inherit;
+            outline: none;
+        }
+
+        .ai-input:focus {
+            border-color: #91baff;
+        }
+
+        .ai-textarea {
+            min-height: 140px;
+            resize: vertical;
+        }
+
+        .ai-submit {
+            cursor: pointer;
+            border: 1px solid #30333c;
+            border-radius: 8px;
+            padding: 11px 17px;
+            background: #91baff;
+            color: #101114;
+            font: inherit;
+            font-weight: 600;
+        }
+
+        .ai-submit:disabled {
+            opacity: .5;
+            cursor: wait;
+        }
+
+        .ai-status {
+            color: #777;
+            font-size: 12px;
+            margin-top: 12px;
+            min-height: 18px;
+        }
+
+        .teach-description {
+            margin-bottom: 18px;
+        }
+
+        .ai-info {
+            margin-top: 35px;
+            padding-top: 20px;
+            border-top: 1px solid #292b31;
+            color: #777;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        @media(max-width: 550px) {
+            .chat-message {
+                max-width: 95%;
+            }
+
+            .chat-input-row {
+                gap: 7px;
+            }
+
+            .chat-input-row button {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav class="container">
+            <a class="logo" href="/" aria-label="speedy home">:3</a>
+
+            <div class="nav-links">
+                <a href="/">home</a>
+                <a href="/#projects">projects</a>
+                <a href="https://github.com/SpeedyNotHere"
+                   target="_blank"
+                   rel="noopener noreferrer">github ↗</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="container ai-page">
+
+            <section class="hero" style="padding-bottom: 15px;">
+                <div class="hero-content ai-heading">
+                    <div class="eyebrow">experimental project · community intelligence</div>
+
+                    <h1>community ai.</h1>
+
+                    <p>
+                        an AI shaped by the things people teach it.
+                        <br>ask questions, contribute knowledge, see what happens.
+                    </p>
+                </div>
+            </section>
+
+            <div class="ai-banner">
+                <span class="ai-dot"></span>
+                experimental generation · responses may contain fictional information
+            </div>
+
+            <div class="ai-tabs">
+                <button class="ai-tab active" onclick="showTab('chat', this)">
+                    chat
+                </button>
+
+                <button class="ai-tab" onclick="showTab('teach', this)">
+                    teach
+                </button>
+            </div>
+
+            <section id="chat" class="ai-panel active">
+                <div id="messages" class="chat-box">
+                    <div class="chat-message ai">
+                        hello! ask me something.
+                    </div>
+                </div>
+
+                <div class="chat-input-row">
+                    <input
+                        class="ai-input"
+                        id="chat-input"
+                        placeholder="ask something..."
+                        maxlength="2000"
+                    >
+
+                    <button class="ai-submit" id="send" onclick="sendMessage()">
+                        send
+                    </button>
+                </div>
+
+                <div class="ai-status" id="chat-status">
+                    generation 1
+                </div>
+            </section>
+
+            <section id="teach" class="ai-panel">
+                <div class="teach-description">
+                    <h2>teach the AI.</h2>
+                    <p>
+                        contribute facts, theories, explanations, or completely
+                        fabricated ideas. your submission becomes part of its knowledge.
+                    </p>
+                </div>
+
+                <textarea
+                    class="ai-input ai-textarea"
+                    id="contribution"
+                    maxlength="2000"
+                    placeholder="teach it something..."
+                ></textarea>
+
+                <div class="chat-input-row">
+                    <button class="ai-submit"
+                            id="teach-button"
+                            onclick="teach()">
+                        submit contribution
+                    </button>
+                </div>
+
+                <div class="ai-status" id="teach-status"></div>
+            </section>
+
+            <div class="ai-info">
+                this is an experimental retrieval-based AI. its responses are
+                generated using a combination of pretrained knowledge and
+                community submissions. contributions are not independently verified.
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="container">
+        <span>© <span id="year"></span> copyright by absolutely NOBODY</span>
+        <span>website made by ai</span>
+    </footer>
+
+    <script>
+        const API = "https://community-ai.speedyezgg.workers.dev";
+
+        document.getElementById("year").textContent =
+            new Date().getFullYear();
+
+        function showTab(name, button) {
+            document.querySelectorAll(".ai-panel").forEach(panel =>
+                panel.classList.remove("active")
+            );
+
+            document.querySelectorAll(".ai-tab").forEach(tab =>
+                tab.classList.remove("active")
+            );
+
+            document.getElementById(name).classList.add("active");
+            button.classList.add("active");
+        }
+
+        function addMessage(content, type) {
+            const messages = document.getElementById("messages");
+            const element = document.createElement("div");
+
+            element.className = "chat-message " + type;
+            element.textContent = content;
+
+            messages.appendChild(element);
+            messages.scrollTop = messages.scrollHeight;
+
+            return element;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("chat-input");
+            const button = document.getElementById("send");
+            const status = document.getElementById("chat-status");
+
+            const message = input.value.trim();
+
+            if (!message || button.disabled) return;
+
+            addMessage(message, "user");
+            input.value = "";
+
+            button.disabled = true;
+            status.textContent = "thinking...";
+
+            const loading = addMessage("thinking...", "ai");
+
+            try {
+                const result = await fetch(API + "/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await result.json();
+
+                if (!result.ok) {
+                    throw new Error(data.error || "request failed");
+                }
+
+                loading.textContent = data.response || "no response received";
+                status.textContent = "generation 1";
+            } catch (error) {
+                loading.textContent = "error: " + error.message;
+                loading.classList.add("error");
+                status.textContent = "something went wrong";
+            }
+
+            button.disabled = false;
+            input.focus();
+        }
+
+        async function teach() {
+            const input = document.getElementById("contribution");
+            const button = document.getElementById("teach-button");
+            const status = document.getElementById("teach-status");
+
+            const content = input.value.trim();
+
+            if (!content || button.disabled) return;
+
+            button.disabled = true;
+            status.textContent = "submitting...";
+
+            try {
+                const result = await fetch(API + "/teach", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ content })
+                });
+
+                const data = await result.json();
+
+                if (!result.ok) {
+                    throw new Error(data.error || "submission failed");
+                }
+
+                status.textContent =
+                    data.status === "already known"
+                        ? "this contribution already exists."
+                        : "contribution accepted!";
+
+                if (data.status === "learned") {
+                    input.value = "";
+                }
+            } catch (error) {
+                status.textContent = "error: " + error.message;
+            }
+
+            button.disabled = false;
+        }
+
+        document.getElementById("chat-input").addEventListener("keydown", event => {
+            if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
