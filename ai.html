@@ -175,6 +175,44 @@
             min-height: 18px;
         }
 
+        .ai-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin: 0 0 25px;
+        }
+
+        .ai-stat {
+            padding: 13px 14px;
+            border: 1px solid #292b31;
+            border-radius: 9px;
+            background: #131519;
+            min-width: 0;
+        }
+
+        .ai-stat-label {
+            display: block;
+            color: #888;
+            font-size: 11px;
+            margin-bottom: 7px;
+        }
+
+        .ai-stat-value {
+            display: block;
+            color: #91baff;
+            font-size: 19px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .ai-stats-reset {
+            grid-column: 1 / -1;
+            color: #777;
+            font-size: 11px;
+            text-align: right;
+            margin-top: -3px;
+        }
+
         .teach-description {
             margin-bottom: 18px;
         }
@@ -199,6 +237,19 @@
 
             .chat-input-row button {
                 padding: 10px;
+            }
+
+            .ai-stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .ai-stat {
+                padding: 11px;
+            }
+
+            .ai-stat-value {
+                font-size: 17px;
             }
         }
     </style>
@@ -240,6 +291,26 @@
                 experimental generation · responses may contain fictional information
             </div>
 
+            <section class="ai-stats" aria-label="community AI statistics">
+                <div class="ai-stat">
+                    <span class="ai-stat-label">generation</span>
+                    <span class="ai-stat-value" id="stat-generation">—</span>
+                </div>
+                <div class="ai-stat">
+                    <span class="ai-stat-label">knowledge entries</span>
+                    <span class="ai-stat-value" id="stat-knowledge">—</span>
+                </div>
+                <div class="ai-stat">
+                    <span class="ai-stat-label">chats remaining</span>
+                    <span class="ai-stat-value" id="stat-chats">—</span>
+                </div>
+                <div class="ai-stat">
+                    <span class="ai-stat-label">contributions remaining</span>
+                    <span class="ai-stat-value" id="stat-contributions">—</span>
+                </div>
+                <div class="ai-stats-reset" id="stat-reset">loading statistics...</div>
+            </section>
+
             <div class="ai-tabs">
                 <button class="ai-tab active" onclick="showTab('chat', this)">
                     chat
@@ -271,7 +342,7 @@
                 </div>
 
                 <div class="ai-status" id="chat-status">
-                    generation 1
+                    generation <span id="chat-generation">—</span>
                 </div>
             </section>
 
@@ -321,6 +392,46 @@
 
         document.getElementById("year").textContent =
             new Date().getFullYear();
+
+
+        function formatReset(value) {
+            if (!value) return "reset date unavailable";
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return "reset date unavailable";
+            return "daily limits reset at " + date.toLocaleString() +
+                " · new generation starts " +
+                date.toLocaleDateString();
+        }
+
+        async function loadStats() {
+            const reset = document.getElementById("stat-reset");
+
+            try {
+                const result = await fetch(API + "/stats");
+                const data = await result.json();
+
+                if (!result.ok) {
+                    throw new Error(data.error || "could not load stats");
+                }
+
+                document.getElementById("stat-generation").textContent =
+                    data.generation ?? "—";
+                document.getElementById("stat-knowledge").textContent =
+                    data.knowledge ?? "—";
+                document.getElementById("stat-chats").textContent =
+                    data.chats_remaining ?? "—";
+                document.getElementById("stat-contributions").textContent =
+                    data.contributions_remaining ?? "—";
+                document.getElementById("chat-generation").textContent =
+                    data.generation ?? "—";
+                reset.textContent = formatReset(data.next_reset);
+            } catch (error) {
+                reset.textContent = "statistics temporarily unavailable";
+                console.error("stats error:", error);
+            }
+        }
+
+        loadStats();
 
         function showTab(name, button) {
             document.querySelectorAll(".ai-panel").forEach(panel =>
@@ -381,7 +492,9 @@
                 }
 
                 loading.textContent = data.response || "no response received";
-                status.textContent = "generation 1";
+                await loadStats();
+                status.textContent = "generation " +
+                    document.getElementById("stat-generation").textContent;
             } catch (error) {
                 loading.textContent = "error: " + error.message;
                 loading.classList.add("error");
@@ -427,6 +540,8 @@
                 if (data.status === "learned") {
                     input.value = "";
                 }
+
+                await loadStats();
             } catch (error) {
                 status.textContent = "error: " + error.message;
             }
