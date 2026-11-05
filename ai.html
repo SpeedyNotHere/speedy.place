@@ -213,6 +213,61 @@
             margin-top: -3px;
         }
 
+
+        .secret-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, .72);
+            backdrop-filter: blur(7px);
+        }
+
+        .secret-overlay.active {
+            display: flex;
+        }
+
+        .secret-dialog {
+            width: 100%;
+            max-width: 380px;
+            padding: 22px;
+            border: 1px solid #30333c;
+            border-radius: 12px;
+            background: #15171b;
+            box-shadow: 0 20px 70px rgba(0, 0, 0, .45);
+        }
+
+        .secret-dialog h2 {
+            margin: 0 0 8px;
+            font-size: 20px;
+        }
+
+        .secret-dialog p {
+            color: #888;
+            font-size: 13px;
+            margin: 0 0 16px;
+        }
+
+        .secret-actions {
+            display: flex;
+            gap: 9px;
+            margin-top: 12px;
+        }
+
+        .secret-actions button {
+            flex: 1;
+        }
+
+        .secret-error {
+            min-height: 18px;
+            margin-top: 10px;
+            color: #ffaaaa;
+            font-size: 12px;
+        }
+
         .teach-description {
             margin-bottom: 18px;
         }
@@ -373,6 +428,27 @@
                 <div class="ai-status" id="teach-status"></div>
             </section>
 
+
+            <div class="secret-overlay" id="secret-overlay">
+                <div class="secret-dialog" role="dialog" aria-modal="true"
+                     aria-labelledby="secret-title">
+                    <h2 id="secret-title">restricted access.</h2>
+                    <p>enter the secret password to unlock unlimited access.</p>
+                    <input class="ai-input" id="secret-password"
+                           type="password" placeholder="secret password"
+                           autocomplete="current-password">
+                    <div class="secret-actions">
+                        <button class="ai-submit" onclick="unlockUnlimited()">
+                            unlock
+                        </button>
+                        <button class="ai-tab" onclick="closeSecretPrompt()">
+                            cancel
+                        </button>
+                    </div>
+                    <div class="secret-error" id="secret-error"></div>
+                </div>
+            </div>
+
             <div class="ai-info">
                 this is an experimental retrieval-based AI. its responses are
                 generated using a combination of pretrained knowledge and
@@ -433,6 +509,53 @@
 
         loadStats();
 
+        let emptySendClicks = 0;
+
+        function openSecretPrompt() {
+            document.getElementById("secret-overlay").classList.add("active");
+            document.getElementById("secret-password").focus();
+            document.getElementById("secret-error").textContent = "";
+        }
+
+        function closeSecretPrompt() {
+            document.getElementById("secret-overlay").classList.remove("active");
+            document.getElementById("secret-password").value = "";
+        }
+
+        async function unlockUnlimited() {
+            const password = document.getElementById("secret-password").value;
+            const error = document.getElementById("secret-error");
+
+            if (!password) {
+                error.textContent = "enter a password first.";
+                return;
+            }
+
+            error.textContent = "checking...";
+
+            try {
+                const result = await fetch(API + "/unlock", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ password })
+                });
+
+                const data = await result.json();
+
+                if (!result.ok || !data.token) {
+                    throw new Error(data.error || "incorrect password");
+                }
+
+                sessionStorage.setItem("community_ai_access_token", data.token);
+                closeSecretPrompt();
+                document.getElementById("chat-status").textContent =
+                    "unlimited access enabled";
+                await loadStats();
+            } catch (err) {
+                error.textContent = err.message;
+            }
+        }
+
         function showTab(name, button) {
             document.querySelectorAll(".ai-panel").forEach(panel =>
                 panel.classList.remove("active")
@@ -466,8 +589,18 @@
 
             const message = input.value.trim();
 
-            if (!message || button.disabled) return;
+            if (button.disabled) return;
 
+            if (!message) {
+                emptySendClicks++;
+                if (emptySendClicks >= 5) {
+                    emptySendClicks = 0;
+                    openSecretPrompt();
+                }
+                return;
+            }
+
+            emptySendClicks = 0;
             addMessage(message, "user");
             input.value = "";
 
@@ -480,7 +613,11 @@
                 const result = await fetch(API + "/chat", {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json"
+                        "Content-Type": "application/json",
+                        ...(sessionStorage.getItem("community_ai_access_token")
+                            ? { "Authorization": "Bearer " +
+                                sessionStorage.getItem("community_ai_access_token") }
+                            : {})
                     },
                     body: JSON.stringify({ message })
                 });
@@ -521,7 +658,11 @@
                 const result = await fetch(API + "/teach", {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json"
+                        "Content-Type": "application/json",
+                        ...(sessionStorage.getItem("community_ai_access_token")
+                            ? { "Authorization": "Bearer " +
+                                sessionStorage.getItem("community_ai_access_token") }
+                            : {})
                     },
                     body: JSON.stringify({ content })
                 });
