@@ -1,260 +1,333 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101114">
-  <title>admin · speedy</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg:#101114; --panel:#15171b; --panel2:#191c22; --line:#282c34;
-      --text:#eceef3; --muted:#9299a7; --blue:#91baff; --blue2:#b5d1ff;
-      --green:#8bd5a8; --yellow:#e9c982; --red:#f08d96;
-      font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-    }
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--text);min-height:100vh}
-    button,input,select,textarea{font:inherit}
-    button{cursor:pointer}
-    .shell{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}
-    aside{position:sticky;top:0;height:100vh;padding:25px 16px;border-right:1px solid var(--line);background:#121418;display:flex;flex-direction:column}
-    .brand{display:flex;align-items:center;gap:11px;padding:0 10px 28px}
-    .logo{width:34px;height:34px;border:1px solid #39465a;border-radius:11px;display:grid;place-items:center;color:var(--blue);font-weight:700}
-    .brand strong{font-size:15px;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
-    .nav-label{padding:12px 10px 8px;color:#687181;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
-    nav{display:grid;gap:4px}
-    .nav-item{width:100%;display:flex;align-items:center;gap:11px;padding:10px 11px;border:1px solid transparent;border-radius:9px;background:transparent;color:#aeb5c1;text-align:left;font-size:13px}
-    .nav-item:hover{background:#1a1e25;color:var(--text)}
-    .nav-item.active{background:#1a2637;border-color:#2c405d;color:var(--blue2)}
-    .nav-icon{width:17px;text-align:center;color:inherit;font-size:14px}
-    .side-bottom{margin-top:auto;padding:14px 10px 2px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.6}
-    .side-bottom a{color:var(--blue);text-decoration:none}
-    main{min-width:0;padding:32px clamp(18px,4vw,54px) 60px;max-width:1500px;width:100%;margin:0 auto}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px}
-    .crumb{font-size:12px;color:var(--muted)}.crumb span{color:var(--text)}
-    .top-actions{display:flex;align-items:center;gap:10px}
-    .status{display:inline-flex;align-items:center;gap:7px;color:var(--green);font-size:11px;padding:7px 10px;border:1px solid #294333;border-radius:99px;background:#142019}
-    .dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
-    .avatar{width:31px;height:31px;border:1px solid #39404b;border-radius:50%;display:grid;place-items:center;color:var(--blue);font-size:12px}
-    h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}
-    .subtitle{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
-    .heading-row{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:25px}
-    .button{border:1px solid #35465e;background:#1b2a3e;color:var(--blue2);padding:9px 13px;border-radius:8px;font-size:12px;font-weight:600}
-    .button:hover{background:#233751}.button.secondary{background:#191c22;border-color:var(--line);color:#c4cad4}
-    .button.danger{background:#2b1a1e;border-color:#593039;color:#ffb0b6}
-    .grid{display:grid;gap:14px}
-    .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}
-    .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px}
-    .stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px}
-    .stat-icon{width:28px;height:28px;border:1px solid #303846;border-radius:8px;display:grid;place-items:center;color:var(--blue)}
-    .stat-value{font-size:26px;font-weight:650;letter-spacing:-.7px;margin:13px 0 4px}
-    .stat-note{font-size:11px;color:var(--muted)}
-    .two-col{grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr)}
-    .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
-    .card-head h2{font-size:13px;margin:0;font-weight:650}
-    .muted{color:var(--muted)}
-    .tag{font-size:10px;color:var(--yellow);background:#282316;border:1px solid #4a3d22;padding:4px 7px;border-radius:99px}
-    .activity{display:grid;gap:0}
-    .activity-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:12px}
-    .activity-row:first-child{border-top:0}
-    .activity-mark{width:30px;height:30px;flex:none;border-radius:9px;background:#202a38;color:var(--blue);display:grid;place-items:center}
-    .activity-row strong{display:block;font-weight:550;margin-bottom:3px}
-    .activity-row small{color:var(--muted);font-size:10px}
-    .activity-row time{margin-left:auto;color:var(--muted);font-size:10px;white-space:nowrap}
-    .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .quick{padding:14px;border:1px solid var(--line);border-radius:10px;background:#171a20;text-align:left;color:var(--text)}
-    .quick:hover{border-color:#465b78;background:#1b2029}
-    .quick b{display:block;font-size:12px;margin:8px 0 4px}.quick small{font-size:10px;color:var(--muted);line-height:1.5}
-    .quick-icon{font-size:16px;color:var(--blue)}
-    .section{display:none}.section.active{display:block}
-    .section-title{font-size:18px;margin:0 0 6px}.section-desc{font-size:12px;color:var(--muted);margin:0 0 22px;line-height:1.6}
-    .notice{border:1px solid #39445a;background:#171e29;color:#bdcce1;border-radius:10px;padding:13px 15px;font-size:12px;line-height:1.6;margin-bottom:17px}
-    .toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
-    .field{background:#111318;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 11px;font-size:12px;min-width:0}
-    .search{width:min(320px,100%)}
-    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
-    table{width:100%;border-collapse:collapse;min-width:620px;text-align:left}
-    th,td{padding:12px 14px;border-bottom:1px solid var(--line);font-size:11px}
-    th{color:var(--muted);font-weight:600;background:#171a20}
-    td{color:#d8dce4}tr:last-child td{border-bottom:0}
-    .empty{text-align:center;padding:35px;color:var(--muted);font-size:12px}
-    .placeholder-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .placeholder{min-height:130px}
-    .placeholder h3{font-size:13px;margin:0 0 7px}.placeholder p{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
-    .toast{position:fixed;right:22px;bottom:22px;background:#202630;border:1px solid #3b4657;color:#e8edf5;padding:11px 15px;border-radius:9px;font-size:12px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:5}
-    .toast.show{opacity:1;transform:translateY(0)}
-    .mobile-menu{display:none}
-    @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}}
-    @media(max-width:650px){
-      .shell{grid-template-columns:1fr}aside{position:relative;height:auto;padding:14px;border-right:0;border-bottom:1px solid var(--line)}
-      .brand{padding:0 4px 12px}.nav-label,.side-bottom{display:none}nav{display:flex;overflow:auto;padding-bottom:2px}
-      .nav-item{width:auto;white-space:nowrap;padding:8px 10px}.nav-icon{display:none}
-      main{padding:22px 15px 45px}.topbar{margin-bottom:25px}.heading-row{align-items:flex-start;flex-direction:column}
-      .quick-grid,.placeholder-grid{grid-template-columns:1fr}.status{font-size:0;padding:8px}.status .dot{width:7px;height:7px}
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101114">
+<title>admin · speedy</title>
+<style>
+:root{color-scheme:dark;--bg:#101114;--panel:#15171b;--panel2:#191c22;--line:#282c34;--text:#eceef3;--muted:#9299a7;--blue:#91baff;--blue2:#b5d1ff;--green:#8bd5a8;--yellow:#e9c982;--red:#f08d96;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);min-height:100vh}button,input,select,textarea{font:inherit}button{cursor:pointer}
+.shell{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}aside{position:sticky;top:0;height:100vh;padding:25px 16px;border-right:1px solid var(--line);background:#121418;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:11px;padding:0 10px 28px}.logo{width:34px;height:34px;border:1px solid #39465a;border-radius:11px;display:grid;place-items:center;color:var(--blue);font-weight:700}.brand strong{font-size:15px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.nav-label{padding:12px 10px 8px;color:#687181;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}nav{display:grid;gap:4px}.nav-item{width:100%;display:flex;align-items:center;gap:11px;padding:10px 11px;border:1px solid transparent;border-radius:9px;background:transparent;color:#aeb5c1;text-align:left;font-size:13px}.nav-item:hover{background:#1a1e25;color:var(--text)}.nav-item.active{background:#1a2637;border-color:#2c405d;color:var(--blue2)}.nav-icon{width:17px;text-align:center}
+.side-bottom{margin-top:auto;padding:14px 10px 2px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.8}.side-bottom a{color:var(--blue);text-decoration:none}
+main{min-width:0;padding:32px clamp(18px,4vw,54px) 60px;max-width:1500px;width:100%;margin:0 auto}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px}.crumb{font-size:12px;color:var(--muted)}.crumb span{color:var(--text)}.top-actions{display:flex;align-items:center;gap:10px}.status{display:inline-flex;align-items:center;gap:7px;color:var(--green);font-size:11px;padding:7px 10px;border:1px solid #294333;border-radius:99px;background:#142019}.dot{width:6px;height:6px;border-radius:50%;background:var(--green)}.avatar{width:31px;height:31px;border:1px solid #39404b;border-radius:50%;display:grid;place-items:center;color:var(--blue);font-size:12px}
+h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{margin:0;color:var(--muted);font-size:13px;line-height:1.6}.heading-row{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:25px}
+.button{border:1px solid #35465e;background:#1b2a3e;color:var(--blue2);padding:9px 13px;border-radius:8px;font-size:12px;font-weight:600}.button:hover{background:#233751}.button.secondary{background:#191c22;border-color:var(--line);color:#c4cad4}.button.danger{background:#2b1a1e;border-color:#593039;color:#ffb0b6}.button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;gap:14px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px}.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px}.stat-icon{width:28px;height:28px;border:1px solid #303846;border-radius:8px;display:grid;place-items:center;color:var(--blue)}.stat-value{font-size:26px;font-weight:650;letter-spacing:-.7px;margin:13px 0 4px}.stat-note{font-size:11px;color:var(--muted)}.two-col{grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr)}.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.card-head h2{font-size:13px;margin:0;font-weight:650}.muted{color:var(--muted)}.tag{font-size:10px;color:var(--yellow);background:#282316;border:1px solid #4a3d22;padding:4px 7px;border-radius:99px}
+.activity{display:grid}.activity-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:12px}.activity-row:first-child{border-top:0}.activity-mark{width:30px;height:30px;flex:none;border-radius:9px;background:#202a38;color:var(--blue);display:grid;place-items:center}.activity-row strong{display:block;font-weight:550;margin-bottom:3px}.activity-row small{color:var(--muted);font-size:10px}.activity-row time{margin-left:auto;color:var(--muted);font-size:10px;white-space:nowrap}
+.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick{padding:14px;border:1px solid var(--line);border-radius:10px;background:#171a20;text-align:left;color:var(--text)}.quick:hover{border-color:#465b78;background:#1b2029}.quick b{display:block;font-size:12px;margin:8px 0 4px}.quick small{font-size:10px;color:var(--muted);line-height:1.5}.quick-icon{font-size:16px;color:var(--blue)}
+.section{display:none}.section.active{display:block}.section-desc{font-size:12px;color:var(--muted);margin:0 0 22px;line-height:1.6}.notice{border:1px solid #39445a;background:#171e29;color:#bdcce1;border-radius:10px;padding:13px 15px;font-size:12px;line-height:1.6;margin-bottom:17px}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.field{background:#111318;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 11px;font-size:12px;min-width:0}.field:focus{outline:1px solid #5879a5;border-color:#5879a5}.search{width:min(320px,100%)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px;background:var(--panel)}table{width:100%;border-collapse:collapse;min-width:650px;text-align:left}th,td{padding:12px 14px;border-bottom:1px solid var(--line);font-size:11px}th{color:var(--muted);font-weight:600;background:#171a20}td{color:#d8dce4}tr:last-child td{border-bottom:0}.empty{text-align:center;padding:35px;color:var(--muted);font-size:12px}.entry-content{max-width:560px;white-space:normal;overflow-wrap:anywhere;line-height:1.5}.row-actions{display:flex;gap:6px}.small-button{border:1px solid var(--line);background:#1a1d23;color:#dce3ee;border-radius:6px;padding:6px 8px;font-size:10px}.small-button:hover{border-color:#536780}.small-button.delete{color:#ffabb2;border-color:#523039}.placeholder-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.placeholder{min-height:130px}.placeholder h3{font-size:13px;margin:0 0 7px}.placeholder p{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
+.modal-backdrop{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}.modal-backdrop.show{display:flex}.modal{width:min(520px,100%);background:#171a20;border:1px solid #343b48;border-radius:13px;padding:20px;box-shadow:0 20px 80px #0009}.modal h2{font-size:17px;margin:0 0 7px}.modal p{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 16px}.modal label{display:block;font-size:11px;color:var(--muted);margin:12px 0 6px}.modal input,.modal textarea{width:100%}.modal textarea{min-height:120px;resize:vertical}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}
+.toast{position:fixed;right:22px;bottom:22px;background:#202630;border:1px solid #3b4657;color:#e8edf5;padding:11px 15px;border-radius:9px;font-size:12px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:30}.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}}
+@media(max-width:650px){.shell{grid-template-columns:1fr}aside{position:relative;height:auto;padding:14px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0 4px 12px}.nav-label,.side-bottom{display:none}nav{display:flex;overflow:auto;padding-bottom:2px}.nav-item{width:auto;white-space:nowrap;padding:8px 10px}.nav-icon{display:none}main{padding:22px 15px 45px}.topbar{margin-bottom:25px}.heading-row{align-items:flex-start;flex-direction:column}.quick-grid,.placeholder-grid{grid-template-columns:1fr}.status{font-size:0;padding:8px}.status .dot{width:7px;height:7px}}
+</style>
 </head>
 <body>
 <div class="shell">
-  <aside>
-    <div class="brand">
-      <div class="logo">:3</div>
-      <div><strong>speedy.place</strong><small>control panel</small></div>
+<aside>
+  <div class="brand"><div class="logo">:3</div><div><strong>speedy.place</strong><small>control panel</small></div></div>
+  <div class="nav-label">workspace</div>
+  <nav aria-label="admin navigation">
+    <button class="nav-item active" data-section="overview"><span class="nav-icon">⌂</span>overview</button>
+    <button class="nav-item" data-section="knowledge"><span class="nav-icon">◇</span>ai knowledge</button>
+    <button class="nav-item" data-section="users"><span class="nav-icon">◎</span>users & bans</button>
+    <button class="nav-item" data-section="pages"><span class="nav-icon">▤</span>page manager</button>
+    <button class="nav-item" data-section="website"><span class="nav-icon">◈</span>website</button>
+  </nav>
+  <div class="side-bottom"><div>admin interface</div><a href="/">← back to speedy.place</a><br><button class="small-button" id="change-key">change admin key</button></div>
+</aside>
+<main>
+  <div class="topbar"><div class="crumb">speedy.place / <span id="crumb-current">overview</span></div><div class="top-actions"><span class="status"><span class="dot"></span><span id="connection-label">checking connection</span></span><div class="avatar">a</div></div></div>
+  <section class="section active" id="overview">
+    <div class="heading-row"><div><h1>overview</h1><p class="subtitle">your little corner of the internet, all in one place.</p></div><button class="button secondary" id="refresh-stats">↻ refresh stats</button></div>
+    <div class="grid stats">
+      <div class="card"><div class="stat-top">knowledge entries <span class="stat-icon">◇</span></div><div class="stat-value" id="stat-knowledge">—</div><div class="stat-note">current AI generation</div></div>
+      <div class="card"><div class="stat-top">generation <span class="stat-icon">↻</span></div><div class="stat-value" id="stat-generation">—</div><div class="stat-note">active knowledge cycle</div></div>
+      <div class="card"><div class="stat-top">chats available <span class="stat-icon">◌</span></div><div class="stat-value" id="stat-chats">—</div><div class="stat-note">per visitor, daily</div></div>
+      <div class="card"><div class="stat-top">contributions <span class="stat-icon">＋</span></div><div class="stat-value" id="stat-contributions">—</div><div class="stat-note">per visitor, daily</div></div>
     </div>
-    <div class="nav-label">workspace</div>
-    <nav aria-label="admin navigation">
-      <button class="nav-item active" data-section="overview"><span class="nav-icon">⌂</span>overview</button>
-      <button class="nav-item" data-section="knowledge"><span class="nav-icon">◇</span>ai knowledge</button>
-      <button class="nav-item" data-section="users"><span class="nav-icon">◎</span>users & bans</button>
-      <button class="nav-item" data-section="pages"><span class="nav-icon">▤</span>page manager</button>
-      <button class="nav-item" data-section="website"><span class="nav-icon">◈</span>website</button>
-    </nav>
-    <div class="side-bottom">
-      <div>admin interface · prototype</div>
-      <a href="/">← back to speedy.place</a>
+    <div class="grid two-col">
+      <div class="card"><div class="card-head"><h2>system status</h2><span class="tag">live data</span></div><div class="activity">
+        <div class="activity-row"><div class="activity-mark">◇</div><div><strong>knowledge API</strong><small id="knowledge-status">waiting for connection</small></div><time id="knowledge-status-time">—</time></div>
+        <div class="activity-row"><div class="activity-mark">◎</div><div><strong>admin authentication</strong><small id="auth-status">not checked</small></div><time id="auth-status-time">—</time></div>
+      </div></div>
+      <div class="card"><div class="card-head"><h2>quick actions</h2><span class="muted" style="font-size:10px">shortcuts</span></div><div class="grid quick-grid">
+        <button class="quick" data-go="knowledge"><span class="quick-icon">◇</span><b>manage knowledge</b><small>add, edit and remove AI entries</small></button>
+        <button class="quick" data-go="users"><span class="quick-icon">◎</span><b>manage users</b><small>moderation tools coming later</small></button>
+      </div></div>
     </div>
-  </aside>
-
-  <main>
-    <div class="topbar">
-      <div class="crumb">speedy.place / <span id="crumb-current">overview</span></div>
-      <div class="top-actions"><span class="status"><span class="dot"></span>interface preview</span><div class="avatar">a</div></div>
+  </section>
+  <section class="section" id="knowledge">
+    <div class="heading-row"><div><h1>ai knowledge</h1><p class="subtitle">inspect and manage what the community AI has learned.</p></div><button class="button" id="add-entry">＋ add entry</button></div>
+    <div class="notice">changes are applied directly to the community AI database. deleting an entry is permanent. older generations can be viewed, but edits and additions apply to the current generation.</div>
+    <div class="toolbar">
+      <input class="field search" id="knowledge-search" placeholder="search knowledge entries...">
+      <select class="field" id="generation-filter"><option value="current">current generation</option><option value="all">all generations</option></select>
+      <button class="button secondary" id="refresh-knowledge">↻ refresh</button>
+      <span class="muted" id="entry-count" style="font-size:11px"></span>
     </div>
+    <div class="table-wrap"><table><thead><tr><th style="width:65px">id</th><th>knowledge entry</th><th>generation</th><th style="width:145px">actions</th></tr></thead><tbody id="knowledge-body"><tr><td colspan="4" class="empty">enter your admin key to load entries.</td></tr></tbody></table></div>
+  </section>
+  <section class="section" id="users">
+    <h1>users & bans</h1><p class="section-desc">manage access, restrictions and moderation.</p>
+    <div class="notice">user management is not connected yet. the current Worker does not have ban or visitor-management endpoints. this section is a placeholder, not a working control.</div>
+    <div class="grid placeholder-grid">
+      <div class="card placeholder"><h3>visitor lookup</h3><p>find a visitor by internal identifier and inspect usage and access status.</p></div>
+      <div class="card placeholder"><h3>active restrictions</h3><p>view temporary bans and IP-based blocks.</p></div>
+      <div class="card placeholder"><h3>unlimited access</h3><p>revoke compromised unlimited-access tokens.</p></div>
+      <div class="card placeholder"><h3>moderation log</h3><p>see who applied a restriction, when it happened and why.</p></div>
+    </div>
+  </section>
+  <section class="section" id="pages">
+    <h1>page manager</h1><p class="section-desc">create and publish new speedy.place pages remotely.</p>
+    <div class="notice">page publishing is not connected yet. it needs a storage and routing layer before the dashboard can publish pages.</div>
+    <div class="card placeholder"><h3>dynamic page publishing</h3><p>this will support creating a URL path and publishing HTML/CSS/JS after the page storage system is implemented.</p></div>
+  </section>
+  <section class="section" id="website">
+    <h1>website</h1><p class="section-desc">manage public-facing content and site-wide behavior.</p>
+    <div class="grid placeholder-grid">
+      <div class="card placeholder"><h3>homepage content</h3><p>edit hero text, descriptions, announcements and featured projects.</p></div>
+      <div class="card placeholder"><h3>navigation</h3><p>add, remove and reorder links in the site navigation.</p></div>
+      <div class="card placeholder"><h3>maintenance mode</h3><p>temporarily show a maintenance page while keeping admin access available.</p></div>
+      <div class="card placeholder"><h3>redirects</h3><p>manage old URLs and custom redirects.</p></div>
+    </div>
+  </section>
+</main>
+</div>
 
-    <section class="section active" id="overview">
-      <div class="heading-row">
-        <div><h1>overview</h1><p class="subtitle">your little corner of the internet, all in one place.</p></div>
-        <button class="button secondary" id="refresh-stats">↻ refresh stats</button>
-      </div>
-      <div class="grid stats">
-        <div class="card"><div class="stat-top">knowledge entries <span class="stat-icon">◇</span></div><div class="stat-value" id="stat-knowledge">—</div><div class="stat-note">current AI generation</div></div>
-        <div class="card"><div class="stat-top">generation <span class="stat-icon">↻</span></div><div class="stat-value" id="stat-generation">—</div><div class="stat-note">active knowledge cycle</div></div>
-        <div class="card"><div class="stat-top">chats available <span class="stat-icon">◌</span></div><div class="stat-value" id="stat-chats">—</div><div class="stat-note">per visitor, daily</div></div>
-        <div class="card"><div class="stat-top">contributions <span class="stat-icon">＋</span></div><div class="stat-value" id="stat-contributions">—</div><div class="stat-note">per visitor, daily</div></div>
-      </div>
-      <div class="grid two-col">
-        <div class="card">
-          <div class="card-head"><h2>recent activity</h2><span class="tag">preview data</span></div>
-          <div class="activity">
-            <div class="activity-row"><div class="activity-mark">◇</div><div><strong>knowledge management</strong><small>add, edit and remove AI entries</small></div><time>planned</time></div>
-            <div class="activity-row"><div class="activity-mark">◎</div><div><strong>user moderation</strong><small>review reports and manage bans</small></div><time>planned</time></div>
-            <div class="activity-row"><div class="activity-mark">▤</div><div><strong>dynamic pages</strong><small>publish pages from the dashboard</small></div><time>planned</time></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h2>quick actions</h2><span class="muted" style="font-size:10px">shortcuts</span></div>
-          <div class="grid quick-grid">
-            <button class="quick" data-go="knowledge"><span class="quick-icon">◇</span><b>manage knowledge</b><small>browse AI entries</small></button>
-            <button class="quick" data-go="users"><span class="quick-icon">◎</span><b>manage users</b><small>bans and restrictions</small></button>
-            <button class="quick" data-go="pages"><span class="quick-icon">▤</span><b>create a page</b><small>publish a new sublink</small></button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="knowledge">
-      <div class="heading-row"><div><h1>ai knowledge</h1><p class="subtitle">inspect and manage what the community AI has learned.</p></div><button class="button" data-toast="knowledge API is not connected yet">＋ add entry</button></div>
-      <div class="notice">read-only preview for now. the existing Worker does not expose authenticated admin endpoints yet, so changes are intentionally disabled until we add them.</div>
-      <div class="toolbar"><input class="field search" placeholder="search knowledge entries..." disabled><select class="field" disabled><option>current generation</option></select><button class="button secondary" data-toast="connect the admin API to load entries">refresh</button></div>
-      <div class="table-wrap"><table><thead><tr><th>entry</th><th>generation</th><th>created</th><th>status</th><th>actions</th></tr></thead><tbody><tr><td colspan="5" class="empty">knowledge entries will appear here once the admin API is connected.</td></tr></tbody></table></div>
-    </section>
-
-    <section class="section" id="users">
-      <h1>users & bans</h1><p class="section-desc">manage access, restrictions and moderation.</p>
-      <div class="notice">user management is not connected yet. bans must be enforced by the Worker, not just hidden in this interface. IP addresses can be shared or change, so temporary restrictions and hashed identifiers are safer defaults.</div>
-      <div class="grid placeholder-grid">
-        <div class="card placeholder"><h3>visitor lookup</h3><p>find a visitor by their internal identifier and inspect usage, access status and moderation history.</p></div>
-        <div class="card placeholder"><h3>active restrictions</h3><p>view temporary bans, permanent account restrictions and IP-based blocks.</p></div>
-        <div class="card placeholder"><h3>unlimited access</h3><p>revoke compromised unlimited-access tokens without changing the global signing secret.</p></div>
-        <div class="card placeholder"><h3>moderation log</h3><p>see who applied a restriction, when it happened and why.</p></div>
-      </div>
-    </section>
-
-    <section class="section" id="pages">
-      <h1>page manager</h1><p class="section-desc">create and publish new speedy.place pages remotely.</p>
-      <div class="notice">page publishing needs a storage and routing layer first. this prototype does not execute or publish code yet.</div>
-      <div class="card" style="max-width:760px">
-        <div class="card-head"><h2>new page</h2><span class="tag">not connected</span></div>
-        <div class="grid" style="gap:12px">
-          <label style="font-size:11px;color:var(--muted)">page title<input class="field" style="display:block;width:100%;margin-top:6px" placeholder="my new page" disabled></label>
-          <label style="font-size:11px;color:var(--muted)">URL path<input class="field" style="display:block;width:100%;margin-top:6px" placeholder="/projects/my-page" disabled></label>
-          <label style="font-size:11px;color:var(--muted)">page code<textarea class="field" style="display:block;width:100%;min-height:180px;margin-top:6px;resize:vertical" placeholder="<!-- html goes here -->" disabled></textarea></label>
-          <div><button class="button" data-toast="page publishing will be enabled after storage and routing are configured">publish page</button></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="website">
-      <h1>website</h1><p class="section-desc">manage public-facing content and site-wide behavior.</p>
-      <div class="grid placeholder-grid">
-        <div class="card placeholder"><h3>homepage content</h3><p>edit hero text, descriptions, announcements and featured projects.</p></div>
-        <div class="card placeholder"><h3>navigation</h3><p>add, remove and reorder links in the site navigation.</p></div>
-        <div class="card placeholder"><h3>maintenance mode</h3><p>temporarily show a maintenance page while keeping admin access available.</p></div>
-        <div class="card placeholder"><h3>redirects</h3><p>manage old URLs and custom redirects.</p></div>
-      </div>
-    </section>
-  </main>
+<div class="modal-backdrop" id="key-modal">
+  <div class="modal">
+    <h2>admin authentication</h2>
+    <p>enter your Cloudflare Worker admin key. it is kept in this tab's memory and is not saved to local storage.</p>
+    <label for="admin-key-input">admin key</label><input class="field" id="admin-key-input" type="password" autocomplete="off" placeholder="enter admin key">
+    <div class="modal-actions"><button class="button secondary" id="key-cancel">cancel</button><button class="button" id="key-save">connect</button></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="entry-modal">
+  <div class="modal">
+    <h2 id="entry-modal-title">add knowledge entry</h2>
+    <p id="entry-modal-desc">add a new fact to the current generation.</p>
+    <label for="entry-content">knowledge content</label><textarea class="field" id="entry-content" maxlength="500" placeholder="enter a knowledge entry..."></textarea>
+    <div class="modal-actions"><button class="button secondary" id="entry-cancel">cancel</button><button class="button" id="entry-save">save entry</button></div>
+  </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script>
-  const API = "https://community-ai.speedyezgg.workers.dev";
-  const toast = document.getElementById("toast");
-  let toastTimer;
+const API = "https://community-ai.speedyezgg.workers.dev";
+let adminKey = "";
+let editingId = null;
+let entries = [];
+let toastTimer;
 
-  function showToast(message) {
-    toast.textContent = message;
-    toast.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+const $ = id => document.getElementById(id);
+function showToast(message) {
+  $("toast").textContent = message;
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2800);
+}
+function openSection(name) {
+  document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === name));
+  document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.section === name));
+  const active = document.querySelector(`.nav-item[data-section="${name}"]`);
+  $("crumb-current").textContent = active ? active.textContent.trim() : name;
+  history.replaceState(null, "", "#" + name);
+  if (name === "knowledge" && adminKey) loadKnowledge();
+}
+document.querySelectorAll(".nav-item").forEach(b => b.addEventListener("click", () => openSection(b.dataset.section)));
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => openSection(b.dataset.go)));
+
+function showKeyModal() {
+  $("admin-key-input").value = "";
+  $("key-modal").classList.add("show");
+  setTimeout(() => $("admin-key-input").focus(), 50);
+}
+function setConnection(connected, label) {
+  $("connection-label").textContent = label;
+  $("knowledge-status").textContent = connected ? "connected and responding" : "connection not verified";
+  $("knowledge-status-time").textContent = connected ? "online" : "offline";
+}
+async function apiRequest(path, options = {}) {
+  if (!adminKey) {
+    showKeyModal();
+    throw new Error("enter your admin key first");
   }
-
-  function openSection(name) {
-    document.querySelectorAll(".section").forEach(section => {
-      section.classList.toggle("active", section.id === name);
-    });
-    document.querySelectorAll(".nav-item").forEach(button => {
-      button.classList.toggle("active", button.dataset.section === name);
-    });
-    const active = document.querySelector(`.nav-item[data-section="${name}"]`);
-    document.getElementById("crumb-current").textContent = active ? active.textContent.trim() : name;
-    history.replaceState(null, "", "#" + name);
+  const headers = new Headers(options.headers || {});
+  headers.set("X-Admin-Key", adminKey);
+  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  const response = await fetch(API + path, {...options, headers});
+  let data;
+  try { data = await response.json(); } catch { data = {}; }
+  if (response.status === 401) {
+    adminKey = "";
+    $("auth-status").textContent = "key rejected";
+    $("auth-status-time").textContent = "unauthorized";
+    showKeyModal();
+    throw new Error("admin key rejected. check the key and try again.");
   }
+  if (!response.ok) throw new Error(data.error || `request failed (${response.status})`);
+  return data;
+}
+async function verifyKey() {
+  const candidate = $("admin-key-input").value.trim();
+  if (!candidate) return showToast("enter your admin key");
+  const old = adminKey;
+  adminKey = candidate;
+  $("key-save").disabled = true;
+  $("key-save").textContent = "checking...";
+  try {
+    await apiRequest("/admin/knowledge");
+    $("key-modal").classList.remove("show");
+    $("auth-status").textContent = "authenticated";
+    $("auth-status-time").textContent = "verified";
+    setConnection(true, "worker connected");
+    showToast("admin connected");
+    await Promise.all([loadStats(), loadKnowledge()]);
+  } catch (error) {
+    adminKey = old;
+    showToast(error.message);
+  } finally {
+    $("key-save").disabled = false;
+    $("key-save").textContent = "connect";
+  }
+}
+$("key-save").addEventListener("click", verifyKey);
+$("admin-key-input").addEventListener("keydown", e => { if (e.key === "Enter") verifyKey(); });
+$("key-cancel").addEventListener("click", () => $("key-modal").classList.remove("show"));
+$("change-key").addEventListener("click", showKeyModal);
 
-  document.querySelectorAll(".nav-item").forEach(button => {
-    button.addEventListener("click", () => openSection(button.dataset.section));
-  });
-  document.querySelectorAll("[data-go]").forEach(button => {
-    button.addEventListener("click", () => openSection(button.dataset.go));
-  });
-  document.querySelectorAll("[data-toast]").forEach(button => {
-    button.addEventListener("click", () => showToast(button.dataset.toast));
-  });
+async function loadStats() {
+  try {
+    const response = await fetch(API + "/stats");
+    if (!response.ok) throw new Error("stats unavailable");
+    const data = await response.json();
+    $("stat-knowledge").textContent = data.knowledge ?? "—";
+    $("stat-generation").textContent = data.generation ?? "—";
+    $("stat-chats").textContent = data.unlimited ? "unlimited" : (data.chats_remaining ?? "—");
+    $("stat-contributions").textContent = data.unlimited ? "unlimited" : (data.contributions_remaining ?? "—");
+    setConnection(true, "worker online");
+  } catch {
+    setConnection(false, "worker unavailable");
+    showToast("couldn't load public AI stats");
+  }
+}
+$("refresh-stats").addEventListener("click", loadStats);
 
-  async function loadStats() {
-    const button = document.getElementById("refresh-stats");
-    button.textContent = "loading...";
-    button.disabled = true;
-    try {
-      const response = await fetch(API + "/stats");
-      if (!response.ok) throw new Error("stats request failed");
-      const data = await response.json();
-      document.getElementById("stat-knowledge").textContent = data.knowledge ?? "—";
-      document.getElementById("stat-generation").textContent = data.generation ?? "—";
-      document.getElementById("stat-chats").textContent = data.unlimited ? "unlimited" : (data.chats_remaining ?? "—");
-      document.getElementById("stat-contributions").textContent = data.unlimited ? "unlimited" : (data.contributions_remaining ?? "—");
-    } catch {
-      showToast("couldn't load AI stats. check the Worker connection.");
-    } finally {
-      button.textContent = "↻ refresh stats";
-      button.disabled = false;
+async function loadKnowledge() {
+  if (!adminKey) return showKeyModal();
+  const body = $("knowledge-body");
+  body.innerHTML = '<tr><td colspan="4" class="empty">loading entries...</td></tr>';
+  $("refresh-knowledge").disabled = true;
+  try {
+    const mode = $("generation-filter").value;
+    const data = await apiRequest("/admin/knowledge" + (mode === "all" ? "?generation=all" : ""));
+    entries = Array.isArray(data.entries) ? data.entries : [];
+    renderKnowledge();
+    $("entry-count").textContent = `${data.total ?? entries.length} total`;
+    $("auth-status").textContent = "authenticated";
+    $("auth-status-time").textContent = "verified";
+  } catch (error) {
+    body.innerHTML = `<tr><td colspan="4" class="empty">${escapeHtml(error.message)}</td></tr>`;
+    if (adminKey) showToast(error.message);
+  } finally {
+    $("refresh-knowledge").disabled = false;
+  }
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function renderKnowledge() {
+  const query = $("knowledge-search").value.trim().toLowerCase();
+  const filtered = entries.filter(e => String(e.content || "").toLowerCase().includes(query));
+  if (!filtered.length) {
+    $("knowledge-body").innerHTML = `<tr><td colspan="4" class="empty">${query ? "no matching entries." : "no knowledge entries found."}</td></tr>`;
+    return;
+  }
+  $("knowledge-body").innerHTML = filtered.map(e => `
+    <tr>
+      <td>#${Number(e.id)}</td>
+      <td><div class="entry-content">${escapeHtml(e.content)}</div></td>
+      <td>${e.generation_number ? "generation " + escapeHtml(e.generation_number) : escapeHtml(e.generation_id ?? "current")}</td>
+      <td><div class="row-actions"><button class="small-button" data-edit="${Number(e.id)}">edit</button><button class="small-button delete" data-delete="${Number(e.id)}">delete</button></div></td>
+    </tr>`).join("");
+  $("knowledge-body").querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => editEntry(Number(b.dataset.edit))));
+  $("knowledge-body").querySelectorAll("[data-delete]").forEach(b => b.addEventListener("click", () => deleteEntry(Number(b.dataset.delete))));
+}
+$("knowledge-search").addEventListener("input", renderKnowledge);
+$("generation-filter").addEventListener("change", loadKnowledge);
+$("refresh-knowledge").addEventListener("click", loadKnowledge);
+
+function showEntryModal(entry = null) {
+  editingId = entry ? Number(entry.id) : null;
+  $("entry-modal-title").textContent = entry ? "edit knowledge entry" : "add knowledge entry";
+  $("entry-modal-desc").textContent = entry ? `editing entry #${entry.id}.` : "add a new fact to the current generation.";
+  $("entry-content").value = entry ? entry.content : "";
+  $("entry-modal").classList.add("show");
+  setTimeout(() => $("entry-content").focus(), 50);
+}
+function editEntry(id) {
+  if ($("generation-filter").value === "all") {
+    const entry = entries.find(e => Number(e.id) === id);
+    if (entry && Number(entry.generation_id) !== Number(entries.find(x => x.id === id)?.generation_id)) return;
+    showToast("switch to current generation to edit entries");
+    return;
+  }
+  const entry = entries.find(e => Number(e.id) === id);
+  if (entry) showEntryModal(entry);
+}
+$("add-entry").addEventListener("click", () => {
+  if ($("generation-filter").value === "all") {
+    showToast("switch to current generation before adding entries");
+    return;
+  }
+  showEntryModal();
+});
+$("entry-cancel").addEventListener("click", () => $("entry-modal").classList.remove("show"));
+$("entry-save").addEventListener("click", async () => {
+  const content = $("entry-content").value.trim();
+  if (!content) return showToast("entry cannot be empty");
+  if (content.length > 500) return showToast("entry must be 500 characters or fewer");
+  $("entry-save").disabled = true;
+  try {
+    if (editingId === null) {
+      await apiRequest("/admin/knowledge", {method:"POST", body:JSON.stringify({content})});
+      showToast("knowledge entry added");
+    } else {
+      await apiRequest("/admin/knowledge", {method:"PUT", body:JSON.stringify({id:editingId, content})});
+      showToast("knowledge entry updated");
     }
+    $("entry-modal").classList.remove("show");
+    await Promise.all([loadKnowledge(), loadStats()]);
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    $("entry-save").disabled = false;
   }
+});
+async function deleteEntry(id) {
+  const entry = entries.find(e => Number(e.id) === id);
+  if (!entry) return;
+  if ($("generation-filter").value === "all") {
+    showToast("switch to current generation before deleting entries");
+    return;
+  }
+  if (!confirm(`permanently delete knowledge entry #${id}?\n\n${entry.content}`)) return;
+  try {
+    await apiRequest("/admin/knowledge", {method:"DELETE", body:JSON.stringify({id})});
+    showToast("knowledge entry deleted");
+    await Promise.all([loadKnowledge(), loadStats()]);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
 
-  document.getElementById("refresh-stats").addEventListener("click", loadStats);
-  const initialSection = location.hash.slice(1);
-  if (initialSection && document.getElementById(initialSection)) openSection(initialSection);
-  loadStats();
+const initialSection = location.hash.slice(1);
+if (initialSection && $(initialSection)) openSection(initialSection);
+loadStats();
+showKeyModal();
 </script>
 </body>
 </html>
