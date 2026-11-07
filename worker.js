@@ -80,6 +80,57 @@ function decodeBase64Utf8(value) {
   return new TextDecoder().decode(bytes);
 }
 
+async function notepadApi(request, env) {
+  if (!env.PAGES_DB) return json({ error: "shared notepad database is not configured" }, 503);
+
+  await env.PAGES_DB.prepare(`
+    CREATE TABLE IF NOT EXISTS shared_notepad (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      content TEXT NOT NULL DEFAULT '',
+      revision INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+
+  await env.PAGES_DB.prepare(`
+    INSERT OR IGNORE INTO shared_notepad (id, content, revision)
+    VALUES (1, '', 0)
+  `).run();
+
+  const readCurrent = async () => {
+    return env.PAGES_DB.prepare(
+      "SELECT content, revision, updated_at FROM shared_notepad WHERE id = 1"
+    ).first();
+  };
+
+  if (request.method === "GET") {
+    return json(await readCurrent());
+  }
+
+  if (request.method !== "PUT") return json({ error: "method not allowed" }, 405);
+
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body.content !== "string" || !Number.isInteger(body.revision)) {
+    return json({ error: "invalid notepad update" }, 400);
+  }
+  if (body.content.length > 5000) {
+    return json({ error: "the shared notepad is limited to 5,000 characters" }, 413);
+  }
+
+  const result = await env.PAGES_DB.prepare(`
+    UPDATE shared_notepad
+    SET content = ?, revision = revision + 1, updated_at = CURRENT_TIMESTAMP
+    WHERE id = 1 AND revision = ?
+  `).bind(body.content, body.revision).run();
+
+  const current = await readCurrent();
+  if (!result.meta || result.meta.changes !== 1) {
+    return json({ error: "the notepad changed elsewhere", ...current }, 409);
+  }
+
+  return json({ success: true, ...current });
+}
+
 async function websiteApi(request, env) {
   if (!env.GITHUB_TOKEN || !env.SPEEDY_ADMIN_KEY) return json({ error: "website manager is not configured" }, 503);
   if (!safeEqual(request.headers.get("X-Admin-Key") || "", env.SPEEDY_ADMIN_KEY)) return json({ error: "unauthorized" }, 401);
