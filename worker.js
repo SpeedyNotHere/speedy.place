@@ -219,6 +219,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/api/notepad") {
+      try {
+        return await notepadApi(request, env);
+      } catch (error) {
+        return json({ error: error.message || "notepad error" }, 500);
+      }
+    }
+
     if (url.pathname === "/admin/website") {
       try {
         return await websiteApi(request, env);
