@@ -83,7 +83,7 @@ h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{
   </section>
   <section class="section" id="pages">
     <div class="heading-row"><div><h1>page manager</h1><p class="subtitle">publish custom HTML, CSS and JavaScript pages to speedy.place.</p></div><button class="button" id="new-page">＋ create page</button></div>
-    <div class="notice">pages are committed to the speedy.place GitHub repository and deployed automatically. keep published scripts trustworthy: they run on speedy.place's domain.</div>
+    <div class="notice">pages are published at <code>/your-slug/</code> and committed to GitHub. older /community/ pages remain accessible. keep published scripts trustworthy: they run on speedy.place's domain.</div>
     <div class="toolbar"><button class="button secondary" id="refresh-pages">↻ refresh pages</button><span class="muted" id="page-count" style="font-size:11px"></span></div>
     <div class="table-wrap"><table style="min-width:520px"><thead><tr><th>page</th><th>url</th><th style="width:145px">actions</th></tr></thead><tbody id="pages-body"><tr><td colspan="3" class="empty">connect the page manager key to load pages.</td></tr></tbody></table></div>
   </section>
@@ -112,7 +112,7 @@ h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{
 </div>
 <div class="modal-backdrop" id="page-edit-modal">
   <div class="modal" style="width:min(760px,100%);max-height:90vh;overflow:auto">
-    <h2 id="page-edit-title">create page</h2><p>the page will be available at <code>/community/your-slug/</code>.</p>
+    <h2 id="page-edit-title">create page</h2><p>the page will be available at <code>/your-slug/</code>.</p>
     <label for="page-slug">page URL slug</label><input class="field" id="page-slug" maxlength="50" placeholder="hello-world">
     <label for="page-html">HTML</label><textarea class="field" id="page-html" style="min-height:180px" spellcheck="false" placeholder="<!doctype html>..."></textarea>
     <label for="page-css">CSS (optional)</label><textarea class="field" id="page-css" style="min-height:100px" spellcheck="false" placeholder="body { font-family: sans-serif; }"></textarea>
@@ -137,6 +137,7 @@ let entries = [];
 let pageAdminKey = "";
 let pages = [];
 let editingPageSlug = null;
+let editingPageRoot = "pages";
 let toastTimer;
 
 const $ = id => document.getElementById(id);
@@ -389,6 +390,7 @@ async function loadPages() {
 }
 function showPageEditor(page = null) {
   editingPageSlug = page ? page.slug : null;
+  editingPageRoot = page?.root || "pages";
   $("page-edit-title").textContent = page ? "edit page" : "create page";
   $("page-slug").value = page ? page.slug : "";
   $("page-slug").disabled = !!page;
@@ -400,17 +402,19 @@ function showPageEditor(page = null) {
 }
 async function editPage(slug) {
   try {
-    const response = await fetch(`/community/${encodeURIComponent(slug)}/`);
+    const page = pages.find(item => item.slug === slug);
+    if (!page) throw new Error("page not found");
+    const response = await fetch(page.path);
     if (!response.ok) throw new Error("couldn't load the published page HTML");
     const html = await response.text();
-    const cssResponse = await fetch(`/community/${encodeURIComponent(slug)}/style.css`);
-    const jsResponse = await fetch(`/community/${encodeURIComponent(slug)}/script.js`);
-    showPageEditor({ slug, html, css: cssResponse.ok ? await cssResponse.text() : "", js: jsResponse.ok ? await jsResponse.text() : "" });
+    const cssResponse = await fetch(page.path + "style.css");
+    const jsResponse = await fetch(page.path + "script.js");
+    showPageEditor({ slug, root: page.root, html, css: cssResponse.ok ? await cssResponse.text() : "", js: jsResponse.ok ? await jsResponse.text() : "" });
   } catch (error) { showToast(error.message); }
 }
 async function savePage() {
   const slug = $("page-slug").value.trim().toLowerCase();
-  const payload = { slug, html: $("page-html").value, css: $("page-css").value, js: $("page-js").value };
+  const payload = { slug, root: editingPageRoot, html: $("page-html").value, css: $("page-css").value, js: $("page-js").value };
   if (!/^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/.test(slug)) return showToast("use lowercase letters, numbers and hyphens for the slug");
   if (!payload.html.trim()) return showToast("HTML cannot be empty");
   $("page-edit-save").disabled = true;
@@ -423,9 +427,10 @@ async function savePage() {
   finally { $("page-edit-save").disabled = false; }
 }
 async function deletePage(slug) {
-  if (!confirm(`permanently delete /community/${slug}/ and its files?`)) return;
+  if (!confirm(`permanently delete /${slug}/ and its files?`)) return;
   try {
-    await pageRequest("DELETE", { slug });
+    const page = pages.find(item => item.slug === slug);
+    await pageRequest("DELETE", { slug, root: page?.root || "pages" });
     showToast("page deleted");
     await loadPages();
   } catch (error) { showToast(error.message); }
