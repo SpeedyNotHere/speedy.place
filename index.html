@@ -219,6 +219,7 @@
             let saving = false;
             let pendingSave = false;
             let loading = false;
+            let lastLocalInput = 0;
 
             const updateCount = () => {
                 count.textContent = box.value.length.toLocaleString() + " / 5,000";
@@ -228,24 +229,62 @@
                 status.textContent = message;
             };
 
+            function applyRemoteText(content) {
+                if (content === box.value) return;
+                const focused = document.activeElement === box;
+                const start = box.selectionStart;
+                const end = box.selectionEnd;
+                const oldValue = box.value;
+
+                // Preserve the user's cursor as much as possible when another
+                // visitor changes text elsewhere in the shared document.
+                let prefix = 0;
+                while (prefix < oldValue.length && prefix < content.length &&
+                       oldValue[prefix] === content[prefix]) prefix++;
+                let oldSuffix = oldValue.length;
+                let newSuffix = content.length;
+                while (oldSuffix > prefix && newSuffix > prefix &&
+                       oldValue[oldSuffix - 1] === content[newSuffix - 1]) {
+                    oldSuffix--;
+                    newSuffix--;
+                }
+
+                box.value = content;
+                if (focused) {
+                    const delta = (newSuffix - prefix) - (oldSuffix - prefix);
+                    const adjust = position => position <= prefix
+                        ? position
+                        : position >= oldSuffix
+                            ? Math.max(prefix, position + delta)
+                            : newSuffix;
+                    box.setSelectionRange(adjust(start), adjust(end));
+                }
+                updateCount();
+            }
+
             async function loadNotepad() {
                 if (loading) return;
                 loading = true;
                 try {
-                    const response = await fetch("/api/notepad", { cache: "no-store" });
+                    const response = await fetch("/api/notepad", {
+                        cache: "no-store",
+                        headers: { "Cache-Control": "no-cache" }
+                    });
                     if (!response.ok) throw new Error("load failed");
                     const data = await response.json();
-                    revision = data.revision || 0;
+                    const incoming = data.content || "";
+                    revision = Math.max(revision, data.revision || 0);
 
-                    if (document.activeElement !== box && !saving && box.value === savedText) {
-                        box.value = data.content || "";
-                        savedText = box.value;
-                        updateCount();
-                    } else if (data.content !== savedText && document.activeElement === box) {
-                        setStatus("someone else is editing · your changes will sync when saved");
+                    // Don't replace text in the middle of a keystroke. While
+                    // focused, remote edits are still applied as soon as this
+                    // visitor has no unsaved local changes.
+                    const hasLocalChanges = box.value !== savedText || saving || pendingSave;
+                    if (!hasLocalChanges && incoming !== savedText) {
+                        applyRemoteText(incoming);
+                        savedText = incoming;
                     }
-
-                    if (!saving && document.activeElement !== box) setStatus("live · saved");
+                    if (!hasLocalChanges) setStatus("live · synced");
+                    else if (incoming !== savedText) setStatus("live · syncing changes");
                 } catch {
                     setStatus("connection issue · retrying");
                 } finally {
@@ -262,7 +301,7 @@
 
                 saving = true;
                 pendingSave = false;
-                setStatus("saving...");
+                setStatus("sending live edit...");
                 const content = box.value;
 
                 try {
@@ -273,12 +312,14 @@
                     });
 
                     if (response.status === 409) {
+                        // Another visitor saved first. Refresh the revision and
+                        // retry our latest text; the shared box remains last-write-wins.
                         const latest = await response.json();
                         revision = latest.revision || 0;
                         response = await fetch("/api/notepad", {
                             method: "PUT",
                             headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ content, revision })
+                            body: JSON.stringify({ content: box.value, revision })
                         });
                     }
 
@@ -286,34 +327,37 @@
                     const data = await response.json();
                     revision = data.revision;
                     savedText = content;
-                    setStatus("live · saved");
+                    setStatus("live · synced");
                 } catch {
-                    setStatus("couldn't save · will retry");
+                    setStatus("couldn't sync · retrying");
                     pendingSave = true;
                 } finally {
                     saving = false;
                     if (pendingSave || box.value !== savedText) {
                         clearTimeout(saveTimer);
-                        saveTimer = setTimeout(saveNotepad, 700);
+                        saveTimer = setTimeout(saveNotepad, 120);
                     }
                 }
             }
 
             box.addEventListener("input", () => {
+                lastLocalInput = Date.now();
                 updateCount();
-                setStatus("editing...");
+                setStatus("live · sending...");
                 clearTimeout(saveTimer);
-                saveTimer = setTimeout(saveNotepad, 650);
+                saveTimer = setTimeout(saveNotepad, 120);
             });
 
             box.addEventListener("blur", () => {
                 clearTimeout(saveTimer);
                 saveNotepad();
-                setTimeout(loadNotepad, 900);
+                loadNotepad();
             });
 
             loadNotepad();
-            setInterval(loadNotepad, 1500);
+            // Poll frequently so edits show up while the other visitor is
+            // still focused in the textbox, rather than waiting for blur.
+            setInterval(loadNotepad, 300);
             updateCount();
         })();
     </script>
