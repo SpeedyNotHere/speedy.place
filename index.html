@@ -6,13 +6,13 @@
     <meta name="theme-color" content="#101114">
 
     <title>speedy</title>
-    <meta name="description" content="a collection of projects, experiments, and things i'm building.">
+    <meta name="description" content="a collection of projects, experiments, and things im building">
 
     <link rel="icon" href="/favicon.ico?v=10" type="image/x-icon">
     <link rel="stylesheet" href="/style.css">
 </head>
 
-<body>
+<body> 
     <header>
         <nav class="container">
             <a class="logo" href="#" aria-label="speedy home">
@@ -335,7 +335,7 @@
                     saving = false;
                     if (pendingSave || box.value !== savedText) {
                         clearTimeout(saveTimer);
-                        saveTimer = setTimeout(saveNotepad, 120);
+                        saveTimer = setTimeout(saveNotepad, 60);
                     }
                 }
             }
@@ -345,7 +345,7 @@
                 updateCount();
                 setStatus("live · sending...");
                 clearTimeout(saveTimer);
-                saveTimer = setTimeout(saveNotepad, 120);
+                saveTimer = setTimeout(saveNotepad, 60);
             });
 
             box.addEventListener("blur", () => {
@@ -357,7 +357,7 @@
             loadNotepad();
             // Poll frequently so edits show up while the other visitor is
             // still focused in the textbox, rather than waiting for blur.
-            setInterval(loadNotepad, 300);
+            setInterval(loadNotepad, 90);
             updateCount();
         })();
     </script>
