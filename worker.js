@@ -1,7 +1,8 @@
 const OWNER = "SpeedyNotHere";
 const REPO = "speedy.place";
 const BRANCH = "main";
-const ROOT = "community";
+const ROOT = "pages";
+const LEGACY_ROOT = "community";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -49,8 +50,8 @@ async function github(env, path, options = {}) {
   return data;
 }
 
-async function pageFiles(env, slug) {
-  const prefix = `${ROOT}/${slug}/`;
+async function pageFiles(env, slug, root = ROOT) {
+  const prefix = `${root}/${slug}/`;
   const tree = await github(env, `/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`);
   return (tree.tree || []).filter(item => item.type === "blob" && item.path.startsWith(prefix));
 }
@@ -107,16 +108,20 @@ async function pagesApi(request, env) {
   const url = new URL(request.url);
   if (request.method === "GET") {
     const tree = await github(env, `/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`);
-    const slugs = [...new Set((tree.tree || [])
-      .filter(item => item.type === "blob" && item.path.startsWith(ROOT + "/") && item.path.endsWith("/index.html"))
-      .map(item => item.path.split("/")[1]).filter(validSlug))].sort();
-    return json({ pages: slugs.map(slug => ({ slug, path: `/${ROOT}/${slug}/` })) });
+    const pages = (tree.tree || []).filter(item => item.type === "blob" && item.path.endsWith("/index.html")).map(item => {
+      const parts = item.path.split("/");
+      if (parts.length !== 3 || ![ROOT, LEGACY_ROOT].includes(parts[0]) || !validSlug(parts[1])) return null;
+      return { slug: parts[1], root: parts[0], path: parts[0] === ROOT ? "/" + parts[1] + "/" : "/" + LEGACY_ROOT + "/" + parts[1] + "/" };
+    }).filter(Boolean).sort((a, b) => a.path.localeCompare(b.path));
+    return json({ pages });
   }
 
   const body = await request.json().catch(() => null);
   if (!body || !validSlug(body.slug)) return json({ error: "invalid page slug. use lowercase letters, numbers and hyphens." }, 400);
   const slug = body.slug;
-  const prefix = `${ROOT}/${slug}/`;
+  const root = request.method === "POST" ? ROOT : (body.root || ROOT);
+  if (![ROOT, LEGACY_ROOT].includes(root)) return json({ error: "invalid page location" }, 400);
+  const prefix = `${root}/${slug}/`;
 
   if (request.method === "POST" || request.method === "PUT") {
     const html = typeof body.html === "string" ? body.html : "";
@@ -124,7 +129,7 @@ async function pagesApi(request, env) {
     const js = typeof body.js === "string" ? body.js : "";
     if (!html.trim()) return json({ error: "HTML content cannot be empty." }, 400);
     if (html.length + css.length + js.length > 500000) return json({ error: "page content must be under 500 KB total." }, 413);
-    const existing = await pageFiles(env, slug);
+    const existing = await pageFiles(env, slug, root);
     if (request.method === "POST" && existing.length) return json({ error: "that page already exists. use edit instead." }, 409);
     if (request.method === "PUT" && !existing.some(item => item.path === prefix + "index.html")) return json({ error: "page not found." }, 404);
 
@@ -139,11 +144,13 @@ async function pagesApi(request, env) {
       const oldJs = existing.find(item => item.path === prefix + "script.js");
       if (oldJs) await github(env, `/repos/${OWNER}/${REPO}/contents/${oldJs.path}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: `Remove page script: ${slug}`, sha: oldJs.sha, branch: BRANCH }) });
     }
-    return json({ success: true, slug, path: `/${ROOT}/${slug}/` });
+    return json({ success: true, slug, path: root === ROOT ? "/" + slug + "/" : "/" + LEGACY_ROOT + "/" + slug + "/" });
   }
 
   if (request.method === "DELETE") {
-    const files = await pageFiles(env, slug);
+    const root = body.root || ROOT;
+    if (![ROOT, LEGACY_ROOT].includes(root)) return json({ error: "invalid page location" }, 400);
+    const files = await pageFiles(env, slug, root);
     if (!files.length) return json({ error: "page not found." }, 404);
     for (const file of files) {
       await github(env, `/repos/${OWNER}/${REPO}/contents/${file.path}`, {
@@ -178,7 +185,15 @@ export default {
       }
     }
 
-    // Static pages use index.html; normalize clean community URLs.
+    // Root-level slugs are stored under /pages/ to avoid colliding with site files.
+    const reserved = new Set(["admin", "human", "ai", "community", "pages"]);
+    const match = url.pathname.match(/^\/([a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?)(\/.*)?$/);
+    if (match && !reserved.has(match[1])) {
+      url.pathname = "/pages/" + match[1] + (match[2] || "/");
+      return env.ASSETS.fetch(new Request(url, request));
+    }
+
+    // Keep older /community/<slug>/ pages working.
     if (/^\/community\/[a-z0-9-]+$/.test(url.pathname)) {
       url.pathname += "/";
       return env.ASSETS.fetch(new Request(url, request));
