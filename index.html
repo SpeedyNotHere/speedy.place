@@ -168,6 +168,25 @@
                 </div>
             </section>
 
+            <section class="notepad-section" id="notepad">
+                <div class="section-heading">
+                    <h2>the shared notepad</h2>
+                    <span class="section-note">everyone edits the same box · live</span>
+                </div>
+
+                <div class="notepad-card">
+                    <textarea id="shared-notepad"
+                              maxlength="5000"
+                              aria-label="shared community notepad"
+                              placeholder="write something for everyone..."></textarea>
+                    <div class="notepad-footer">
+                        <span id="notepad-status" role="status" aria-live="polite">connecting...</span>
+                        <span id="notepad-count">0 / 5,000</span>
+                    </div>
+                </div>
+                <p class="notepad-note">public to everyone visiting this page. please don't put personal information here.</p>
+            </section>
+
             <section class="about" id="about">
                 <h2>a little about me</h2>
 
@@ -187,6 +206,116 @@
     <script>
         document.getElementById("year").textContent =
             new Date().getFullYear();
+
+        (() => {
+            const box = document.getElementById("shared-notepad");
+            const status = document.getElementById("notepad-status");
+            const count = document.getElementById("notepad-count");
+            if (!box || !status || !count) return;
+
+            let revision = 0;
+            let savedText = "";
+            let saveTimer;
+            let saving = false;
+            let pendingSave = false;
+            let loading = false;
+
+            const updateCount = () => {
+                count.textContent = box.value.length.toLocaleString() + " / 5,000";
+            };
+
+            const setStatus = (message) => {
+                status.textContent = message;
+            };
+
+            async function loadNotepad() {
+                if (loading) return;
+                loading = true;
+                try {
+                    const response = await fetch("/api/notepad", { cache: "no-store" });
+                    if (!response.ok) throw new Error("load failed");
+                    const data = await response.json();
+                    revision = data.revision || 0;
+
+                    if (document.activeElement !== box && !saving && box.value === savedText) {
+                        box.value = data.content || "";
+                        savedText = box.value;
+                        updateCount();
+                    } else if (data.content !== savedText && document.activeElement === box) {
+                        setStatus("someone else is editing · your changes will sync when saved");
+                    }
+
+                    if (!saving && document.activeElement !== box) setStatus("live · saved");
+                } catch {
+                    setStatus("connection issue · retrying");
+                } finally {
+                    loading = false;
+                }
+            }
+
+            async function saveNotepad() {
+                if (saving) {
+                    pendingSave = true;
+                    return;
+                }
+                if (box.value === savedText) return;
+
+                saving = true;
+                pendingSave = false;
+                setStatus("saving...");
+                const content = box.value;
+
+                try {
+                    let response = await fetch("/api/notepad", {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ content, revision })
+                    });
+
+                    if (response.status === 409) {
+                        const latest = await response.json();
+                        revision = latest.revision || 0;
+                        response = await fetch("/api/notepad", {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ content, revision })
+                        });
+                    }
+
+                    if (!response.ok) throw new Error("save failed");
+                    const data = await response.json();
+                    revision = data.revision;
+                    savedText = content;
+                    setStatus("live · saved");
+                } catch {
+                    setStatus("couldn't save · will retry");
+                    pendingSave = true;
+                } finally {
+                    saving = false;
+                    if (pendingSave || box.value !== savedText) {
+                        clearTimeout(saveTimer);
+                        saveTimer = setTimeout(saveNotepad, 700);
+                    }
+                }
+            }
+
+            box.addEventListener("input", () => {
+                updateCount();
+                setStatus("editing...");
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(saveNotepad, 650);
+            });
+
+            box.addEventListener("blur", () => {
+                clearTimeout(saveTimer);
+                saveNotepad();
+                setTimeout(loadNotepad, 900);
+            });
+
+            loadNotepad();
+            setInterval(loadNotepad, 1500);
+            updateCount();
+        })();
     </script>
 </body>
 </html>
