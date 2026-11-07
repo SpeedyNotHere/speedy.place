@@ -88,12 +88,12 @@ h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{
     <div class="table-wrap"><table style="min-width:520px"><thead><tr><th>page</th><th>url</th><th style="width:145px">actions</th></tr></thead><tbody id="pages-body"><tr><td colspan="3" class="empty">connect the page manager key to load pages.</td></tr></tbody></table></div>
   </section>
   <section class="section" id="website">
-    <h1>website</h1><p class="section-desc">manage public-facing content and site-wide behavior.</p>
-    <div class="grid placeholder-grid">
-      <div class="card placeholder"><h3>homepage content</h3><p>edit hero text, descriptions, announcements and featured projects.</p></div>
-      <div class="card placeholder"><h3>navigation</h3><p>add, remove and reorder links in the site navigation.</p></div>
-      <div class="card placeholder"><h3>maintenance mode</h3><p>temporarily show a maintenance page while keeping admin access available.</p></div>
-      <div class="card placeholder"><h3>redirects</h3><p>manage old URLs and custom redirects.</p></div>
+    <div class="heading-row"><div><h1>website</h1><p class="subtitle">edit the live homepage source and publish it through GitHub.</p></div><button class="button secondary" id="load-homepage">↻ load homepage</button></div>
+    <div class="notice">this edits the actual <code>index.html</code> in your speedy.place repository. saving creates a GitHub commit and Cloudflare deploys it. the page manager remains for separate /community/ pages.</div>
+    <div class="card">
+      <div class="card-head"><h2>homepage source</h2><span class="tag" id="homepage-state">not loaded</span></div>
+      <textarea class="field" id="homepage-source" spellcheck="false" placeholder="click load homepage to retrieve index.html" style="width:100%;min-height:420px;resize:vertical;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace"></textarea>
+      <div class="toolbar" style="margin:14px 0 0"><button class="button" id="save-homepage">save & publish</button><span class="muted" id="homepage-status" style="font-size:11px">changes are not published until saved.</span></div>
     </div>
   </section>
 </main>
@@ -437,6 +437,55 @@ $("new-page").addEventListener("click", () => showPageEditor());
 $("refresh-pages").addEventListener("click", loadPages);
 $("page-edit-cancel").addEventListener("click", () => $("page-edit-modal").classList.remove("show"));
 $("page-edit-save").addEventListener("click", savePage);
+
+
+let homepageLoaded = false;
+async function websiteRequest(method = "GET", html = null) {
+  if (!pageAdminKey) { $("page-key-modal").classList.add("show"); throw new Error("connect the page manager key first"); }
+  const response = await fetch("/admin/website", {
+    method,
+    headers: { "X-Admin-Key": pageAdminKey, ...(html !== null ? { "Content-Type": "application/json" } : {}) },
+    body: html !== null ? JSON.stringify({ html }) : undefined
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) { pageAdminKey = ""; $("page-key-modal").classList.add("show"); throw new Error("page manager key rejected"); }
+  if (!response.ok) throw new Error(data.error || `request failed (${response.status})`);
+  return data;
+}
+async function loadHomepage() {
+  $("load-homepage").disabled = true;
+  $("homepage-state").textContent = "loading";
+  try {
+    const data = await websiteRequest("GET");
+    $("homepage-source").value = data.html || "";
+    homepageLoaded = true;
+    $("homepage-state").textContent = "loaded";
+    $("homepage-status").textContent = "loaded from GitHub main branch.";
+  } catch (error) {
+    $("homepage-state").textContent = "error";
+    showToast(error.message);
+  } finally { $("load-homepage").disabled = false; }
+}
+async function saveHomepage() {
+  if (!homepageLoaded) return showToast("load the homepage before editing");
+  const html = $("homepage-source").value;
+  if (!html.trim()) return showToast("homepage HTML cannot be empty");
+  if (html.length > 500000) return showToast("homepage must be under 500 KB");
+  if (!confirm("publish these changes to the live homepage?")) return;
+  $("save-homepage").disabled = true;
+  $("homepage-state").textContent = "publishing";
+  try {
+    await websiteRequest("PUT", html);
+    $("homepage-state").textContent = "published";
+    $("homepage-status").textContent = "GitHub commit created. Cloudflare deployment may take a minute.";
+    showToast("homepage published");
+  } catch (error) {
+    $("homepage-state").textContent = "error";
+    showToast(error.message);
+  } finally { $("save-homepage").disabled = false; }
+}
+$("load-homepage").addEventListener("click", loadHomepage);
+$("save-homepage").addEventListener("click", saveHomepage);
 
 const initialSection = location.hash.slice(1);
 if (initialSection && $(initialSection)) openSection(initialSection);
