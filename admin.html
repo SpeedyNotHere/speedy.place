@@ -392,7 +392,7 @@ function showPageEditor(page = null) {
   $("page-edit-title").textContent = page ? "edit page" : "create page";
   $("page-slug").value = page ? page.slug : "";
   $("page-slug").disabled = !!page;
-  $("page-html").value = page?.html || '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>new speedy.place page</title>\n<link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <h1>hello, world!</h1>\n  <script src="script.js"><\\/script>\n</body>\n</html>';
+  $("page-html").value = page?.html || '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>new speedy.place page</title>\n<link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <h1>hello, world!</h1>\n  <script src="script.js">' + String.fromCharCode(60) + '/script>\n</body>\n</html>';
   $("page-css").value = page?.css || "";
   $("page-js").value = page?.js || "";
   $("page-edit-save").textContent = page ? "save changes" : "publish page";
