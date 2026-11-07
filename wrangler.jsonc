@@ -7,5 +7,12 @@
     "binding": "ASSETS",
     "run_worker_first": true,
     "not_found_handling": "404-page"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "PAGES_DB",
+      "database_name": "speedy-pages",
+      "database_id": "434c1add-675c-4121-b9f5-5060283ae71f"
+    }
+  ]
 }
