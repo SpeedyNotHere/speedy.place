@@ -285,6 +285,58 @@ h2 {
     font-weight: 600;
 }
 
+/* shared notepad */
+
+.notepad-section {
+    border-top: 1px solid var(--border);
+}
+
+.notepad-card {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--panel);
+}
+
+#shared-notepad {
+    display: block;
+    width: 100%;
+    min-height: 190px;
+    resize: vertical;
+    padding: 18px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+#shared-notepad::placeholder {
+    color: #686f7c;
+}
+
+#shared-notepad:focus {
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.notepad-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 15px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.notepad-note {
+    margin-top: 9px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
 /* about section */
 
 .about {
