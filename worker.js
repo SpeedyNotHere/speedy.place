@@ -72,6 +72,34 @@ async function writeFile(env, path, content, message) {
   });
 }
 
+
+function decodeBase64Utf8(value) {
+  const binary = atob(value.replace(/\\s/g, ""));
+  const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+async function websiteApi(request, env) {
+  if (!env.GITHUB_TOKEN || !env.SPEEDY_ADMIN_KEY) return json({ error: "website manager is not configured" }, 503);
+  if (!safeEqual(request.headers.get("X-Admin-Key") || "", env.SPEEDY_ADMIN_KEY)) return json({ error: "unauthorized" }, 401);
+
+  if (request.method === "GET") {
+    const file = await github(env, `/repos/${OWNER}/${REPO}/contents/index.html?ref=${BRANCH}`);
+    if (file.type !== "file" || !file.content) return json({ error: "homepage file could not be read" }, 502);
+    return json({ html: decodeBase64Utf8(file.content) });
+  }
+
+  if (request.method === "PUT") {
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body.html !== "string" || !body.html.trim()) return json({ error: "homepage HTML cannot be empty" }, 400);
+    if (body.html.length > 500000) return json({ error: "homepage must be under 500 KB" }, 413);
+    await writeFile(env, "index.html", body.html, "Update homepage from admin panel");
+    return json({ success: true });
+  }
+
+  return json({ error: "method not allowed" }, 405);
+}
+
 async function pagesApi(request, env) {
   if (!env.GITHUB_TOKEN || !env.SPEEDY_ADMIN_KEY) return json({ error: "page manager is not configured" }, 503);
   if (!safeEqual(request.headers.get("X-Admin-Key") || "", env.SPEEDY_ADMIN_KEY)) return json({ error: "unauthorized" }, 401);
@@ -132,6 +160,14 @@ async function pagesApi(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/admin/website") {
+      try {
+        return await websiteApi(request, env);
+      } catch (error) {
+        return json({ error: error.message || "website manager error" }, 500);
+      }
+    }
 
     if (url.pathname === "/admin/pages") {
       if (request.method === "OPTIONS") return new Response(null, { status: 204 });
