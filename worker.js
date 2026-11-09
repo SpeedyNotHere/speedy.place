@@ -215,7 +215,118 @@ async function pagesApi(request, env) {
   return json({ error: "method not allowed" }, 405);
 }
 
+
+function decodeQuotedPrintable(value) {
+  const normalized = value.replace(/=\r?\n/g, "");
+  const bytes = [];
+  for (let i = 0; i < normalized.length; i++) {
+    if (normalized[i] === "=" && /^[0-9a-f]{2}$/i.test(normalized.slice(i + 1, i + 3))) {
+      bytes.push(parseInt(normalized.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else {
+      bytes.push(...new TextEncoder().encode(normalized[i]));
+    }
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+
+function decodeEmailPart(part) {
+  const split = part.search(/\r?\n\r?\n/);
+  if (split < 0) return "";
+  const headers = part.slice(0, split);
+  const body = part.slice(split).replace(/^\r?\n\r?\n/, "");
+  const transfer = (headers.match(/content-transfer-encoding:\s*([^\r\n]+)/i) || [])[1]?.trim().toLowerCase();
+  if (transfer === "base64") {
+    try {
+      const binary = atob(body.replace(/\s/g, ""));
+      return new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0)));
+    } catch { return ""; }
+  }
+  if (transfer === "quoted-printable") return decodeQuotedPrintable(body);
+  return body;
+}
+
+async function extractEmailText(raw) {
+  const source = await new Response(raw).text();
+  const split = source.search(/\r?\n\r?\n/);
+  if (split < 0) return "";
+  const headers = source.slice(0, split);
+  const body = source.slice(split).replace(/^\r?\n\r?\n/, "");
+  const boundary = (headers.match(/content-type:[^\r\n]*boundary="?([^";\r\n]+)"?/i) || [])[1];
+  if (boundary) {
+    const parts = body.split("--" + boundary);
+    for (const part of parts) {
+      if (/content-type:\s*text\/plain/i.test(part)) return decodeEmailPart(part).trim();
+    }
+    for (const part of parts) {
+      if (/content-type:\s*text\/html/i.test(part)) {
+        return decodeEmailPart(part).replace(/<\/(p|div|br|li)>/gi, "\n").replace(/<[^>]*>/g, "").trim();
+      }
+    }
+    return "";
+  }
+  if (/content-type:\s*text\/html/i.test(headers)) {
+    return decodeEmailPart(source).replace(/<\/(p|div|br|li)>/gi, "\n").replace(/<[^>]*>/g, "").trim();
+  }
+  return decodeEmailPart(source).trim();
+}
+
+async function receiveMisheardEmail(message, env) {
+  if (!env.PAGES_DB || !env.MISHEARD_ALLOWED_FROM) {
+    message.setReject("Email processor is not configured");
+    return;
+  }
+  if (message.to.toLowerCase() !== "here@speedy.place") {
+    message.setReject("Unknown recipient");
+    return;
+  }
+  if (message.from.toLowerCase() !== env.MISHEARD_ALLOWED_FROM.trim().toLowerCase()) {
+    message.setReject("Sender not authorized");
+    return;
+  }
+  if (message.rawSize > 20 * 1024) {
+    message.setReject("Message too large");
+    return;
+  }
+
+  const auth = message.headers.get("authentication-results") || "";
+  if (!/^mx\.cloudflare\.net\s*;/i.test(auth) || !/\bdmarc=pass\b/i.test(auth)) {
+    message.setReject("Email authentication failed");
+    return;
+  }
+
+  const body = await extractEmailText(message.raw);
+  if (!body || body.length > 5000) {
+    message.setReject("Email must contain 1-5000 characters of text");
+    return;
+  }
+  const subject = (message.headers.get("subject") || "").slice(0, 200);
+
+  await env.PAGES_DB.prepare(`
+    CREATE TABLE IF NOT EXISTS misheard_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sender TEXT NOT NULL,
+      subject TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'received',
+      received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+
+  await env.PAGES_DB.prepare(
+    "INSERT INTO misheard_messages (sender, subject, body) VALUES (?, ?, ?)"
+  ).bind(message.from.toLowerCase(), subject, body).run();
+}
+
 export default {
+  async email(message, env) {
+    try {
+      await receiveMisheardEmail(message, env);
+    } catch (error) {
+      console.error("Misheard email processing failed:", error);
+      message.setReject("Email could not be processed");
+    }
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
 
