@@ -335,6 +335,11 @@ async function receiveMisheardEmail(message, env) {
   if (!env.PAGES_DB) { message.setReject("Email processor is not configured"); return; }
   if (message.to.toLowerCase() !== "here@speedy.place") { message.setReject("Unknown recipient"); return; }
   if (message.rawSize > 20 * 1024) { message.setReject("Message too large"); return; }
+  const auth = message.headers.get("authentication-results") || "";
+  if (!/^mx\\.cloudflare\\.net\\s*;/i.test(auth) || !/\\bdmarc=pass\\b/i.test(auth)) {
+    message.setReject("Email authentication failed");
+    return;
+  }
   const body = await extractEmailText(message.raw);
   if (!body || body.length > 5000) { message.setReject("Email must contain 1-5000 characters of text"); return; }
   await ensureMailTables(env.PAGES_DB);
@@ -372,6 +377,7 @@ export default {
   },
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/mail") return Response.redirect(new URL("/mail/", url), 301);
 
     if (url.pathname === "/api/mail" || url.pathname === "/api/mail/history") {
       try { return await mailApi(request, env); }
