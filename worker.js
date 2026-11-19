@@ -336,7 +336,7 @@ async function receiveMisheardEmail(message, env) {
   if (message.to.toLowerCase() !== "here@speedy.place") { message.setReject("Unknown recipient"); return; }
   if (message.rawSize > 20 * 1024) { message.setReject("Message too large"); return; }
   const auth = message.headers.get("authentication-results") || "";
-  if (!/^mx\\.cloudflare\\.net\\s*;/i.test(auth) || !/\\bdmarc=pass\\b/i.test(auth)) {
+  if (!/^mx\.cloudflare\.net\s*;/i.test(auth) || !/\bdmarc=pass\b/i.test(auth)) {
     message.setReject("Email authentication failed");
     return;
   }
