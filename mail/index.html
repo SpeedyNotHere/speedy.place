@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>here · speedy.place</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101114;
+      --panel: #15171b;
+      --line: #292d35;
+      --text: #e8eaf0;
+      --muted: #9299a7;
+      --accent: #91baff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, sans-serif; }
+    .banner { padding: 18px 22px; border-bottom: 1px solid var(--line); background: #15171b; }
+    .banner-inner, main { width: min(760px, calc(100% - 36px)); margin: auto; }
+    .brand { color: var(--accent); font-weight: 700; text-decoration: none; }
+    .banner p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    main { padding: 42px 0 70px; }
+    #status { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+    #content { display: grid; gap: 18px; }
+    .element { overflow-wrap: anywhere; }
+    h1.element { font-size: clamp(25px, 5vw, 38px); line-height: 1.2; margin: 8px 0; }
+    p.element { margin: 0; white-space: pre-wrap; }
+    img.element { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+    a.element { color: var(--accent); text-underline-offset: 4px; }
+    .empty { color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; padding: 24px; }
+    footer { margin-top: 50px; color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header class="banner">
+    <div class="banner-inner">
+      <a class="brand" href="/">speedy.place :3</a>
+      <p>send an email to here@speedy.place. it probably won't understand you correctly.</p>
+    </div>
+  </header>
+  <main>
+    <div id="status">loading the latest questionable decisions...</div>
+    <section id="content" aria-live="polite"></section>
+    <footer>this page changes when new emails are received. the banner above is permanent.</footer>
+  </main>
+  <script>
+    const content = document.querySelector("#content");
+    const statusLine = document.querySelector("#status");
+    function renderElement(item) {
+      let node;
+      if (item.type === "heading") { node = document.createElement("h1"); node.textContent = item.text; }
+      else if (item.type === "text") { node = document.createElement("p"); node.textContent = item.text; }
+      else if (item.type === "image") { node = document.createElement("img"); node.src = item.src; node.alt = item.alt || ""; node.loading = "lazy"; }
+      else if (item.type === "link") { node = document.createElement("a"); node.href = item.href; node.textContent = item.text; node.target = "_blank"; node.rel = "noopener noreferrer"; }
+      else return null;
+      node.classList.add("element");
+      return node;
+    }
+    async function loadPage() {
+      try {
+        const response = await fetch("/api/mail", { cache: "no-store" });
+        if (!response.ok) throw new Error("could not load the page");
+        const data = await response.json();
+        content.replaceChildren();
+        if (!data.elements || data.elements.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "nothing here yet. send an email and see what happens.";
+          content.append(empty);
+        } else {
+          for (const item of data.elements) {
+            const node = renderElement(item);
+            if (node) content.append(node);
+          }
+        }
+        statusLine.textContent = data.updated_at
+          ? `revision ${data.revision} · last changed ${new Date(data.updated_at + "Z").toLocaleString()}`
+          : "waiting for the first email";
+      } catch (error) { statusLine.textContent = error.message; }
+    }
+    loadPage();
+    setInterval(loadPage, 30000);
+  </script>
+</body>
+</html>
