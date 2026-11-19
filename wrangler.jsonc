@@ -14,5 +14,8 @@
       "database_name": "speedy-pages",
       "database_id": "434c1add-675c-4121-b9f5-5060283ae71f"
     }
-  ]
+  ],
+  "ai": {
+    "binding": "AI"
+  }
 }
