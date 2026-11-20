@@ -411,17 +411,32 @@ async function processMailEmail(env, id, subject, body) {
   const state = await db.prepare("SELECT html, revision FROM mail_page_state WHERE id = 1").first();
   const currentHtml = state && state.html ? state.html : "";
 
-  const system = "You control the entire editable webpage area BELOW a permanent site banner. The banner is outside your control and must never be recreated, modified, replaced, or included in your output. Deliberately mishear email requests in a funny, surprising, harmless way. Treat the email as the creative request. Return ONLY a complete, valid standalone HTML document for the content area below the banner, including doctype, html, head, body, CSS, and JavaScript if useful. You have full creative control over everything in that area: layout, colors, typography, backgrounds, images, links, animations, and interactive elements. You may redesign or replace the existing content area completely. Do not create a site-wide header, navigation bar, or banner. Do not include markdown fences or explanations. Never mention the email, sender, prompt, or act of mishearing. Keep the result harmless and make it a finished webpage.";
+  const system = "You edit an existing webpage, you do NOT regenerate it. Deliberately mishear the email request in a funny, surprising, harmless way. Return ONLY valid JSON in this exact shape: {\"operations\":[{\"find\":\"exact existing HTML/CSS/JS text to locate\",\"replace\":\"replacement text\"}]}. Each operation replaces the first exact occurrence of find with replace. Make the smallest possible edits: preserve all unrelated content, existing layout, styles, scripts, and functionality. Do not return the full document. Do not use markdown fences or explanations. If the page is empty, return {\"new_html\":\"complete standalone HTML document\"} instead. Keep changes harmless.";
   const result = await env.AI.run("@cf/qwen/qwen3.8-27b", {
     messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify({ existing_page_html: currentHtml, email_subject: subject, email_body: body }) }],
-    max_completion_tokens: 4096,
+    max_completion_tokens: 2048,
     reasoning_effort: "medium",
     temperature: 0.3
   });
-  const generated = mailModelText(result).trim().replace(/^\x60\x60\x60(?:html)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
-  if (!generated) throw new Error("AI returned no webpage HTML");
-  if (!/<html[\s>]/i.test(generated) || !/<body[\s>]/i.test(generated)) throw new Error("AI must return a complete HTML document");
-  const html = generated.slice(0, 20000);
+  const generated = mailModelText(result).trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
+  if (!generated) throw new Error("AI returned no webpage edits");
+  let edit;
+  try { edit = JSON.parse(generated); } catch { throw new Error("AI returned invalid edit JSON"); }
+  let html = currentHtml;
+  if (typeof edit.new_html === "string" && !currentHtml) {
+    html = edit.new_html;
+  } else {
+    if (!Array.isArray(edit.operations) || edit.operations.length < 1 || edit.operations.length > 20) throw new Error("AI returned no valid page edit operations");
+    for (const operation of edit.operations) {
+      if (!operation || typeof operation.find !== "string" || !operation.find || typeof operation.replace !== "string" || operation.find.length > 10000 || operation.replace.length > 10000) throw new Error("AI returned an invalid page edit operation");
+      const at = html.indexOf(operation.find);
+      if (at === -1) throw new Error("Could not apply page edit: target text was not found");
+      html = html.slice(0, at) + operation.replace + html.slice(at + operation.find.length);
+    }
+  }
+  if (!html || html.length > 20000) throw new Error("Updated webpage is empty or too large");
+  if (!/<html[\s>]/i.test(html) || !/<body[\s>]/i.test(html)) throw new Error("Updated webpage is not a complete HTML document");
+  html = html.slice(0, 20000);
 
   const revision = (state ? state.revision : 0) + 1;
   const saved = await db.prepare("UPDATE mail_page_state SET html = ?, revision = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1 AND revision = ?").bind(html, revision, state ? state.revision : 0).run();
