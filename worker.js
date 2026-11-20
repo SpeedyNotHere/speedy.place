@@ -301,7 +301,13 @@ function mailModelText(result) {
 function parseMailPlan(result) {
   if (result && typeof result === "object" && Array.isArray(result.operations)) return result;
   let value = mailModelText(result);
-  if (!value) throw new Error("AI returned no generated text");
+  if (!value) {
+    const keys = Object.keys(result || {});
+    const choice = Array.isArray(result && result.choices) ? result.choices[0] : null;
+    const choiceKeys = choice && typeof choice === "object" ? Object.keys(choice) : [];
+    const messageKeys = choice && choice.message && typeof choice.message === "object" ? Object.keys(choice.message) : [];
+    throw new Error("AI returned no generated text (keys: " + keys.join(",") + "; choice: " + choiceKeys.join(",") + "; message: " + messageKeys.join(",") + ")");
+  }
   value = value.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
   const first = value.indexOf("{");
   const last = value.lastIndexOf("}");
@@ -358,6 +364,7 @@ async function processMailEmail(env, id, subject, body) {
       max_tokens: 1800,
       temperature: 0.1
     });
+    console.error("Mail AI retry response shape:", JSON.stringify(retry).slice(0, 4000));
     plan = parseMailPlan(retry);
   }
 
