@@ -57,12 +57,22 @@
         if (data.revision !== displayedRevision) {
           content.replaceChildren();
           if (data.html) {
-            const frame = document.createElement("iframe");
-            frame.title = "AI-generated webpage";
-            frame.setAttribute("sandbox", "allow-scripts");
-            frame.style.cssText = "display:block;width:100%;min-height:75vh;border:0;border-radius:12px;background:white";
-            frame.srcdoc = data.html;
-            content.append(frame);
+            const shadow = content.shadowRoot || content.attachShadow({ mode: "open" });
+            shadow.replaceChildren();
+            const parsed = new DOMParser().parseFromString(data.html, "text/html");
+
+            const hostStyle = document.createElement("style");
+            hostStyle.textContent = ":host{display:block;min-height:75vh;overflow:hidden;border-radius:12px;background:white;color:#171717}";
+            shadow.append(hostStyle);
+
+            for (const node of parsed.head.querySelectorAll("style,link[rel='stylesheet']")) {
+              shadow.append(document.importNode(node, true));
+            }
+
+            const page = document.createElement("div");
+            page.className = "ai-page-root";
+            page.append(...Array.from(parsed.body.childNodes, node => document.importNode(node, true)));
+            shadow.append(page);
           } else {
             const empty = document.createElement("div");
             empty.className = "empty";
