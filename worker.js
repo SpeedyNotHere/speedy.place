@@ -415,7 +415,7 @@ async function processMailEmail(env, id, subject, body) {
   const result = await env.AI.run("@cf/qwen/qwen3.8-27b", {
     messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify({ existing_page_html: currentHtml, email_subject: subject, email_body: body }) }],
     max_completion_tokens: 4096,
-    reasoning_effort: "low",
+    reasoning_effort: "medium",
     temperature: 0.3
   });
   const generated = mailModelText(result).trim().replace(/^\x60\x60\x60(?:html)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
