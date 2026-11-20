@@ -278,15 +278,31 @@ async function ensureMailTables(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS mail_page_history (id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER NOT NULL, revision INTEGER NOT NULL, elements TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   await db.prepare("INSERT OR IGNORE INTO mail_page_state (id, elements, revision) VALUES (1, '[]', 0)").run();
 }
-function parseMailPlan(result) {
-  let value = result && result.response ? result.response : result;
-  if (typeof value !== "string") {
-    if (value && typeof value === "object") {
-      if (Array.isArray(value.operations)) return value;
-      value = JSON.stringify(value);
-    } else throw new Error("AI returned an empty response");
+function mailModelText(result) {
+  if (typeof result === "string") return result;
+  if (!result || typeof result !== "object") return "";
+  if (typeof result.response === "string") return result.response;
+
+  const choice = Array.isArray(result.choices) ? result.choices[0] : null;
+  if (choice) {
+    if (choice.message && typeof choice.message.content === "string") return choice.message.content;
+    if (choice.message && Array.isArray(choice.message.content)) {
+      return choice.message.content.map(part => typeof part === "string" ? part : (part && typeof part.text === "string" ? part.text : "")).join("");
+    }
+    if (typeof choice.text === "string") return choice.text;
   }
-  value = value.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  if (typeof result.output_text === "string") return result.output_text;
+  if (Array.isArray(result.content)) {
+    return result.content.map(part => typeof part === "string" ? part : (part && typeof part.text === "string" ? part.text : "")).join("");
+  }
+  return "";
+}
+
+function parseMailPlan(result) {
+  if (result && typeof result === "object" && Array.isArray(result.operations)) return result;
+  let value = mailModelText(result);
+  if (!value) throw new Error("AI returned no generated text");
+  value = value.trim().replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
   const first = value.indexOf("{");
   const last = value.lastIndexOf("}");
   if (first < 0 || last <= first) throw new Error("AI did not return a JSON object");
@@ -295,9 +311,7 @@ function parseMailPlan(result) {
   if (Array.isArray(parsed.edits)) parsed.operations = parsed.edits;
   if (Array.isArray(parsed.changes)) parsed.operations = parsed.changes;
   if (Array.isArray(parsed.actions)) parsed.operations = parsed.actions;
-  if (!Array.isArray(parsed.operations)) {
-    throw new Error("AI response had no operations array. Returned keys: " + Object.keys(parsed).join(", "));
-  }
+  if (!Array.isArray(parsed.operations)) throw new Error("AI response had no operations array. Returned keys: " + Object.keys(parsed).join(", "));
   return parsed;
 }
 
@@ -335,7 +349,7 @@ async function processMailEmail(env, id, subject, body) {
     plan = parseMailPlan(result);
   } catch (firstError) {
     console.error("Mail AI response format invalid:", String(firstError));
-    const raw = result && result.response ? result.response : JSON.stringify(result);
+    const raw = mailModelText(result) || JSON.stringify(result);
     const retry = await env.AI.run(model, {
       messages: [
         { role: "system", content: "Convert the supplied response into one valid JSON object with a note and a non-empty operations array. Return JSON only. Use a harmless text addition if needed." },
