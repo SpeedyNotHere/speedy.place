@@ -62,8 +62,17 @@
         const response = await fetch("/api/mail", { cache: "no-store" });
         if (!response.ok) throw new Error("could not load the page");
         const data = await response.json();
-        if (data.latest_email && data.latest_email.status === "failed") {
-          statusLine.textContent = "last email failed: " + (data.latest_email.error || "unknown processing error");
+        const latest = data.latest_email;
+        if (latest && latest.status === "failed") {
+          statusLine.textContent = "last email failed: " + (latest.error || "unknown processing error");
+        } else if (latest && latest.status === "processing") {
+          statusLine.textContent = "email received; AI is processing it...";
+        } else if (latest && latest.status === "received") {
+          statusLine.textContent = "email received; waiting for processing to start...";
+        } else {
+          statusLine.textContent = data.updated_at
+            ? `revision ${data.revision} · last changed ${new Date(data.updated_at + "Z").toLocaleString()}`
+            : "waiting for the first email";
         }
         content.replaceChildren();
         if (!data.elements || data.elements.length === 0) {
@@ -77,9 +86,11 @@
             if (node) content.append(node);
           }
         }
-        statusLine.textContent = data.updated_at
-          ? `revision ${data.revision} · last changed ${new Date(data.updated_at + "Z").toLocaleString()}`
-          : "waiting for the first email";
+        if (!latest || latest.status === "processed") {
+          statusLine.textContent = data.updated_at
+            ? `revision ${data.revision} · last changed ${new Date(data.updated_at + "Z").toLocaleString()}`
+            : "waiting for the first email";
+        }
       } catch (error) { statusLine.textContent = error.message; }
     }
     loadPage();
