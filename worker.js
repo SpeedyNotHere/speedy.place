@@ -294,7 +294,7 @@ function escapeMailHtml(value) {
 function sanitizeMailHtml(input) {
   const allowed = new Set(["h1","h2","h3","p","ul","ol","li","blockquote","strong","em","a","img","figure","figcaption","hr","br"]);
   const voidTags = new Set(["img","hr","br"]);
-  const source = String(input || "").slice(0, 20000);
+  const source = String(input || "").replace(/^\\s*\`\`\`(?:html)?\\s*/i, "").replace(/\\s*\`\`\`\\s*$/, "").slice(0, 20000);
   let output = "";
   let cursor = 0;
   const token = /<!--[\\s\\S]*?-->|<![^>]*>|<\\/?[a-z][^>]*>/gi;
@@ -337,6 +337,7 @@ function mailElementsToHtml(elements) {
     return "";
   }).join("\\n");
 }
+
 function mailModelText(result) {
   if (typeof result === "string") return result;
   if (!result || typeof result !== "object") return "";
