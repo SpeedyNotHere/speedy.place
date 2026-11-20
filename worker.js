@@ -418,9 +418,9 @@ async function processMailEmail(env, id, subject, body) {
     reasoning_effort: "low",
     temperature: 0.3
   });
-  const generated = mailModelText(result).trim().replace(/^\x60\x60\x60(?:html)?\\s*/i, "").replace(/\\s*\x60\x60\x60$/, "");
+  const generated = mailModelText(result).trim().replace(/^\x60\x60\x60(?:html)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
   if (!generated) throw new Error("AI returned no webpage HTML");
-  if (!/<html[\\s>]/i.test(generated) || !/<body[\\s>]/i.test(generated)) throw new Error("AI must return a complete HTML document");
+  if (!/<html[\s>]/i.test(generated) || !/<body[\s>]/i.test(generated)) throw new Error("AI must return a complete HTML document");
   const html = generated.slice(0, 20000);
 
   const revision = (state ? state.revision : 0) + 1;
