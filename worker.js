@@ -387,7 +387,19 @@ async function processMailEmail(env, id, subject, body) {
       if (index >= 0) { next.splice(index, 1); changes.push("deleted " + operation.id); }
     }
   }
-  if (!changes.length) throw new Error("AI returned no usable webpage edits");
+  if (!changes.length) {
+    const summary = plan.operations.slice(0, 8).map(operation => {
+      if (!operation || typeof operation !== "object") return "invalid-operation";
+      const element = operation.element && typeof operation.element === "object" ? operation.element : {};
+      const targetExists = typeof operation.id === "string" && current.some(item => item.id === operation.id);
+      return "op=" + String(operation.op || "missing") +
+        ",id=" + String(operation.id || "none") +
+        ",target=" + (targetExists ? "found" : "missing") +
+        ",elementType=" + String(element.type || "none") +
+        ",elementKeys=" + Object.keys(element).join(",");
+    }).join(" | ");
+    throw new Error("AI returned no usable webpage edits. " + summary.slice(0, 350));
+  }
 
   const revision = (state ? state.revision : 0) + 1;
   const saved = await db.prepare("UPDATE mail_page_state SET elements = ?, revision = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1 AND revision = ?").bind(JSON.stringify(next), revision, state ? state.revision : 0).run();
