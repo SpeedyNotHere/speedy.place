@@ -273,6 +273,7 @@ async function extractEmailText(raw) {
 
 async function ensureMailTables(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS misheard_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT NOT NULL, subject TEXT NOT NULL DEFAULT '', body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'received', received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("ALTER TABLE misheard_messages ADD COLUMN error TEXT").run().catch(() => {});
   await db.prepare("CREATE TABLE IF NOT EXISTS mail_page_state (id INTEGER PRIMARY KEY CHECK (id = 1), elements TEXT NOT NULL DEFAULT '[]', revision INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS mail_page_history (id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER NOT NULL, revision INTEGER NOT NULL, elements TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   await db.prepare("INSERT OR IGNORE INTO mail_page_state (id, elements, revision) VALUES (1, '[]', 0)").run();
@@ -351,7 +352,7 @@ async function receiveMisheardEmail(message, env) {
     await processMailEmail(env, id, subject, body);
   } catch (error) {
     console.error("Mail AI processing failed:", error);
-    await env.PAGES_DB.prepare("UPDATE misheard_messages SET status = 'failed' WHERE id = ?").bind(id).run();
+    await env.PAGES_DB.prepare("UPDATE misheard_messages SET status = 'failed', error = ? WHERE id = ?").bind(String(error && error.message ? error.message : error).slice(0, 500), id).run();
   }
 }
 async function mailApi(request, env) {
@@ -363,7 +364,8 @@ async function mailApi(request, env) {
   }
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
   const state = await env.PAGES_DB.prepare("SELECT elements, revision, updated_at FROM mail_page_state WHERE id = 1").first();
-  return json({ elements: JSON.parse(state && state.elements ? state.elements : "[]"), revision: state ? state.revision : 0, updated_at: state ? state.updated_at : null });
+  const latest = await env.PAGES_DB.prepare("SELECT status, error, received_at FROM misheard_messages ORDER BY id DESC LIMIT 1").first();
+  return json({ elements: JSON.parse(state && state.elements ? state.elements : "[]"), revision: state ? state.revision : 0, updated_at: state ? state.updated_at : null, latest_email: latest || null });
 }
 
 export default {
