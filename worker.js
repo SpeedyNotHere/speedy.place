@@ -302,7 +302,7 @@ function parseMailPlan(result) {
   if (result && typeof result === "object" && Array.isArray(result.operations)) return result;
   let value = mailModelText(result);
   if (!value) throw new Error("AI returned no generated text");
-  value = value.trim().replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
+  value = value.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
   const first = value.indexOf("{");
   const last = value.lastIndexOf("}");
   if (first < 0 || last <= first) throw new Error("AI did not return a JSON object");
