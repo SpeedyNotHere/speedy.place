@@ -71,8 +71,21 @@
 
             const page = document.createElement("div");
             page.className = "ai-page-root";
-            page.append(...Array.from(parsed.body.childNodes, node => document.importNode(node, true)));
+            page.append(...Array.from(parsed.body.childNodes, node => {
+              if (node.nodeName === "SCRIPT") return document.createComment("script moved for controlled execution");
+              return document.importNode(node, true);
+            }));
             shadow.append(page);
+
+            // Recreate scripts after the page markup so inline and external JS executes.
+            for (const original of parsed.querySelectorAll("script")) {
+              const script = document.createElement("script");
+              for (const attribute of original.attributes) {
+                script.setAttribute(attribute.name, attribute.value);
+              }
+              if (!original.src) script.textContent = original.textContent;
+              shadow.append(script);
+            }
           } else {
             const empty = document.createElement("div");
             empty.className = "empty";
