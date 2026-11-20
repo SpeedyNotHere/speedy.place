@@ -323,14 +323,24 @@ function parseMailPlan(result) {
 
 function safeMailElement(item, id) {
   if (!item || typeof item !== "object") return null;
-  if ((item.type === "heading" || item.type === "text") && typeof item.text === "string" && item.text.trim()) {
-    return { id: id, type: item.type, text: item.text.slice(0, 2000) };
+  const attrs = item.attributes && typeof item.attributes === "object" ? item.attributes : {};
+  const childText = Array.isArray(item.children)
+    ? item.children.map(child => typeof child === "string" ? child : (child && typeof child.text === "string" ? child.text : "")).join("")
+    : "";
+  const tag = String(item.tag || "").toLowerCase();
+  const text = typeof item.text === "string" ? item.text : (typeof attrs.text === "string" ? attrs.text : childText);
+  const type = item.type || (["h1", "h2", "h3", "h4"].includes(tag) ? "heading" : (["p", "div", "span"].includes(tag) ? "text" : ""));
+  if ((type === "heading" || type === "text") && typeof text === "string" && text.trim()) {
+    return { id: id, type: type, text: text.slice(0, 2000) };
   }
-  if (item.type === "image" && typeof item.src === "string" && item.src.startsWith("https://")) {
-    return { id: id, type: "image", src: item.src.slice(0, 2000), alt: String(item.alt || "").slice(0, 300) };
+  const src = item.src || attrs.src;
+  const alt = item.alt || attrs.alt;
+  if ((type === "image" || tag === "img") && typeof src === "string" && src.startsWith("https://")) {
+    return { id: id, type: "image", src: src.slice(0, 2000), alt: String(alt || "").slice(0, 300) };
   }
-  if (item.type === "link" && typeof item.href === "string" && item.href.startsWith("https://") && typeof item.text === "string") {
-    return { id: id, type: "link", href: item.href.slice(0, 2000), text: item.text.slice(0, 500) };
+  const href = item.href || attrs.href;
+  if ((type === "link" || tag === "a") && typeof href === "string" && href.startsWith("https://") && typeof text === "string") {
+    return { id: id, type: "link", href: href.slice(0, 2000), text: text.slice(0, 500) };
   }
   return null;
 }
@@ -374,17 +384,18 @@ async function processMailEmail(env, id, subject, body) {
   const changes = [];
   for (const operation of plan.operations.slice(0, 8)) {
     if (!operation || typeof operation !== "object") continue;
-    if (operation.op === "add" && next.length < 80) {
+    const action = operation.op || operation.action || operation.operation || (operation.id ? "update" : (operation.element ? "add" : ""));
+    if (action === "add" && next.length < 80) {
       const newId = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
       const item = safeMailElement(operation.element, newId);
       if (item) { next.push(item); changes.push("added " + newId); }
-    } else if (operation.op === "update" && typeof operation.id === "string") {
+    } else if (action === "update" && typeof operation.id === "string") {
       const index = next.findIndex(function(item) { return item.id === operation.id; });
       if (index >= 0) {
         const item = safeMailElement(operation.element, operation.id);
         if (item) { next[index] = item; changes.push("updated " + operation.id); }
       }
-    } else if (operation.op === "delete" && typeof operation.id === "string") {
+    } else if (action === "delete" && typeof operation.id === "string") {
       const index = next.findIndex(function(item) { return item.id === operation.id; });
       if (index >= 0) { next.splice(index, 1); changes.push("deleted " + operation.id); }
     }
@@ -394,7 +405,7 @@ async function processMailEmail(env, id, subject, body) {
       if (!operation || typeof operation !== "object") return "invalid-operation";
       const element = operation.element && typeof operation.element === "object" ? operation.element : {};
       const targetExists = typeof operation.id === "string" && current.some(item => item.id === operation.id);
-      return "op=" + String(operation.op || "missing") +
+      return "op=" + String(operation.op || operation.action || operation.operation || "missing") +
         ",id=" + String(operation.id || "none") +
         ",target=" + (targetExists ? "found" : "missing") +
         ",elementType=" + String(element.type || "none") +
