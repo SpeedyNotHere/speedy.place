@@ -297,7 +297,7 @@ function sanitizeMailHtml(input) {
   const source = String(input || "").replace(/^\s*\`\`\`(?:html)?\s*/i, "").replace(/\s*\`\`\`\s*$/, "").slice(0, 20000);
   let output = "";
   let cursor = 0;
-  const token = /<!--[\\s\\S]*?-->|<![^>]*>|<\/?[a-z][^>]*>/gi;
+  const token = /<!--[\s\S]*?-->|<![^>]*>|<\/?[a-z][^>]*>/gi;
   for (const match of source.matchAll(token)) {
     output += escapeMailHtml(source.slice(cursor, match.index));
     cursor = match.index + match[0].length;
