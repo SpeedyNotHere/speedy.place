@@ -55,7 +55,20 @@
         const data = await response.json();
         const latest = data.latest_email;
         if (data.revision !== displayedRevision) {
-          content.innerHTML = data.html || '<div class="empty">nothing here yet. send an email and see what happens.</div>';
+          content.replaceChildren();
+          if (data.html) {
+            const frame = document.createElement("iframe");
+            frame.title = "AI-generated webpage";
+            frame.setAttribute("sandbox", "allow-scripts");
+            frame.style.cssText = "display:block;width:100%;min-height:75vh;border:0;border-radius:12px;background:white";
+            frame.srcdoc = data.html;
+            content.append(frame);
+          } else {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "nothing here yet. send an email and see what happens.";
+            content.append(empty);
+          }
           displayedRevision = data.revision;
         }
         if (latest && latest.status === "failed") statusLine.textContent = "last email failed: " + (latest.error || "unknown processing error");
