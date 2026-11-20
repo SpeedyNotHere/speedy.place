@@ -47,54 +47,25 @@
   <script>
     const content = document.querySelector("#content");
     const statusLine = document.querySelector("#status");
-    function renderElement(item) {
-      let node;
-      if (item.type === "heading") { node = document.createElement("h1"); node.textContent = item.text; }
-      else if (item.type === "text") { node = document.createElement("p"); node.textContent = item.text; }
-      else if (item.type === "image") { node = document.createElement("img"); node.src = item.src; node.alt = item.alt || ""; node.loading = "lazy"; }
-      else if (item.type === "link") { node = document.createElement("a"); node.href = item.href; node.textContent = item.text; node.target = "_blank"; node.rel = "noopener noreferrer"; }
-      else return null;
-      node.classList.add("element");
-      return node;
-    }
+    let displayedRevision = -1;
     async function loadPage() {
       try {
         const response = await fetch("/api/mail", { cache: "no-store" });
         if (!response.ok) throw new Error("could not load the page");
         const data = await response.json();
         const latest = data.latest_email;
-        if (latest && latest.status === "failed") {
-          statusLine.textContent = "last email failed: " + (latest.error || "unknown processing error");
-        } else if (latest && latest.status === "processing") {
-          statusLine.textContent = "email received; AI is processing it...";
-        } else if (latest && latest.status === "received") {
-          statusLine.textContent = "email received; waiting for processing to start...";
-        } else {
-          statusLine.textContent = data.updated_at
-            ? `revision ${data.revision} · last changed ${new Date(data.updated_at + "Z").toLocaleString()}`
-            : "waiting for the first email";
+        if (data.revision !== displayedRevision) {
+          content.innerHTML = data.html || '<div class="empty">nothing here yet. send an email and see what happens.</div>';
+          displayedRevision = data.revision;
         }
-        content.replaceChildren();
-        if (!data.elements || data.elements.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "empty";
-          empty.textContent = "nothing here yet. send an email and see what happens.";
-          content.append(empty);
-        } else {
-          for (const item of data.elements) {
-            const node = renderElement(item);
-            if (node) content.append(node);
-          }
-        }
-        if (!latest || latest.status === "processed") {
-          statusLine.textContent = data.updated_at
-            ? `revision ${data.revision} · last changed ${new Date(data.updated_at + "Z").toLocaleString()}`
-            : "waiting for the first email";
-        }
+        if (latest && latest.status === "failed") statusLine.textContent = "last email failed: " + (latest.error || "unknown processing error");
+        else if (latest && latest.status === "processing") statusLine.textContent = "email received; AI is processing it...";
+        else if (latest && latest.status === "received") statusLine.textContent = "email received; waiting for processing to start...";
+        else statusLine.textContent = data.updated_at ? \`revision \${data.revision} · last changed \${new Date(data.updated_at + "Z").toLocaleString()}\` : "waiting for the first email";
       } catch (error) { statusLine.textContent = error.message; }
     }
     loadPage();
-    setInterval(loadPage, 30000);
+    setInterval(() => { if (!document.hidden) loadPage(); }, 5000);
   </script>
 </body>
 </html>
