@@ -61,7 +61,7 @@
         if (latest && latest.status === "failed") statusLine.textContent = "last email failed: " + (latest.error || "unknown processing error");
         else if (latest && latest.status === "processing") statusLine.textContent = "email received; AI is processing it...";
         else if (latest && latest.status === "received") statusLine.textContent = "email received; waiting for processing to start...";
-        else statusLine.textContent = data.updated_at ? \`revision \${data.revision} · last changed \${new Date(data.updated_at + "Z").toLocaleString()}\` : "waiting for the first email";
+        else statusLine.textContent = data.updated_at ? `revision ${data.revision} · last changed ${new Date(data.updated_at + "Z").toLocaleString()}` : "waiting for the first email";
       } catch (error) { statusLine.textContent = error.message; }
     }
     loadPage();
