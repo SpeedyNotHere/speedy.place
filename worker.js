@@ -392,11 +392,13 @@ async function receiveMisheardEmail(message, env) {
   const inserted = await env.PAGES_DB.prepare("INSERT INTO misheard_messages (sender, subject, body) VALUES (?, ?, ?)").bind(message.from.toLowerCase(), subject, body).run();
   const id = inserted.meta && inserted.meta.last_row_id;
   if (!id) throw new Error("Could not save email");
+  await env.PAGES_DB.prepare("UPDATE misheard_messages SET status = 'processing', error = NULL WHERE id = ?").bind(id).run();
   try {
     await processMailEmail(env, id, subject, body);
   } catch (error) {
     console.error("Mail AI processing failed:", error);
-    await env.PAGES_DB.prepare("UPDATE misheard_messages SET status = 'failed', error = ? WHERE id = ?").bind(String(error && error.message ? error.message : error).slice(0, 500), id).run();
+    const detail = String(error && error.message ? error.message : error).slice(0, 500);
+    await env.PAGES_DB.prepare("UPDATE misheard_messages SET status = 'failed', error = ? WHERE id = ?").bind(detail, id).run();
   }
 }
 async function mailApi(request, env) {
@@ -408,7 +410,7 @@ async function mailApi(request, env) {
   }
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
   const state = await env.PAGES_DB.prepare("SELECT elements, revision, updated_at FROM mail_page_state WHERE id = 1").first();
-  const latest = await env.PAGES_DB.prepare("SELECT status, error, received_at FROM misheard_messages ORDER BY id DESC LIMIT 1").first();
+  const latest = await env.PAGES_DB.prepare("SELECT status, error, received_at, subject, length(body) AS body_length FROM misheard_messages ORDER BY id DESC LIMIT 1").first();
   return json({ elements: JSON.parse(state && state.elements ? state.elements : "[]"), revision: state ? state.revision : 0, updated_at: state ? state.updated_at : null, latest_email: latest || null });
 }
 
