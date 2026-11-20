@@ -294,14 +294,14 @@ function escapeMailHtml(value) {
 function sanitizeMailHtml(input) {
   const allowed = new Set(["h1","h2","h3","p","ul","ol","li","blockquote","strong","em","a","img","figure","figcaption","hr","br"]);
   const voidTags = new Set(["img","hr","br"]);
-  const source = String(input || "").replace(/^\\s*\`\`\`(?:html)?\\s*/i, "").replace(/\\s*\`\`\`\\s*$/, "").slice(0, 20000);
+  const source = String(input || "").replace(/^\s*\`\`\`(?:html)?\s*/i, "").replace(/\s*\`\`\`\s*$/, "").slice(0, 20000);
   let output = "";
   let cursor = 0;
-  const token = /<!--[\\s\\S]*?-->|<![^>]*>|<\\/?[a-z][^>]*>/gi;
+  const token = /<!--[\\s\\S]*?-->|<![^>]*>|<\/?[a-z][^>]*>/gi;
   for (const match of source.matchAll(token)) {
     output += escapeMailHtml(source.slice(cursor, match.index));
     cursor = match.index + match[0].length;
-    const parsed = match[0].match(/^<\\s*(\\/)?\\s*([a-z0-9]+)([^>]*)>$/i);
+    const parsed = match[0].match(/^<\s*(\/)?\s*([a-z0-9]+)([^>]*)>$/i);
     if (!parsed) continue;
     const closing = !!parsed[1];
     const tag = parsed[2].toLowerCase();
@@ -311,7 +311,7 @@ function sanitizeMailHtml(input) {
       continue;
     }
     const getAttr = name => {
-      const re = new RegExp("\\\\b" + name + "\\\\s*=\\\\s*(?:\\"([^\\"]*)\\"|'([^']*)'|([^\\\\s>]+))", "i");
+      const re = new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i");
       const found = parsed[3].match(re);
       return found && (found[1] || found[2] || found[3]);
     };
@@ -319,8 +319,8 @@ function sanitizeMailHtml(input) {
     const href = getAttr("href");
     const src = getAttr("src");
     const alt = getAttr("alt");
-    if (tag === "a" && href && /^https:\\/\\//i.test(href)) attrs += ' href="' + escapeMailHtml(href) + '" target="_blank" rel="noopener noreferrer"';
-    if (tag === "img" && src && /^https:\\/\\//i.test(src)) attrs += ' src="' + escapeMailHtml(src) + '" alt="' + escapeMailHtml(alt || "") + '" loading="lazy"';
+    if (tag === "a" && href && /^https:\/\//i.test(href)) attrs += ' href="' + escapeMailHtml(href) + '" target="_blank" rel="noopener noreferrer"';
+    if (tag === "img" && src && /^https:\/\//i.test(src)) attrs += ' src="' + escapeMailHtml(src) + '" alt="' + escapeMailHtml(alt || "") + '" loading="lazy"';
     if (tag === "img" && !src) continue;
     output += "<" + tag + attrs + ">";
   }
@@ -332,10 +332,10 @@ function mailElementsToHtml(elements) {
     if (!item || typeof item !== "object") return "";
     if (item.type === "heading") return "<h1>" + escapeMailHtml(item.text || "") + "</h1>";
     if (item.type === "text") return "<p>" + escapeMailHtml(item.text || "") + "</p>";
-    if (item.type === "image" && /^https:\\/\\//i.test(item.src || "")) return '<img src="' + escapeMailHtml(item.src) + '" alt="' + escapeMailHtml(item.alt || "") + '">';
-    if (item.type === "link" && /^https:\\/\\//i.test(item.href || "")) return '<p><a href="' + escapeMailHtml(item.href) + '">' + escapeMailHtml(item.text || "") + "</a></p>";
+    if (item.type === "image" && /^https:\/\//i.test(item.src || "")) return '<img src="' + escapeMailHtml(item.src) + '" alt="' + escapeMailHtml(item.alt || "") + '">';
+    if (item.type === "link" && /^https:\/\//i.test(item.href || "")) return '<p><a href="' + escapeMailHtml(item.href) + '">' + escapeMailHtml(item.text || "") + "</a></p>";
     return "";
-  }).join("\\n");
+  }).join("\n");
 }
 
 function mailModelText(result) {
