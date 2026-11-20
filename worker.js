@@ -346,7 +346,8 @@ async function processMailEmail(env, id, subject, body) {
   const model = "@cf/qwen/qwen3.8-27b";
   const result = await env.AI.run(model, {
     messages: [{ role: "system", content: system }, { role: "user", content: user }],
-    max_tokens: 1800,
+    max_completion_tokens: 4096,
+    reasoning_effort: "low",
     temperature: 0.3
   });
 
@@ -361,7 +362,8 @@ async function processMailEmail(env, id, subject, body) {
         { role: "system", content: "Create a clean final webpage edit from the supplied material. Do not include chain-of-thought, analysis, explanations, or narration. Never use phrases like I heard, I interpreted, or I decided. The element text must be finished standalone webpage content, not a description of the edit. Return only one valid JSON object with a note and a non-empty operations array. If needed, add harmless standalone content." },
         { role: "user", content: "Convert this response into the required webpage edit format:\n" + String(raw).slice(0, 6000) }
       ],
-      max_tokens: 1800,
+      max_completion_tokens: 4096,
+      reasoning_effort: "low",
       temperature: 0.1
     });
     console.error("Mail AI retry response shape:", JSON.stringify(retry).slice(0, 4000));
