@@ -410,7 +410,7 @@ async function mailApi(request, env) {
   }
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
   const state = await env.PAGES_DB.prepare("SELECT elements, revision, updated_at FROM mail_page_state WHERE id = 1").first();
-  const latest = await env.PAGES_DB.prepare("SELECT status, error, received_at, subject, length(body) AS body_length FROM misheard_messages ORDER BY id DESC LIMIT 1").first();
+  const latest = await env.PAGES_DB.prepare("SELECT status, error, received_at FROM misheard_messages ORDER BY id DESC LIMIT 1").first();
   return json({ elements: JSON.parse(state && state.elements ? state.elements : "[]"), revision: state ? state.revision : 0, updated_at: state ? state.updated_at : null, latest_email: latest || null });
 }
 
