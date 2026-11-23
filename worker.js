@@ -418,7 +418,7 @@ async function processMailEmail(env, id, subject, body) {
     result = await env.AI.run("@cf/qwen/qwen3.8-27b", {
       messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify({ existing_page_html: currentHtml, email_subject: subject, email_body: body }) }],
       max_completion_tokens: 2048,
-      reasoning_effort: "medium",
+      chat_template_kwargs: { enable_thinking: false },
       temperature: 0.3
     });
   } catch (error) {
