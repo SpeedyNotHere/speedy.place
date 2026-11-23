@@ -418,8 +418,13 @@ async function processMailEmail(env, id, subject, body) {
     reasoning_effort: "medium",
     temperature: 0.3
   });
-  const generated = mailModelText(result).trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
-  if (!generated) throw new Error("AI returned no webpage edits");
+  const rawGenerated = mailModelText(result);
+  const generated = rawGenerated.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
+  if (!generated) {
+    console.error("Mail AI returned no webpage edits. Result:", JSON.stringify(result).slice(0, 8000));
+    console.error("Mail AI response metadata:", JSON.stringify({ resultType: typeof result, resultKeys: result && typeof result === "object" ? Object.keys(result) : [], choice: result && result.choices && result.choices[0] ? { keys: Object.keys(result.choices[0]), finish_reason: result.choices[0].finish_reason, messageKeys: result.choices[0].message && typeof result.choices[0].message === "object" ? Object.keys(result.choices[0].message) : [] } : null, usage: result && result.usage, extractedLength: rawGenerated.length }));
+    throw new Error("AI returned no webpage edits");
+  }
   let edit;
   try { edit = JSON.parse(generated); } catch { throw new Error("AI returned invalid edit JSON"); }
   let html = currentHtml;
