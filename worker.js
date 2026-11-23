@@ -412,12 +412,25 @@ async function processMailEmail(env, id, subject, body) {
   const currentHtml = state && state.html ? state.html : "";
 
   const system = "You edit an existing webpage, you do NOT regenerate it. Deliberately mishear the email request in a funny, surprising, harmless way. Return ONLY valid JSON in this exact shape: {\"operations\":[{\"find\":\"exact existing HTML/CSS/JS text to locate\",\"replace\":\"replacement text\"}]}. Each operation replaces the first exact occurrence of find with replace. Make the smallest possible edits: preserve all unrelated content, existing layout, styles, scripts, and functionality. Do not return the full document. Do not use markdown fences or explanations. If the page is empty, return {\"new_html\":\"complete standalone HTML document\"} instead. Keep changes harmless.";
-  const result = await env.AI.run("@cf/qwen/qwen3.8-27b", {
-    messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify({ existing_page_html: currentHtml, email_subject: subject, email_body: body }) }],
-    max_completion_tokens: 2048,
-    reasoning_effort: "medium",
-    temperature: 0.3
-  });
+  const aiStartedAt = Date.now();
+  let result;
+  try {
+    result = await env.AI.run("@cf/qwen/qwen3.8-27b", {
+      messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify({ existing_page_html: currentHtml, email_subject: subject, email_body: body }) }],
+      max_completion_tokens: 2048,
+      reasoning_effort: "medium",
+      temperature: 0.3
+    });
+  } catch (error) {
+    console.error("Mail Workers AI request failed:", JSON.stringify({
+      elapsedMs: Date.now() - aiStartedAt,
+      name: error && error.name,
+      message: error && error.message,
+      code: error && error.code,
+      stack: error && error.stack
+    }));
+    throw error;
+  }
   const rawGenerated = mailModelText(result);
   const generated = rawGenerated.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
   if (!generated) {
