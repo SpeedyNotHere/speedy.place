@@ -160,7 +160,7 @@ void Engine::update(double time) {
 }
 
 std::size_t Engine::noteCount() const { return notes_.size(); }
-const Note& Engine::note(std::size_t i) const { return notes_.at(i); }
+Note Engine::note(std::size_t i) const { return notes_.at(i); }
 int Engine::score() const { return score_; }
 int Engine::combo() const { return combo_; }
 int Engine::maxCombo() const { return maxCombo_; }
