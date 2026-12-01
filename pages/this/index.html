@@ -669,7 +669,7 @@
       slideFailed=false;
     }
   }
-  function updateGame() {
+  function updateGame(deltaSeconds) {
     elapsed=gameTime();
     for (const note of notes) {
       if (note.judged) continue;
@@ -702,7 +702,7 @@
         finishNote(slide, completionGrade(completion), "slide");
       }
     }
-    for (const spark of sparks) { spark.x+=spark.vx*(1/30); spark.y+=spark.vy*(1/30); spark.life-=1/30; }
+    for (const spark of sparks) { spark.x+=spark.vx*deltaSeconds; spark.y+=spark.vy*deltaSeconds; spark.life-=deltaSeconds; }
     sparks=sparks.filter(s=>s.life>0);
     effects=effects.filter(e=>elapsed-e.born<.65);
     if (elapsed>=SONG_LENGTH) showResults();
@@ -877,7 +877,7 @@
 
   function frame(now) {
     requestAnimationFrame(frame);
-    if (now-lastFrameAt<30) return;
+    const deltaSeconds = lastFrameAt ? Math.min((now-lastFrameAt)/1000, .05) : 0;
     lastFrameAt=now;
     if (state==="countdown") {
       const passed=(now-countdownStartedAt)/1000;
@@ -888,7 +888,7 @@
         overlay.hidden=true; statusEl.textContent="playing";
       }
     } else if (state==="playing") {
-      updateGame();
+      updateGame(deltaSeconds);
     }
     draw(); updateHud();
   }
