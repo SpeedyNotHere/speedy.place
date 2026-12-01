@@ -9,6 +9,7 @@ constexpr double BPM = 150.0;
 constexpr double BEAT = 60.0 / BPM;
 constexpr double BAR_SECONDS = BEAT * 4.0;
 constexpr double START_OFFSET = 2.0;
+constexpr double NOTE_SPEED = 610.0;
 constexpr int BAR_COUNT = 80;
 using Step = std::pair<double, int>;
 const std::array<std::vector<Step>, 12> PATTERNS = {{
@@ -33,6 +34,7 @@ Engine::Engine() { reset(); }
 void Engine::reset() {
   notes_.clear(); pressed_.fill(false); judgements_.fill(0);
   score_ = combo_ = maxCombo_ = totalJudged_ = 0; lastTime_ = 0.0;
+  slideProgress_=0;slideFailed_=false;slideOffPathSince_=-1;activeSlideIndex_=-1;
   buildChart();
 }
 
@@ -70,7 +72,7 @@ void Engine::buildChart() {
 
 Grade Engine::timingGrade(double delta) {
   const double a = std::abs(delta);
-  if (a <= .05625) return Grade::Perfect;
+  if (a <= .045) return Grade::Perfect;
   if (a <= .085) return Grade::Great;
   if (a <= .125) return Grade::Good;
   return Grade::Miss;
@@ -95,60 +97,99 @@ void Engine::finish(Note& n, Grade g) {
 }
 
 bool Engine::pressLane(int lane, double time) {
-  if (lane < 0 || lane > 2 || pressed_[lane]) return false;
-  pressed_[lane] = true;
-  Note* best = nullptr;
-  double bestDelta = std::numeric_limits<double>::max();
-  for (auto& n : notes_) {
-    if (n.judged || n.state != NoteState::Waiting || n.lane != lane) continue;
-    const double delta = std::abs(n.hitTime - time);
-    const double window = n.kind == NoteKind::Hold ? .28 : .17;
-    if (delta <= window && delta < bestDelta) { best = &n; bestDelta = delta; }
+  if(lane<0||lane>2||pressed_[lane]) return false;
+  pressed_[lane]=true;
+  std::vector<std::size_t> candidates;
+  for(std::size_t i=0;i<notes_.size();++i){
+    const auto& n=notes_[i];
+    const double window=n.kind==NoteKind::Hold?.28:.17;
+    if(!n.judged&&n.state==NoteState::Waiting&&n.lane==lane&&std::abs(n.hitTime-time)<=window)candidates.push_back(i);
   }
-  if (!best) return false;
-  const Grade g = timingGrade(time - best->hitTime);
-  if (g == Grade::Miss) return false;
-  best->grade = g;
-  if (best->kind == NoteKind::Tap) finish(*best, g);
-  else best->state = best->kind == NoteKind::Hold ? NoteState::Holding : NoteState::Sliding;
+  if(candidates.empty()) return false;
+  std::stable_sort(candidates.begin(),candidates.end(),[&](std::size_t a,std::size_t b){
+    const bool ah=notes_[a].kind==NoteKind::Hold,bh=notes_[b].kind==NoteKind::Hold;
+    if(ah!=bh)return ah;
+    return std::abs(notes_[a].hitTime-time)<std::abs(notes_[b].hitTime-time);
+  });
+  Note& n=notes_[candidates.front()];
+  const double delta=time-n.hitTime;
+  const double gradedDelta=n.kind==NoteKind::Hold?std::clamp(delta,-.125,.125):delta;
+  const Grade g=timingGrade(gradedDelta);
+  if(g==Grade::Miss)return false;
+  n.grade=g;
+  if(n.kind==NoteKind::Tap)finish(n,g);
+  else if(n.kind==NoteKind::Hold)n.state=NoteState::Holding;
+  else {
+    n.state=NoteState::Sliding; activeSlideIndex_=static_cast<int>(candidates.front());
+    slideProgress_=0;slideFailed_=false;slideOffPathSince_=-1;
+    score_+=250;
+  }
   return true;
 }
 
-void Engine::releaseLane(int lane, double time) {
-  if (lane < 0 || lane > 2) return;
-  pressed_[lane] = false;
-  for (auto& n : notes_) {
-    if (n.judged || n.kind != NoteKind::Hold || n.lane != lane || n.state != NoteState::Holding) continue;
-    const double fraction = std::clamp((time - n.hitTime) / n.duration, 0.0, 1.0);
-    const Grade completion = completionGrade(fraction);
-    finish(n, static_cast<Grade>(std::max(static_cast<int>(n.grade), static_cast<int>(completion))));
+void Engine::releaseLane(int lane,double time){
+  if(lane<0||lane>2)return;
+  pressed_[lane]=false;
+  for(auto& n:notes_){
+    if(n.judged||n.kind!=NoteKind::Hold||n.lane!=lane||n.state!=NoteState::Holding)continue;
+    if(time<n.hitTime+n.duration)finish(n,Grade::Miss);
+    else finish(n,n.grade==Grade::None?Grade::Perfect:n.grade);
   }
 }
 
-void Engine::completeSlide(double completion, double) {
-  for (auto& n : notes_) {
-    if (!n.judged && n.kind == NoteKind::Slide && n.state == NoteState::Sliding) {
-      n.progress = std::clamp(completion, 0.0, 1.0);
-      const Grade completion = completionGrade(n.progress);
-      finish(n, static_cast<Grade>(std::max(static_cast<int>(n.grade), static_cast<int>(completion))));
-      return;
-    }
-  }
+void Engine::setGeometry(double judgeY,double lane0,double lane1,double lane2){
+  judgeY_=judgeY;laneX_={lane0,lane1,lane2};
 }
 
-void Engine::update(double time) {
-  lastTime_ = time;
-  for (auto& n : notes_) {
-    if (n.judged) continue;
-    if (n.state == NoteState::Waiting) {
-      const double late = n.kind == NoteKind::Hold ? .28 : .145;
-      if (time > n.hitTime + late) finish(n, Grade::Miss);
-    } else if (n.kind == NoteKind::Hold && n.state == NoteState::Holding &&
-               time >= n.hitTime + n.duration) {
-      const double fraction = pressed_[n.lane] ? 1.0 : std::clamp((time - n.hitTime) / n.duration, 0.0, 1.0);
-      const Grade completion = completionGrade(fraction);
-      finish(n, static_cast<Grade>(std::max(static_cast<int>(n.grade), static_cast<int>(completion))));
+void Engine::updateSlideProgress(double x,double y,double time){
+  if(activeSlideIndex_<0||activeSlideIndex_>=static_cast<int>(notes_.size()))return;
+  const Note& n=notes_[activeSlideIndex_];
+  if(n.judged||n.path.size()<2)return;
+  const double offset=NOTE_SPEED*BEAT*3.25/4.0;
+  const double headY=judgeY_-(n.path.size()-1)*offset-(n.hitTime-time)*NOTE_SPEED;
+  std::vector<std::pair<double,double>> points;
+  for(const auto& entry:n.path)points.push_back({laneX_[entry.second],headY+entry.first*(n.path.size()-1)*offset});
+  std::reverse(points.begin(),points.end());
+  double bestDistance=std::numeric_limits<double>::infinity(),bestIndex=slideProgress_;
+  for(std::size_t i=0;i+1<points.size();++i){
+    const auto [x0,y0]=points[i];const auto [x1,y1]=points[i+1];
+    const double vx=x1-x0,vy=y1-y0,len=vx*vx+vy*vy;if(!len)continue;
+    const double t=std::clamp(((x-x0)*vx+(y-y0)*vy)/len,0.0,1.0);
+    const double px=x0+t*vx,py=y0+t*vy,dist=std::hypot(x-px,y-py);
+    const double routeProgress=i+t;
+    if(dist<bestDistance&&routeProgress>=slideProgress_-.2){bestDistance=dist;bestIndex=routeProgress;}
+  }
+  if(bestDistance<=122&&bestIndex>slideProgress_)slideProgress_=bestIndex;
+  if(bestDistance>122){if(slideOffPathSince_<0)slideOffPathSince_=time;slideFailed_=(time-slideOffPathSince_)>.55;}
+  else {slideOffPathSince_=-1;slideFailed_=false;}
+}
+
+double Engine::slideProgress()const{return slideProgress_;}
+bool Engine::slideFailed()const{return slideFailed_;}
+int Engine::activeSlideIndex()const{return activeSlideIndex_;}
+
+void Engine::completeSlide(double completion,double){
+  if(activeSlideIndex_<0||activeSlideIndex_>=static_cast<int>(notes_.size()))return;
+  Note& n=notes_[activeSlideIndex_];
+  if(!n.judged)finish(n,(!slideFailed_&&completion>=n.path.size()-1-1.10)?(n.grade==Grade::None?Grade::Good:n.grade):Grade::Miss);
+  activeSlideIndex_=-1;
+}
+
+void Engine::update(double time){
+  lastTime_=time;
+  for(auto& n:notes_){
+    if(n.judged)continue;
+    if(n.state==NoteState::Waiting){
+      const double late=n.kind==NoteKind::Hold?.28:.145;
+      if(time>n.hitTime+late)finish(n,Grade::Miss);
+    }else if(n.kind==NoteKind::Hold&&n.state==NoteState::Holding&&time>=n.hitTime+n.duration){
+      finish(n,pressed_[n.lane]?(n.grade==Grade::None?Grade::Good:n.grade):Grade::Miss);
     }
+  }
+  if(activeSlideIndex_>=0&&activeSlideIndex_<static_cast<int>(notes_.size())){
+    const Note& n=notes_[activeSlideIndex_];
+    const double duration=(n.path.size()-1)*NOTE_SPEED*BEAT*3.25/4.0/NOTE_SPEED;
+    if(time>=n.hitTime+duration)completeSlide(slideProgress_,time);
   }
 }
 
