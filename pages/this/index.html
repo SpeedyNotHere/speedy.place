@@ -40,8 +40,16 @@
     .version-switch button { border:0; border-radius:6px; padding:6px 11px; background:transparent; color:var(--muted); font:700 11px "Segoe UI",system-ui; cursor:pointer; }
     .version-switch button[aria-pressed="true"] { background:#263b59; color:#e8efff; }
     .version-switch button[data-version="beta"][aria-pressed="true"] { background:#493b63; color:#eadcff; }
-    .beta-panel { display:none; min-height:360px; border:1px solid #493b63; border-radius:13px; background:linear-gradient(145deg,#171426,#101522); padding:38px 22px; text-align:center; }
-    .beta-panel.active { display:grid; place-items:center; }
+    .beta-panel { display:none; border:1px solid #493b63; border-radius:13px; background:linear-gradient(145deg,#171426,#101522); padding:14px; }
+    .beta-panel.active { display:block; }
+    .beta-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .beta-toolbar button { border:1px solid #6e5793; border-radius:7px; padding:7px 12px; background:#302443; color:#eadcff; font:700 11px "Segoe UI",system-ui; cursor:pointer; }
+    .beta-stats { display:flex; gap:18px; color:#cfc3e8; font-size:12px; font-weight:700; }
+    .beta-stage { height:min(68vh,680px); min-height:430px; background:#0c0f18; border:1px solid #302a42; border-radius:9px; overflow:hidden; }
+    #beta-canvas { width:100%; height:100%; display:block; touch-action:none; }
+    .beta-status { min-height:20px; color:#a99cbd; font-size:11px; padding:8px 2px 0; }
+    .beta-keys { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:9px; }
+    .beta-keys button { min-height:42px; border:1px solid #514365; border-radius:7px; background:#211b30; color:#eee5ff; font-weight:800; touch-action:none; }
     .beta-panel h2 { margin:0 0 8px; font-size:22px; }
     .beta-panel p { max-width:480px; margin:0 auto; color:#a7a0bd; font-size:13px; }
     .beta-tag { display:inline-block; margin-bottom:12px; padding:4px 9px; border:1px solid #6e5793; border-radius:20px; color:#d6baff; font-size:10px; font-weight:800; letter-spacing:1px; }
@@ -97,6 +105,9 @@
       .top-actions { gap:9px; }
       .back { font-size:11px; }
       .version-switch button { padding:6px 8px; }
+      .beta-panel { padding:9px; }
+      .beta-toolbar { align-items:flex-start; flex-direction:column; }
+      .beta-stage { min-height:430px; height:62vh; }
       .intro { align-items: start; flex-direction: column; gap: 5px; }
       .hint { text-align: left; }
       .stage { height: min(67vh, 680px); min-height: 430px; }
@@ -130,12 +141,19 @@
       </div>
       <div class="hint">z / x / c to hit · hold the key through the tail<br>trace slide paths with your mouse</div>
     </div>
-    <section class="beta-panel" id="beta-panel" aria-live="polite">
-      <div>
-        <div class="beta-tag">BETA · IN DEVELOPMENT</div>
-        <h2>the new engine is being built</h2>
-        <p>this version will run the rhythm engine in C++ through WebAssembly. chart timing, scoring, holds, and slides are being moved over and tested before beta becomes playable. stable remains available and unchanged.</p>
+    <section class="beta-panel" id="beta-panel" aria-label="beta rhythm game">
+      <div class="beta-toolbar">
+        <div>
+          <div class="beta-tag">BETA · C++ / WEBASSEMBLY</div>
+          <div class="beta-stats"><span>score <b id="beta-score">0</b></span><span>combo <b id="beta-combo">0</b></span><span>accuracy <b id="beta-accuracy">100.00%</b></span></div>
+        </div>
+        <button type="button" id="beta-start">start / restart</button>
       </div>
+      <div class="beta-stage"><canvas id="beta-canvas" aria-label="beta rhythm game playfield"></canvas></div>
+      <div class="beta-keys" id="beta-keys">
+        <button type="button" data-lane="0">z</button><button type="button" data-lane="1">x</button><button type="button" data-lane="2">c</button>
+      </div>
+      <div class="beta-status" id="beta-status">loading the WebAssembly engine…</div>
     </section>
     <section class="game-shell" id="stable-game" aria-label="three key rhythm game">
       <div class="hud">
@@ -183,6 +201,159 @@
     if (beta && state === "playing") togglePause();
   }
   versionButtons.forEach(button => button.addEventListener("click", () => setVersion(button.dataset.version)));
+  const betaCanvas = document.getElementById("beta-canvas");
+  const betaCtx = betaCanvas.getContext("2d");
+  const betaStatus = document.getElementById("beta-status");
+  const betaKeys = [...document.querySelectorAll("#beta-keys button")];
+  let betaModule = null, betaEngine = null, betaStarted = false, betaStartAt = 0, betaPausedAt = 0;
+  let betaElapsed = 0, betaLastFrame = 0, betaPointer = {x:0,y:0,active:false};
+  const betaPressed = new Set();
+  const betaLaneNames = ["z","x","c"];
+  let betaSlideProgress = 0, betaActiveSlide = -1;
+
+  async function loadBetaEngine() {
+    if (betaModule) return betaModule;
+    betaStatus.textContent = "loading C++ engine…";
+    if (!window.createRhythmEngine) {
+      await new Promise((resolve,reject) => {
+        const script=document.createElement("script");
+        script.src="/this/engine/dist/rhythm_engine.js";
+        script.onload=resolve; script.onerror=()=>reject(new Error("could not load rhythm_engine.js"));
+        document.head.appendChild(script);
+      });
+    }
+    betaModule = await window.createRhythmEngine();
+    betaEngine = new betaModule.Engine();
+    betaStatus.textContent = "engine loaded · press start";
+    return betaModule;
+  }
+
+  function resizeBetaCanvas() {
+    const rect=betaCanvas.getBoundingClientRect();
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    betaCanvas.width=Math.max(1,Math.round(rect.width*dpr));
+    betaCanvas.height=Math.max(1,Math.round(rect.height*dpr));
+    betaCtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function betaPress(lane) {
+    if (!betaEngine || !betaStarted || betaPausedAt) return;
+    if (betaPressed.has(lane)) return;
+    betaPressed.add(lane);
+    betaKeys[lane]?.classList.add("active");
+    betaEngine.pressLane(lane,betaElapsed);
+  }
+  function betaRelease(lane) {
+    if (!betaPressed.has(lane)) return;
+    betaPressed.delete(lane);
+    betaKeys[lane]?.classList.remove("active");
+    if (betaEngine && betaStarted) betaEngine.releaseLane(lane,betaElapsed);
+  }
+  async function startBeta() {
+    try {
+      await loadBetaEngine();
+      betaEngine.reset();
+      betaElapsed=0; betaStartAt=performance.now(); betaStarted=true; betaPausedAt=0;
+      betaPressed.clear(); betaSlideProgress=0; betaActiveSlide=-1;
+      betaStatus.textContent="playing · z / x / c · tap, hold, and trace slides";
+    } catch (error) {
+      betaStatus.textContent="wasm failed to load: "+error.message;
+    }
+  }
+  function betaDraw(now) {
+    requestAnimationFrame(betaDraw);
+    if (!betaEngine) return;
+    const rect=betaCanvas.getBoundingClientRect(), w=rect.width, h=rect.height;
+    if (!w || !h) return;
+    if (betaCanvas.width!==Math.round(w*Math.min(window.devicePixelRatio||1,2)) || betaCanvas.height!==Math.round(h*Math.min(window.devicePixelRatio||1,2))) resizeBetaCanvas();
+    if (betaStarted && !betaPausedAt) {
+      betaElapsed=(now-betaStartAt)/1000;
+      betaEngine.update(betaElapsed);
+      let slideIndex=-1;
+      for(let i=0;i<betaEngine.noteCount();i++) {
+        const n=betaEngine.note(i);
+        if(n.kind===betaModule.NoteKind.SLIDE && n.state===betaModule.NoteState.SLIDING) { slideIndex=i; break; }
+      }
+      if(slideIndex!==betaActiveSlide) { betaActiveSlide=slideIndex; betaSlideProgress=0; }
+      if(slideIndex>=0) {
+        const n=betaEngine.note(slideIndex), duration=Math.max(.1,n.duration||1.3);
+        const p=Math.max(0,Math.min(1,(betaElapsed-n.hitTime)/duration));
+        const laneX=[w*.25,w*.5,w*.75];
+        const targetX=laneX[(n.lane+1)%3], startX=laneX[n.lane];
+        const x=startX+(targetX-startX)*p, y=h*.72-p*h*.43;
+        if(betaPointer.active && Math.hypot(betaPointer.x-x,betaPointer.y-y)<58) betaSlideProgress=Math.max(betaSlideProgress,p);
+        if(betaElapsed>=n.hitTime+duration) {
+          betaEngine.completeSlide(betaSlideProgress,betaElapsed);
+          betaActiveSlide=-1; betaSlideProgress=0;
+        }
+      }
+      if(betaElapsed>132) betaStatus.textContent="chart complete · press start / restart";
+    }
+    betaCtx.clearRect(0,0,w,h);
+    betaCtx.fillStyle="#0c0f18"; betaCtx.fillRect(0,0,w,h);
+    const laneX=[w*.25,w*.5,w*.75], judgeY=h*.82, noteSpeed=260;
+    for(let lane=0;lane<3;lane++) {
+      betaCtx.fillStyle=betaPressed.has(lane)?"#1d3049":"#111a2a";
+      betaCtx.fillRect(laneX[lane]-w*.145,0,w*.29,h);
+      betaCtx.strokeStyle="#293650"; betaCtx.lineWidth=1;
+      betaCtx.beginPath(); betaCtx.moveTo(laneX[lane]+w*.145,0); betaCtx.lineTo(laneX[lane]+w*.145,h); betaCtx.stroke();
+      betaCtx.fillStyle="#8294b5"; betaCtx.font="bold 12px Segoe UI"; betaCtx.textAlign="center"; betaCtx.fillText(betaLaneNames[lane].toUpperCase(),laneX[lane],h-12);
+    }
+    betaCtx.strokeStyle="#d9e6ff"; betaCtx.lineWidth=2;
+    betaCtx.beginPath(); betaCtx.moveTo(w*.06,judgeY); betaCtx.lineTo(w*.94,judgeY); betaCtx.stroke();
+    if(betaEngine) for(let i=0;i<betaEngine.noteCount();i++) {
+      const n=betaEngine.note(i);
+      if(n.state===betaModule.NoteState.DONE) continue;
+      const x=laneX[n.lane], y=judgeY-(n.hitTime-betaElapsed)*noteSpeed;
+      if(y < -80 || y > h+80) continue;
+      if(n.kind===betaModule.NoteKind.HOLD) {
+        const endY=y+n.duration*noteSpeed;
+        betaCtx.fillStyle="#263e60"; betaCtx.fillRect(x-w*.075,y,w*.15,Math.max(12,endY-y));
+        betaCtx.fillStyle="#91baff"; betaCtx.fillRect(x-w*.075,y,w*.15,8);
+      } else if(n.kind===betaModule.NoteKind.SLIDE) {
+        const endX=laneX[(n.lane+1)%3];
+        betaCtx.strokeStyle="#8e76b8"; betaCtx.lineWidth=7;
+        betaCtx.beginPath(); betaCtx.moveTo(x,y); betaCtx.lineTo(endX,y-110); betaCtx.stroke();
+        betaCtx.fillStyle="#d5b5ff"; betaCtx.beginPath(); betaCtx.arc(x,y,10,0,Math.PI*2); betaCtx.fill();
+      } else {
+        betaCtx.fillStyle=["#63b9ff","#b78bff","#61e3c1"][n.lane];
+        betaCtx.fillRect(x-w*.075,y-7,w*.15,14);
+      }
+    }
+    if(betaActiveSlide>=0) {
+      betaCtx.fillStyle="#d5b5ff"; betaCtx.font="12px Segoe UI"; betaCtx.textAlign="center";
+      betaCtx.fillText("trace the moving slide marker",w/2,22);
+    }
+    if(betaEngine) {
+      document.getElementById("beta-score").textContent=betaEngine.score().toLocaleString();
+      document.getElementById("beta-combo").textContent=String(betaEngine.combo());
+      document.getElementById("beta-accuracy").textContent=betaEngine.accuracy().toFixed(2)+"%";
+    }
+  }
+  document.getElementById("beta-start").addEventListener("click",startBeta);
+  betaCanvas.addEventListener("pointermove",event=>{
+    const r=betaCanvas.getBoundingClientRect(); betaPointer={x:event.clientX-r.left,y:event.clientY-r.top,active:true};
+  });
+  betaCanvas.addEventListener("pointerleave",()=>betaPointer.active=false);
+  window.addEventListener("keydown",event=>{
+    if(!betaPanel.classList.contains("active")) return;
+    const lane=betaLaneNames.indexOf(event.key.toLowerCase());
+    if(lane>=0){event.preventDefault();betaPress(lane);}
+  });
+  window.addEventListener("keyup",event=>{
+    const lane=betaLaneNames.indexOf(event.key.toLowerCase());
+    if(lane>=0) betaRelease(lane);
+  });
+  betaKeys.forEach(button=>{
+    const lane=Number(button.dataset.lane);
+    button.addEventListener("pointerdown",event=>{event.preventDefault();button.setPointerCapture(event.pointerId);betaPress(lane);});
+    button.addEventListener("pointerup",()=>betaRelease(lane));
+    button.addEventListener("pointercancel",()=>betaRelease(lane));
+  });
+  window.addEventListener("blur",()=>{for(const lane of [...betaPressed])betaRelease(lane);});
+  window.addEventListener("resize",resizeBetaCanvas);
+  resizeBetaCanvas();
+  requestAnimationFrame(betaDraw);
+
   const BPM = 150;
   const BEAT = 60 / BPM;
   const SONG_START_OFFSET = 2.0;
