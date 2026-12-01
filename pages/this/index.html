@@ -194,7 +194,7 @@
         <label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
         <label>snap<select id="chart-snap"><option value="1">1 beat</option><option value="0.5" selected>1/2 beat</option><option value="0.25">1/4 beat</option><option value="0.125">1/8 beat</option></select></label>
         <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="hold">hold</option><option value="slide">slide</option></select></label>
-        <label>length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
+        <label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
       </div>
       <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button></div>
       <div class="editor-actions">
@@ -1374,7 +1374,7 @@
         const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);
       });
       const probe=new Audio();probe.src=editorAudioData;
-      probe.onloadedmetadata=()=>{editorSongDuration=Number.isFinite(probe.duration)?probe.duration:0;editorDraw();};
+      probe.onloadedmetadata=()=>{editorSongDuration=Number.isFinite(probe.duration)?probe.duration:0;editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;};
       probe.onerror=()=>{editorSetStatus("audio loaded, but its duration could not be read.");editorDraw();};
       editorSetStatus("reading music duration…");
     }catch(error){editorSetStatus("could not load music: "+error.message);}
@@ -1439,7 +1439,7 @@
       if(!response.ok)throw new Error("could not fetch built-in audio");
       const blob=await response.blob();
       editorAudioData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
-      editorDraw();editorSetStatus("built-in chart loaded · exact game timing and slide paths.");
+      editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;editorSetStatus("built-in chart loaded · exact game timing and slide paths.");
     }catch(error){editorSetStatus("could not load built-in chart: "+error.message);}
   });
   document.getElementById("chart-play").addEventListener("click",()=>{
