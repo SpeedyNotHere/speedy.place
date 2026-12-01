@@ -75,7 +75,7 @@
     .progress-track { height: 4px; overflow: hidden; border-radius: 10px; background: #2b354b; }
     #progress { width: 0%; height: 100%; background: #82baff; transition: width 80ms linear; }
     .progress-meta { display: flex; justify-content: space-between; color: var(--muted); font: 10px Consolas, monospace; margin-top: 5px; }
-    .stage { position: relative; width: 100%; height: min(72vh, 760px); min-height: 470px; background: #0c0f18; }
+    .stage { position: relative; width: 100%; height: min(88vh, 920px); min-height: 600px; background: #0c0f18; }
     canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
     .overlay {
       position: absolute; inset: 0; display: grid; place-items: center; padding: 22px;
@@ -110,7 +110,7 @@
       .beta-stage { min-height:430px; height:62vh; }
       .intro { align-items: start; flex-direction: column; gap: 5px; }
       .hint { text-align: left; }
-      .stage { height: min(67vh, 680px); min-height: 430px; }
+      .stage { height: min(82vh, 780px); min-height: 540px; }
       .hud { gap: 12px; padding-inline: 12px; }
       .hud-value { font-size: 16px; }
       .progress-wrap { padding-inline: 12px; }
@@ -748,12 +748,7 @@
       ctx.fillStyle=COLORS[lane]; ctx.font="700 13px Segoe UI, sans-serif"; ctx.textAlign="center";
       ctx.fillText(LANE_KEYS[lane].toUpperCase(),laneX[lane],fieldBottom+26);
     }
-    ctx.fillStyle="#1b2638"; ctx.fillRect(fieldLeft,judgeY-34,fieldRight-fieldLeft,68);
     ctx.strokeStyle="#e8f1ff"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(fieldLeft,judgeY); ctx.lineTo(fieldRight,judgeY); ctx.stroke();
-    for (let lane=0;lane<3;lane++) {
-      ctx.strokeStyle=COLORS[lane]; ctx.lineWidth=2; ctx.beginPath();
-      ctx.moveTo(laneX[lane]-28,judgeY-5); ctx.lineTo(laneX[lane]+28,judgeY-5); ctx.stroke();
-    }
     ctx.fillStyle=MUTED; ctx.font="700 9px Segoe UI, sans-serif"; ctx.textAlign="left";
     ctx.fillText("JUDGE LINE  ↓",fieldLeft,fieldTop-13);
   }
@@ -796,27 +791,23 @@
       else if (y<fieldTop-70 || y>fieldBottom+70) continue;
       const x=laneX[note.lane], color=COLORS[note.lane];
       if (note.kind==="tap") {
-        ctx.strokeStyle=color; ctx.lineWidth=3; ctx.lineCap="round";
-        ctx.beginPath(); ctx.moveTo(x-laneWidth*.28,y); ctx.lineTo(x+laneWidth*.28,y); ctx.stroke();
+        roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
+        ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-laneWidth*.22,y); ctx.lineTo(x+laneWidth*.22,y); ctx.stroke();
       } else if (note.kind==="hold") {
         const tailY=judgeY-(note.hitTime+note.duration-elapsed)*NOTE_SPEED;
         let top=Math.max(fieldTop-50,Math.min(y,tailY));
         let bottom=Math.min(fieldBottom+60,Math.max(y,tailY));
         if (bottom>top) {
           let fill,outline,stripe;
-          let pulse=(Math.sin(elapsed*Math.PI*2*7)+1)/2;
           if (note.state==="holding") {
-            fill=pulse>.5?"#328eaa":"#204f70";
-            outline=pulse>.5?"#f0fdff":color;
-            stripe=pulse>.5?"#e7fbff":"#8bcfff";
+            fill="#245c7a"; outline=color; stripe="#9bdcff";
           } else { fill="#173044"; outline="#63839a"; stripe="#7899ad"; }
           const half=Math.min(27,laneWidth*.19);
-          if (note.state==="holding") roundedRect(x-half,top,half*2,bottom-top,4,fill,outline,3);
-          else { ctx.strokeStyle=outline; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x,top); ctx.lineTo(x,bottom); ctx.stroke(); }
+          roundedRect(x-half,top,half*2,bottom-top,4,fill,outline,note.state==="holding"?3:2);
           ctx.strokeStyle=stripe; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-9,top); ctx.lineTo(x-9,bottom); ctx.stroke();
           if (note.state==="holding") {
             const beatHeight=Math.max(34,BEAT*NOTE_SPEED), notchDepth=Math.min(17,half*.63);
-            const pulseColor=pulse>.5?"#fff":"#9bdcff";
+            const pulseColor="#9bdcff";
             for (const side of [-1,1]) {
               const edgeX=x+side*half;
               ctx.beginPath(); ctx.moveTo(edgeX,top);
@@ -850,15 +841,24 @@
     }
   }
   function drawEffects() {
-    for (const e of effects) {
-      const age=elapsed-e.born; if (age<0) continue;
-      const scale=age/.65, y=e.y-scale*36;
-      ctx.globalAlpha=Math.max(0,1-scale);
-      ctx.fillStyle=e.color; ctx.font="700 13px Segoe UI, sans-serif"; ctx.textAlign="center";
-      ctx.fillText(e.label,width/2,height/2);
-      ctx.globalAlpha=1;
+    const latestGrade=[...effects].reverse().find(e=>["PERFECT","GREAT","GOOD","MISS"].includes(e.label));
+    const latestTiming=[...effects].reverse().find(e=>e.label.startsWith("FAST") || e.label.startsWith("LATE"));
+    if (!latestGrade) return;
+    const gradeAge=elapsed-latestGrade.born;
+    const timingAge=latestTiming ? elapsed-latestTiming.born : Infinity;
+    const centerY=height*.50;
+    ctx.textAlign="center";
+    ctx.globalAlpha=Math.max(0,1-gradeAge/.65)*.78;
+    ctx.fillStyle="#a9c9ff"; ctx.font="700 12px Segoe UI, sans-serif";
+    ctx.fillText("COMBO "+combo,width/2,centerY-35);
+    ctx.fillStyle=latestGrade.color; ctx.font="800 25px Segoe UI, sans-serif";
+    ctx.fillText(latestGrade.label,width/2,centerY);
+    if (latestTiming && timingAge>=0 && timingAge<.65) {
+      ctx.globalAlpha=Math.max(0,1-timingAge/.65)*.72;
+      ctx.fillStyle=latestTiming.color; ctx.font="700 12px Segoe UI, sans-serif";
+      ctx.fillText(latestTiming.label,width/2,centerY+27);
     }
-    // particle and ring effects intentionally disabled for a cleaner judgement display
+    ctx.globalAlpha=1;
   }
   function draw() {
     ctx.fillStyle=BG; ctx.fillRect(0,0,width,height);
