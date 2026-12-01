@@ -87,6 +87,7 @@
     .overlay-title { font-size: 26px; font-weight: 800; letter-spacing: -.8px; }
     .overlay-copy { color: #9eacc5; margin-top: 10px; font-size: 13px; }
     .overlay-small { color: #71809c; margin-top: 18px; font-size: 11px; }
+    .result-rank { color: #e8f2ff; font-size: 58px; line-height: 1; font-weight: 900; letter-spacing: 2px; text-shadow: 0 0 24px #91baff70; margin: 8px 0; }
     .result-score { color: var(--accent); font-size: 38px; font-weight: 800; margin: 8px 0; }
     .result-stats { color: #b8c5dc; font-size: 12px; line-height: 1.9; }
     .bottomline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11px; padding: 11px 16px; border-top: 1px solid #263249; }
@@ -741,8 +742,10 @@
     overlay.hidden=false; overlayNumber.hidden=true;
     const total=Math.max(1,totalJudged);
     const accuracy=(judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
+    const rank = accuracy >= 100 ? "SSS" : accuracy >= 97 ? "SS" : accuracy >= 95 ? "S" :
+      accuracy >= 90 ? "A" : accuracy >= 80 ? "B" : accuracy >= 70 ? "C" : accuracy >= 60 ? "D" : "F";
     overlayTitle.textContent="chart complete";
-    overlayCopy.innerHTML=`<div class="result-score">${score.toLocaleString()}</div><div>${accuracy.toFixed(2)}% accuracy</div>`;
+    overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div>${accuracy.toFixed(2)}% accuracy</div>`;
     overlaySmall.innerHTML=`max combo ${maxCombo} · ${totalJudged} notes judged<br>perfect ${judgements.PERFECT} · great ${judgements.GREAT} · good ${judgements.GOOD} · miss ${judgements.MISS}<br><br>press R to play again`;
     statusEl.textContent="complete · press R to restart";
   }
