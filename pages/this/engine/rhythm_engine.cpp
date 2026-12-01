@@ -135,7 +135,8 @@ void Engine::completeSlide(double completion, double) {
   for (auto& n : notes_) {
     if (!n.judged && n.kind == NoteKind::Slide && n.state == NoteState::Sliding) {
       n.progress = std::clamp(completion, 0.0, 1.0);
-      finish(n, completionGrade(n.progress));
+      const Grade completion = completionGrade(n.progress);
+      finish(n, static_cast<Grade>(std::max(static_cast<int>(n.grade), static_cast<int>(completion))));
       return;
     }
   }
@@ -151,7 +152,8 @@ void Engine::update(double time) {
     } else if (n.kind == NoteKind::Hold && n.state == NoteState::Holding &&
                time >= n.hitTime + n.duration) {
       const double fraction = pressed_[n.lane] ? 1.0 : std::clamp((time - n.hitTime) / n.duration, 0.0, 1.0);
-      finish(n, completionGrade(fraction));
+      const Grade completion = completionGrade(fraction);
+      finish(n, static_cast<Grade>(std::max(static_cast<int>(n.grade), static_cast<int>(completion))));
     }
   }
 }
