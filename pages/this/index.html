@@ -416,15 +416,21 @@
         const startLane = (bar / 8) % 3;
         let stepIndex = startLane * 3;
         let direction = stepIndex >= 6 ? -1 : 1;
-        const route = [];
-        for (let i=0;i<13;i++) {
-          route.push(stepIndex / 3);
-          let next = stepIndex + direction;
-          if (next < 0 || next > 6) {
-            direction *= -1;
-            next = stepIndex + direction;
+        let route = [];
+        if (bar === 16) {
+          route = [6,7,6,5,4,3,2,1,0,1,2,3,4];
+        } else if (bar === 56) {
+          route = [3,2,1,0,-1,0,1,2,3,4,5,6,5];
+        } else {
+          for (let i=0;i<13;i++) {
+            route.push(stepIndex / 3);
+            let next = stepIndex + direction;
+            if (next < 0 || next > 6) {
+              direction *= -1;
+              next = stepIndex + direction;
+            }
+            stepIndex = next;
           }
-          stepIndex = next;
         }
         notes.push(makeNote(Number(barStart.toFixed(4)), startLane, "slide", 1.3,
           route.map((position,i) => [i/(route.length-1), position])));
@@ -498,7 +504,7 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);
     fieldTop = 105;
     fieldBottom = height - 49;
-    judgeY = fieldBottom - 10;
+    judgeY = fieldBottom - 24;
     laneWidth = Math.min(154, (width - 28) / 3);
     const total = laneWidth * 3;
     fieldLeft = (width - total) / 2;
@@ -525,6 +531,13 @@
     if (p >= .90) return "PERFECT";
     if (p >= .75) return "GREAT";
     if (p >= .50) return "GOOD";
+    return "MISS";
+  }
+  function slideCompletionGrade(progress) {
+    const p = Math.max(0, Math.min(1, progress));
+    if (p >= .97) return "PERFECT";
+    if (p >= .85) return "GREAT";
+    if (p >= .70) return "GOOD";
     return "MISS";
   }
   function spawnEffect(x,y,label,color) {
@@ -644,7 +657,7 @@
       pressedKeys.clear(); updateMobileButtons();
       if (activeSlide) {
         const completion = slideProgress / Math.max(1, activeSlide.path.length - 1);
-        finishNote(activeSlide, completionGrade(completion), "slide paused");
+        finishNote(activeSlide, slideCompletionGrade(completion), "slide paused");
       }
       overlay.hidden = false;
       overlayNumber.hidden = true;
@@ -665,9 +678,11 @@
     return index * NOTE_SPEED * 1.3 / 12;
   }
   function slideLaneX(position) {
-    const p = Math.max(0,Math.min(2,position));
-    const lower = Math.floor(p), upper = Math.min(2,lower+1);
-    return laneX[lower] + (laneX[upper]-laneX[lower])*(p-lower);
+    const gap = laneX[1] - laneX[0];
+    if (position < 0) return laneX[0] + position * gap;
+    if (position > 2) return laneX[2] + (position - 2) * gap;
+    const lower = Math.floor(position), upper = Math.min(2,lower+1);
+    return laneX[lower] + (laneX[upper]-laneX[lower])*(position-lower);
   }
   function updateSlideProgress(x,y) {
     if (!activeSlide) return;
@@ -688,8 +703,8 @@
         bestDistance=dist; bestIndex=routeProgress;
       }
     }
-    if (bestDistance<=61 && bestIndex>slideProgress) slideProgress=bestIndex;
-    if (bestDistance>61) {
+    if (bestDistance<=45 && bestIndex>slideProgress) slideProgress=bestIndex;
+    if (bestDistance>45) {
       if (slideOffPathSince===null) slideOffPathSince=elapsed;
       slideFailed=(elapsed-slideOffPathSince)>.55;
     } else {
@@ -728,7 +743,7 @@
       const duration=slideOffsets(slide.path.length-1)/NOTE_SPEED;
       if (elapsed>=slide.hitTime+duration) {
         const completion = slideProgress / Math.max(1, slide.path.length - 1);
-        finishNote(slide, completionGrade(completion), "slide");
+        finishNote(slide, slideCompletionGrade(completion), "slide");
       }
     }
     for (const spark of sparks) { spark.x+=spark.vx*deltaSeconds; spark.y+=spark.vy*deltaSeconds; spark.life-=deltaSeconds; }
@@ -949,7 +964,7 @@
       }
       if (activeSlide) {
         const completion = slideProgress / Math.max(1, activeSlide.path.length - 1);
-        finishNote(activeSlide, completionGrade(completion), "slide interrupted");
+        finishNote(activeSlide, slideCompletionGrade(completion), "slide interrupted");
       }
       pressedKeys.clear(); updateMobileButtons();
     }
