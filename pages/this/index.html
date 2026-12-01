@@ -206,10 +206,12 @@
         overlayTitle.textContent = "paused";
         overlayCopy.textContent = "press escape to resume";
       }
-      if (betaStarted && !betaPausedAt) betaPausedAt = performance.now();
-    } else if (betaPausedAt) {
-      betaStartAt += performance.now() - betaPausedAt;
-      betaPausedAt = 0;
+      if (betaPausedAt) {
+        betaStartAt += performance.now() - betaPausedAt;
+        betaPausedAt = 0;
+      }
+    } else if (betaStarted && !betaPausedAt) {
+      betaPausedAt = performance.now();
     }
   }
   versionButtons.forEach(button => button.addEventListener("click", () => setVersion(button.dataset.version)));
