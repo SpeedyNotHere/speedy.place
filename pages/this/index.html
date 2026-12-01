@@ -285,7 +285,8 @@
         const p=Math.max(0,Math.min(1,(betaElapsed-n.hitTime)/duration));
         const laneX=[w*.25,w*.5,w*.75];
         const targetX=laneX[(n.lane+1)%3], startX=laneX[n.lane];
-        const x=startX+(targetX-startX)*p, y=h*.72-p*h*.43;
+        const judgeY=h*.82;
+        const x=startX+(targetX-startX)*p, y=judgeY+p*110;
         if(betaPointer.active && Math.hypot(betaPointer.x-x,betaPointer.y-y)<58) betaSlideProgress=Math.max(betaSlideProgress,p);
         if(betaElapsed>=n.hitTime+duration) {
           betaEngine.completeSlide(betaSlideProgress,betaElapsed);
@@ -309,7 +310,9 @@
     if(betaEngine) for(let i=0;i<betaEngine.noteCount();i++) {
       const n=betaEngine.note(i);
       if(n.state===betaModule.NoteState.DONE) continue;
-      const x=laneX[n.lane], y=judgeY-(n.hitTime-betaElapsed)*noteSpeed;
+      const x=laneX[n.lane];
+      const y=n.kind===betaModule.NoteKind.SLIDE && n.state===betaModule.NoteState.SLIDING
+        ? judgeY : judgeY-(n.hitTime-betaElapsed)*noteSpeed;
       if(y < -80 || y > h+80) continue;
       if(n.kind===betaModule.NoteKind.HOLD) {
         const endY=y+n.duration*noteSpeed;
@@ -318,7 +321,7 @@
       } else if(n.kind===betaModule.NoteKind.SLIDE) {
         const endX=laneX[(n.lane+1)%3];
         betaCtx.strokeStyle="#8e76b8"; betaCtx.lineWidth=7;
-        betaCtx.beginPath(); betaCtx.moveTo(x,y); betaCtx.lineTo(endX,y-110); betaCtx.stroke();
+        betaCtx.beginPath(); betaCtx.moveTo(x,judgeY); betaCtx.lineTo(endX,judgeY+110); betaCtx.stroke();
         betaCtx.fillStyle="#d5b5ff"; betaCtx.beginPath(); betaCtx.arc(x,y,10,0,Math.PI*2); betaCtx.fill();
       } else {
         betaCtx.fillStyle=["#63b9ff","#b78bff","#61e3c1"][n.lane];
