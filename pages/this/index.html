@@ -193,7 +193,7 @@
         <label>chart name<input id="chart-name" type="text" value="untitled chart" maxlength="64"></label>
         <label>BPM<input id="chart-bpm" type="number" min="30" max="300" value="120"></label>
         <label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
-        <label>snap<select id="chart-snap"><option value="1">1 beat</option><option value="0.5" selected>1/2 beat</option><option value="0.25">1/4 beat</option><option value="0.125">1/8 beat</option></select></label>
+        <label>snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
         <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="hold">hold</option><option value="slide">slide</option></select></label>
         <label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
       </div>
@@ -1140,19 +1140,23 @@
   });
 
 
-  // Full-song beat editor. Beat zero is at the bottom; later beats move upward.
+  // Beat-grid editor: beat one is at the bottom, and the chart scrolls upward.
   const editor = {
     name:document.getElementById("chart-name"),bpm:document.getElementById("chart-bpm"),
     offset:document.getElementById("chart-offset"),snap:document.getElementById("chart-snap"),
     kind:document.getElementById("chart-kind"),duration:document.getElementById("chart-duration"),
     audioFile:document.getElementById("chart-audio"),file:document.getElementById("chart-file"),
     status:document.getElementById("chart-editor-status"),scroll:document.getElementById("chart-scroll"),
-    timeline:document.getElementById("chart-timeline")
+    timeline:document.getElementById("chart-timeline"),zoomContent:document.getElementById("chart-zoom-content"),
+    zoom:document.getElementById("chart-zoom"),zoomLabel:document.getElementById("chart-zoom-label"),
+    preview:document.getElementById("chart-preview")
   };
   let editorNotes=[],editorAudioData=null,editorAudioName="",editorSelected=-1,editorMode="cursor";
-  let editorSongDuration=0,editorDrag=null;
-  const EDITOR_BEAT_PX=32,EDITOR_PATH_POINTS=13;
+  let editorSongDuration=0,editorDrag=null,editorZoom=1;
+  let editorPreviewAudio=null,editorPreviewing=false,editorPreviewFrameId=0,editorPreviewPlayhead=null;
+  const EDITOR_BEAT_PX=32,EDITOR_PATH_POINTS=13,EDITOR_EDITABLE_PATH_POINTS=[2,5,8,10];
   const clampEditor=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const editorBeatPx=()=>EDITOR_BEAT_PX*editorZoom;
   const editorBeatSeconds=()=>60/clampEditor(Number(editor.bpm.value)||120,30,300);
   const editorSnap=()=>Number(editor.snap.value)||.5;
   const editorSongBeats=()=>{
@@ -1161,59 +1165,66 @@
     const byNotes=editorNotes.reduce((max,n)=>Math.max(max,n.beat+(n.type==="hold"?n.durationBeats:0)),0);
     return Math.max(16,bySong,Math.ceil(byNotes)+1);
   };
-  const editorTimelineHeight=()=>Math.max(EDITOR_BEAT_PX*16,editorSongBeats()*EDITOR_BEAT_PX+24);
+  const editorTimelineHeight=()=>Math.max(editorBeatPx()*16,editorSongBeats()*editorBeatPx()+24);
   const editorLanePercent=position=>((position+1.5)/5)*100;
-  const editorSvgPoint=(position,index)=>({x:((position+1.5)/5)*1000,y:(EDITOR_PATH_POINTS-1-index)/(EDITOR_PATH_POINTS-1)*1200});
+  const editorSvgPoint=(position,index)=>({x:((position+1.5)/5)*1000,y:index/(EDITOR_PATH_POINTS-1)*1200});
+  const editorSnapSlidePosition=position=>Math.round(clampEditor(position,-1,3)*2)/2;
   function editorSort(){editorNotes.sort((a,b)=>a.beat-b.beat||a.lane-b.lane);}
   function editorSetStatus(message){editor.status.textContent=message;}
-  function editorBeatFromY(contentY){return clampEditor((editorTimelineHeight()-12-contentY)/EDITOR_BEAT_PX,0,editorSongBeats());}
+  function editorBeatFromY(contentY){return clampEditor((editorTimelineHeight()-12-contentY)/editorBeatPx(),0,editorSongBeats());}
   function editorSnapBeat(beat){const snap=editorSnap();return Math.max(0,Number((Math.round(beat/snap)*snap).toFixed(4)));}
   function editorEventPoint(event){
     const rect=editor.timeline.getBoundingClientRect();
-    return {x:event.clientX-rect.left,y:event.clientY-rect.top};
+    return {x:event.clientX-rect.left,y:event.clientY-rect.top+editor.scroll.scrollTop};
   }
   function editorUpdateSvg(slide){
     const note=editorNotes[Number(slide.dataset.noteIndex)];if(!note)return;
     const poly=slide.querySelector(".slide-line");
     poly.setAttribute("points",note.pathPositions.map((p,i)=>{const q=editorSvgPoint(p,i);return q.x+","+q.y;}).join(" "));
     slide.querySelectorAll("[data-path-point]").forEach(handle=>{
-      const i=Number(handle.dataset.pathPoint),q=editorSvgPoint(note.pathPositions[i],i);
-      handle.setAttribute("cx",q.x);handle.setAttribute("cy",q.y);
+      const i=Number(handle.dataset.pathPoint);
+      handle.style.left=editorLanePercent(note.pathPositions[i])+"%";
     });
+    const start=slide.querySelector("[data-slide-duration]");
+    if(start)start.style.left=editorLanePercent(note.pathPositions[0])+"%";
+    const end=slide.querySelector(".slide-editor-point.star");
+    if(end)end.style.left=editorLanePercent(note.lane)+"%";
+  }
+  function editorEnsurePlayhead(){
+    if(!editorPreviewing)return;
+    editorPreviewPlayhead=document.createElement("div");
+    editorPreviewPlayhead.className="chart-playhead";
+    editor.timeline.appendChild(editorPreviewPlayhead);
   }
   function editorDraw(){
     const timeline=editor.timeline;if(!timeline)return;
-    const totalBeats=editorSongBeats(),height=editorTimelineHeight();
-    timeline.style.height=height+"px";timeline.replaceChildren();
+    const totalBeats=editorSongBeats(),height=editorTimelineHeight(),beatPx=editorBeatPx();
+    editor.zoomContent.style.width=(editorZoom*100)+"%";
+    timeline.style.height=height+"px";
+    timeline.style.setProperty("--editor-zoom",String(editorZoom));
+    timeline.replaceChildren();
     for(let col=0;col<5;col++){
       const bg=document.createElement("div");bg.className="chart-column";bg.style.left=(col*20)+"%";timeline.appendChild(bg);
     }
-    const snap=editorSnap();
+    // One quiet, evenly spaced line for each quarter note. Subdivision snapping
+    // remains available, but the display does not draw every subdivision.
     for(let beat=0;beat<=totalBeats;beat++){
       const line=document.createElement("div");line.className="chart-beat-line";
-      line.style.top=(height-12-beat*EDITOR_BEAT_PX)+"px";
-      const label=document.createElement("span");label.className="beat-label";
-      label.textContent=String(beat+1);line.appendChild(label);timeline.appendChild(line);
-      if(snap<1){
-        for(let sub=snap;sub<1-1e-6;sub+=snap){
-          const subline=document.createElement("div");subline.className="chart-subbeat-line";
-          subline.style.top=(height-12-(beat+sub)*EDITOR_BEAT_PX)+"px";timeline.appendChild(subline);
-        }
-      }
+      line.style.top=(height-12-beat*beatPx)+"px";timeline.appendChild(line);
     }
     editorNotes.forEach((note,index)=>{
       const selected=index===editorSelected,beat=Math.max(0,Number(note.beat)||0);
       if(note.type==="tap"){
         const el=document.createElement("div");el.className="chart-note chart-tap"+(selected?" selected":"");
         el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";
-        el.style.top=(height-12-beat*EDITOR_BEAT_PX)+"px";el.title="tap · beat "+(beat+1).toFixed(2);
+        el.style.top=(height-12-beat*beatPx)+"px";el.title="tap · quarter note "+(beat+1).toFixed(2);
         timeline.appendChild(el);
       }else if(note.type==="hold"){
         const duration=Math.max(.25,Number(note.durationBeats)||2);
         const el=document.createElement("div");el.className="chart-note chart-hold"+(selected?" selected":"");
         el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";
-        el.style.top=(height-12-(beat+duration)*EDITOR_BEAT_PX)+"px";el.style.height=(duration*EDITOR_BEAT_PX)+"px";
-        el.title="hold · starts beat "+(beat+1).toFixed(2)+" · "+duration+" beats";
+        el.style.top=(height-12-(beat+duration)*beatPx)+"px";el.style.height=(duration*beatPx)+"px";
+        el.title="hold · starts at beat "+(beat+1).toFixed(2)+" · "+duration+" beats";
         if(selected){
           const handle=document.createElement("span");handle.className="hold-length-handle";
           handle.dataset.holdLength="true";handle.title="drag to change hold length";el.appendChild(handle);
@@ -1222,34 +1233,35 @@
       }else if(note.type==="slide"){
         const duration=Math.max(.25,Number(note.durationBeats)||2);
         const slide=document.createElement("div");slide.className="chart-note chart-slide"+(selected?" selected":"");
-        slide.dataset.noteIndex=index;slide.style.top=(height-12-beat*EDITOR_BEAT_PX)+"px";
-        slide.style.height=(duration*EDITOR_BEAT_PX)+"px";
+        slide.dataset.noteIndex=index;
+        slide.style.top=(height-12-(beat+duration)*beatPx)+"px";
+        slide.style.height=(duration*beatPx)+"px";
         const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
         svg.setAttribute("viewBox","0 0 1000 1200");svg.setAttribute("preserveAspectRatio","none");
-        const poly=document.createElementNS("http://www.w3.org/2000/svg","polyline");poly.setAttribute("class","slide-line");
-        poly.setAttribute("points",note.pathPositions.map((p,i)=>{const q=editorSvgPoint(p,i);return q.x+","+q.y;}).join(" "));svg.appendChild(poly);
+        const poly=document.createElementNS("http://www.w3.org/2000/svg","polyline");
+        poly.setAttribute("class","slide-line");
+        poly.setAttribute("points",note.pathPositions.map((p,i)=>{const q=editorSvgPoint(p,i);return q.x+","+q.y;}).join(" "));
+        svg.appendChild(poly);slide.appendChild(svg);
         if(selected){
-          note.pathPositions.forEach((p,i)=>{
-            if(i===0||i===12)return;
-            const q=editorSvgPoint(p,i),circle=document.createElementNS("http://www.w3.org/2000/svg","circle");
-            circle.setAttribute("cx",q.x);circle.setAttribute("cy",q.y);circle.setAttribute("r","22");
-            circle.setAttribute("class","slide-handle");circle.dataset.pathPoint=String(i);
-            circle.setAttribute("fill","#a9c9ff");svg.appendChild(circle);
+          EDITOR_EDITABLE_PATH_POINTS.forEach(i=>{
+            const handle=document.createElement("div");handle.className="slide-editor-point";
+            handle.dataset.pathPoint=String(i);handle.style.left=editorLanePercent(note.pathPositions[i])+"%";
+            handle.style.top=(i/(EDITOR_PATH_POINTS-1)*100)+"%";handle.title="drag to lane or halfway position";
+            slide.appendChild(handle);
           });
-          const start=editorSvgPoint(note.pathPositions[0],0),durationHandle=document.createElementNS("http://www.w3.org/2000/svg","circle");
-          durationHandle.setAttribute("cx",start.x);durationHandle.setAttribute("cy",start.y);durationHandle.setAttribute("r","29");
-          durationHandle.setAttribute("class","slide-duration-handle");durationHandle.dataset.slideDuration="true";svg.appendChild(durationHandle);
-          const end=editorSvgPoint(note.pathPositions[12],12),star=document.createElementNS("http://www.w3.org/2000/svg","circle");
-          star.setAttribute("cx",end.x);star.setAttribute("cy",end.y);star.setAttribute("r","29");
-          star.setAttribute("class","slide-star");star.setAttribute("fill","#ffd45e");svg.appendChild(star);
+          const start=document.createElement("div");start.className="slide-editor-point duration";
+          start.dataset.slideDuration="true";start.style.left=editorLanePercent(note.pathPositions[0])+"%";
+          start.style.top="0%";start.title="drag to change slide duration";slide.appendChild(start);
+          const star=document.createElement("div");star.className="slide-editor-point star";
+          star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="slide hit lane";slide.appendChild(star);
         }else{
-          const end=editorSvgPoint(note.pathPositions[12],12),star=document.createElementNS("http://www.w3.org/2000/svg","circle");
-          star.setAttribute("cx",end.x);star.setAttribute("cy",end.y);star.setAttribute("r","25");
-          star.setAttribute("class","slide-star");star.setAttribute("fill","#ffd45e");svg.appendChild(star);
+          const star=document.createElement("div");star.className="slide-editor-point star";
+          star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="slide hit lane";slide.appendChild(star);
         }
-        slide.appendChild(svg);timeline.appendChild(slide);
+        timeline.appendChild(slide);
       }
     });
+    editorEnsurePlayhead();
     editorSetStatus(editorAudioName
       ?editorNotes.length+" notes · "+totalBeats+" beats · "+editorSongDuration.toFixed(1)+" sec · "+(Number(editor.bpm.value)||120)+" BPM"
       :editorNotes.length+" notes · "+totalBeats+" beats · load music to size the timeline to the full song");
@@ -1269,7 +1281,7 @@
     const type=editor.kind.value,note={beat,lane,type,durationBeats:type==="tap"?0:Math.max(editorSnap(),Number(editor.duration.value)||2)};
     if(type==="slide")note.pathPositions=Array(EDITOR_PATH_POINTS).fill(lane);
     const existing=editorNotes.findIndex(n=>Math.abs(n.beat-beat)<.0001&&n.lane===lane);
-    if(existing>=0){editorSelected=existing;editorSetStatus("note already exists here · selected it.");return;}
+    if(existing>=0){editorSelected=existing;editorDraw();editorSetStatus("note already exists here · selected it.");return;}
     editorNotes.push(note);editorSort();editorSelected=editorNotes.indexOf(note);editorDraw();
     editorSetStatus(type+" placed · beat "+(beat+1).toFixed(2));
   }
@@ -1282,6 +1294,8 @@
     editorSelected=index;editor.kind.value=note.type;
     if(note.type!=="tap")editor.duration.value=String(note.durationBeats);
     if(target?.dataset.pathPoint!==undefined&&note.type==="slide"){
+      // Editing a path normalizes all its control positions to valid lane/half-lane slots.
+      note.pathPositions=note.pathPositions.map(editorSnapSlidePosition);
       editorDrag={type:"path",noteIndex:index,pointIndex:Number(target.dataset.pathPoint),pointerId:event.pointerId};
     }else if(target?.dataset.slideDuration&&note.type==="slide"){
       editorDrag={type:"slide-duration",noteIndex:index,pointerId:event.pointerId};
@@ -1312,12 +1326,12 @@
     const point=editorEventPoint(event),rect=editor.timeline.getBoundingClientRect();
     const beat=editorSnapBeat(editorBeatFromY(point.y)),snap=editorSnap();
     if(editorDrag.type==="path"){
-      const pos=clampEditor(point.x/Math.max(1,rect.width)*5-1.5,-1,3);
-      note.pathPositions[editorDrag.pointIndex]=Number(pos.toFixed(3));
+      const raw=point.x/Math.max(1,rect.width)*5-1.5;
+      note.pathPositions[editorDrag.pointIndex]=editorSnapSlidePosition(raw);
     }else if(editorDrag.type==="hold-duration"){
       note.durationBeats=Math.max(snap,beat-note.beat);editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
     }else if(editorDrag.type==="slide-duration"){
-      note.durationBeats=Math.max(snap,note.beat-beat);editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
+      note.durationBeats=Math.max(snap,beat-note.beat);editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
     }else{
       note.beat=beat;
       const col=clampEditor(Math.floor(point.x/Math.max(1,rect.width)*5),1,3);
@@ -1354,13 +1368,23 @@
     const note=editorNotes[editorSelected];if(!note||note.type!=="slide"){editorSetStatus("select a slide note first.");return;}
     const left=Math.max(-1,note.lane-1),right=Math.min(3,note.lane+1);
     note.pathPositions=Array.from({length:13},(_,i)=>i===12?note.lane:(i%2===0?left:right));
-    editorDraw();editorSetStatus("zigzag pattern applied · drag the path points to customize it.");
+    editorDraw();editorSetStatus("zigzag pattern applied · drag the four control points to customize it.");
   });
   document.getElementById("chart-straight").addEventListener("click",()=>{
     const note=editorNotes[editorSelected];if(!note||note.type!=="slide"){editorSetStatus("select a slide note first.");return;}
-    note.pathPositions=Array(13).fill(note.lane);editorDraw();editorSetStatus("slide straightened · drag points to shape it.");
+    note.pathPositions=Array(13).fill(note.lane);editorDraw();editorSetStatus("slide straightened.");
   });
-  editor.snap.addEventListener("change",editorDraw);editor.bpm.addEventListener("change",editorDraw);editor.offset.addEventListener("change",editorDraw);
+  document.getElementById("chart-zoom").addEventListener("input",()=>{
+    const wasAtBottom=editor.scroll.scrollTop>=editor.scroll.scrollHeight-editor.scroll.clientHeight-4;
+    editorZoom=clampEditor(Number(editor.zoom.value)/100,.5,2.5);
+    editor.zoomLabel.textContent=Math.round(editorZoom*100)+"%";
+    editorDraw();
+    if(wasAtBottom&&!editorPreviewing)editor.scroll.scrollTop=editor.scroll.scrollHeight;
+    if(editorPreviewing)editorPreviewUpdate();
+  });
+  editor.snap.addEventListener("change",editorDraw);
+  editor.bpm.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewUpdate();});
+  editor.offset.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewUpdate();});
   editor.duration.addEventListener("change",()=>{
     if(editorSelected>=0&&editorNotes[editorSelected].type!=="tap"){
       editorNotes[editorSelected].durationBeats=Math.max(editorSnap(),Number(editor.duration.value)||2);editorDraw();
@@ -1374,6 +1398,7 @@
   });
   editor.audioFile.addEventListener("change",async()=>{
     const file=editor.audioFile.files[0];if(!file)return;
+    editorStopPreview();
     try{
       editorAudioName=file.name;
       editorAudioData=await new Promise((resolve,reject)=>{
@@ -1401,6 +1426,7 @@
   });
   document.getElementById("chart-import").addEventListener("click",()=>editor.file.click());
   editor.file.addEventListener("change",async()=>{
+    editorStopPreview();
     const file=editor.file.files[0];if(!file)return;
     try{
       const doc=JSON.parse(await file.text());
@@ -1433,6 +1459,7 @@
     editor.file.value="";
   });
   document.getElementById("chart-default").addEventListener("click",async()=>{
+    editorStopPreview();
     try{
       customChart=null;BPM=162;BEAT=60/BPM;SONG_START_OFFSET=.604;BAR_SECONDS=BEAT*4;BAR_COUNT=149;SONG_LENGTH=220.15;
       const builtNotes=buildChart();
@@ -1448,8 +1475,39 @@
       editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;editorSetStatus("built-in chart loaded · exact game timing and slide paths.");
     }catch(error){editorSetStatus("could not load built-in chart: "+error.message);}
   });
+  function editorPreviewUpdate(){
+    if(!editorPreviewing||!editorPreviewAudio)return;
+    if(editorPreviewAudio.ended){editorStopPreview();return;}
+    const beat=Math.max(0,(editorPreviewAudio.currentTime-(Number(editor.offset.value)||0))/editorBeatSeconds());
+    const contentY=editorTimelineHeight()-12-beat*editorBeatPx();
+    if(editorPreviewPlayhead)editorPreviewPlayhead.style.top=contentY+"px";
+    const targetY=Math.max(70,editor.scroll.clientHeight-110);
+    editor.scroll.scrollTop=clampEditor(contentY-targetY,0,Math.max(0,editor.scroll.scrollHeight-editor.scroll.clientHeight));
+    editorPreviewFrameId=requestAnimationFrame(editorPreviewUpdate);
+  }
+  function editorStopPreview(resetScroll=true){
+    editorPreviewing=false;
+    if(editorPreviewFrameId)cancelAnimationFrame(editorPreviewFrameId);
+    editorPreviewFrameId=0;
+    if(editorPreviewAudio){editorPreviewAudio.pause();editorPreviewAudio=null;}
+    editorPreviewPlayhead=null;
+    editor.preview.textContent="preview chart";
+    if(resetScroll)editor.scroll.scrollTop=editor.scroll.scrollHeight;
+  }
+  editor.preview.addEventListener("click",()=>{
+    if(editorPreviewing){editorStopPreview();editorSetStatus("preview stopped.");return;}
+    if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 before previewing.");return;}
+    editorPreviewAudio=new Audio(editorAudioData);editorPreviewAudio.preload="auto";editorPreviewAudio.volume=.75;
+    editorPreviewAudio.addEventListener("ended",()=>{editorStopPreview(false);editorSetStatus("preview complete.");},{once:true});
+    editorPreviewing=true;editor.preview.textContent="stop preview";editor.scroll.scrollTop=editor.scroll.scrollHeight;
+    editorDraw();
+    editorPreviewAudio.play().then(()=>{editorPreviewUpdate();}).catch(error=>{
+      editorStopPreview();editorSetStatus("music could not play: "+error.message);
+    });
+  });
   document.getElementById("chart-play").addEventListener("click",()=>{
     if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 first.");return;}
+    editorStopPreview();
     const doc=editorDocument();customChart={...doc,notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}))};
     audio.pause();audio=new Audio(editorAudioData);audio.preload="auto";audio.volume=.85;
     audio.addEventListener("ended",()=>{if(state==="playing")showResults();});
