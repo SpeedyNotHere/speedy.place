@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace rhythm {
 enum class NoteKind { Tap, Hold, Slide };
@@ -18,6 +19,7 @@ struct Note {
   Grade grade = Grade::None;
   bool judged = false;
   double progress = 0.0;
+  std::vector<std::pair<double, int>> path;
 };
 
 class Engine {
@@ -30,6 +32,9 @@ public:
   void completeSlide(double completion, double time);
   std::size_t noteCount() const;
   Note note(std::size_t index) const;
+  std::size_t pathSize(std::size_t index) const;
+  double pathTime(std::size_t index, std::size_t point) const;
+  int pathLane(std::size_t index, std::size_t point) const;
   int score() const;
   int combo() const;
   int maxCombo() const;
