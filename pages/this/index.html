@@ -1383,7 +1383,7 @@
     if(editorPreviewing)editorPreviewRender();
   });
   editor.snap.addEventListener("change",editorDraw);
-  editor.bpm.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewUpdate();});
+  editor.bpm.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();});
   editor.offset.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewUpdate();});
   editor.duration.addEventListener("change",()=>{
     if(editorSelected>=0&&editorNotes[editorSelected].type!=="tap"){
@@ -1494,7 +1494,7 @@
     if(editorPreviewFrameId)cancelAnimationFrame(editorPreviewFrameId);
     editorPreviewFrameId=0;
     if(editorPreviewAudio){editorPreviewAudio.pause();editorPreviewAudio=null;}
-    editorPreviewPlayhead=null;
+    if(editorPreviewPlayhead){editorPreviewPlayhead.remove();editorPreviewPlayhead=null;}
     editor.preview.textContent="preview chart";
     if(resetScroll)editor.scroll.scrollTop=editor.scroll.scrollHeight;
   }
