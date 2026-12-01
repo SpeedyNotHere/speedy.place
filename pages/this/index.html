@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0f18">
+  <title>three key rhythm · speedy.place</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0f18;
+      --panel: #141a28;
+      --line: #283650;
+      --text: #e8efff;
+      --muted: #8090ad;
+      --accent: #91baff;
+      --blue: #63b9ff;
+      --purple: #b78bff;
+      --mint: #61e3c1;
+      --yellow: #ffd45e;
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--bg); }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+      font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .topbar {
+      height: 58px; padding: 0 max(18px, calc((100vw - 1080px) / 2));
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #232a38; background: #10141e;
+    }
+    .brand { color: var(--accent); font-weight: 750; letter-spacing: -.4px; }
+    .back { color: var(--muted); font-size: 12px; }
+    .back:hover { color: var(--text); }
+    main { width: min(1080px, calc(100% - 28px)); margin: 0 auto; padding: 20px 0 28px; }
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 0 2px 14px; }
+    h1 { margin: 0; font-size: clamp(19px, 3vw, 25px); letter-spacing: -.8px; }
+    .subtitle { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .hint { color: #aab8d0; font-size: 11px; text-align: right; }
+    .game-shell {
+      overflow: hidden; border: 1px solid #28344b; border-radius: 13px;
+      background: linear-gradient(160deg, #111827, #0c111c 55%, #101522);
+      box-shadow: 0 18px 55px #0005;
+    }
+    .hud {
+      display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 22px;
+      padding: 13px 18px 11px; background: #141a28; border-bottom: 1px solid #263249;
+    }
+    .hud-label { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; }
+    .hud-value { margin-top: 2px; font-variant-numeric: tabular-nums; font-weight: 750; font-size: 18px; }
+    #score { color: var(--text); }
+    #combo { color: #a9c9ff; }
+    .progress-wrap { padding: 0 18px 10px; background: #141a28; }
+    .progress-track { height: 4px; overflow: hidden; border-radius: 10px; background: #2b354b; }
+    #progress { width: 0%; height: 100%; background: #82baff; transition: width 80ms linear; }
+    .progress-meta { display: flex; justify-content: space-between; color: var(--muted); font: 10px Consolas, monospace; margin-top: 5px; }
+    .stage { position: relative; width: 100%; height: min(72vh, 760px); min-height: 470px; background: #0c0f18; }
+    canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+    .overlay {
+      position: absolute; inset: 0; display: grid; place-items: center; padding: 22px;
+      background: #080b12b8; backdrop-filter: blur(3px); text-align: center;
+    }
+    .overlay[hidden] { display: none; }
+    .overlay-card { max-width: 440px; }
+    .count-number { color: white; font-size: clamp(58px, 12vw, 88px); line-height: 1; font-weight: 800; text-shadow: 0 0 30px #91baff70; }
+    .overlay-title { font-size: 26px; font-weight: 800; letter-spacing: -.8px; }
+    .overlay-copy { color: #9eacc5; margin-top: 10px; font-size: 13px; }
+    .overlay-small { color: #71809c; margin-top: 18px; font-size: 11px; }
+    .result-score { color: var(--accent); font-size: 38px; font-weight: 800; margin: 8px 0; }
+    .result-stats { color: #b8c5dc; font-size: 12px; line-height: 1.9; }
+    .bottomline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11px; padding: 11px 16px; border-top: 1px solid #263249; }
+    .keys { color: #c8d8f1; }
+    .mobile-keys { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 9px; background: #111827; }
+    .mobile-keys button {
+      min-height: 45px; border: 1px solid #35425c; border-radius: 8px; background: #1a263b;
+      color: var(--text); font: 800 16px "Segoe UI", system-ui; touch-action: none;
+    }
+    .mobile-keys button[data-lane="0"] { border-color: #397cad; }
+    .mobile-keys button[data-lane="1"] { border-color: #72579e; }
+    .mobile-keys button[data-lane="2"] { border-color: #357e70; }
+    .mobile-keys button.active { background: #304967; transform: translateY(1px); }
+    @media (max-width: 650px) {
+      main { width: calc(100% - 16px); padding-top: 14px; }
+      .intro { align-items: start; flex-direction: column; gap: 5px; }
+      .hint { text-align: left; }
+      .stage { height: min(67vh, 680px); min-height: 430px; }
+      .hud { gap: 12px; padding-inline: 12px; }
+      .hud-value { font-size: 16px; }
+      .progress-wrap { padding-inline: 12px; }
+      .mobile-keys { display: grid; }
+      .bottomline { font-size: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">speedy.place</a>
+    <a class="back" href="/">← back home</a>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <h1>three key rhythm</h1>
+        <div class="subtitle">a 150 BPM chart · 2:11 · 353 notes</div>
+      </div>
+      <div class="hint">z / x / c to hit · hold the key through the tail<br>trace slide paths with your mouse</div>
+    </div>
+    <section class="game-shell" aria-label="three key rhythm game">
+      <div class="hud">
+        <div><div class="hud-label">score</div><div class="hud-value" id="score">0</div></div>
+        <div><div class="hud-label">combo</div><div class="hud-value" id="combo">0</div></div>
+        <div><div class="hud-label">accuracy</div><div class="hud-value" id="accuracy">100.00%</div></div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div id="progress"></div></div>
+        <div class="progress-meta"><span id="current-time">0:00</span><span>2:11</span></div>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="game" tabindex="0" aria-label="rhythm game playfield"></canvas>
+        <div class="overlay" id="overlay">
+          <div class="overlay-card">
+            <div class="count-number" id="overlay-number">3</div>
+            <div class="overlay-title" id="overlay-title">get ready</div>
+            <div class="overlay-copy" id="overlay-copy">the chart starts automatically. use z, x, and c.</div>
+            <div class="overlay-small" id="overlay-small">150 BPM · taps · holds · slides</div>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-keys" aria-label="touch controls">
+        <button type="button" data-lane="0">Z</button>
+        <button type="button" data-lane="1">X</button>
+        <button type="button" data-lane="2">C</button>
+      </div>
+      <div class="bottomline">
+        <span class="keys">Z / X / C · ESC pause · R restart after results</span>
+        <span id="status">countdown starting…</span>
+      </div>
+    </section>
+  </main>
+<script>
+(() => {
+  "use strict";
+  const BPM = 150;
+  const BEAT = 60 / BPM;
+  const SONG_START_OFFSET = 2.0;
+  const BAR_SECONDS = BEAT * 4;
+  const BAR_COUNT = 80;
+  const SONG_LENGTH = SONG_START_OFFSET + BAR_COUNT * BAR_SECONDS + 1.0;
+  const NOTE_SPEED = 610;
+  const LANE_KEYS = ["z", "x", "c"];
+  const COLORS = ["#63b9ff", "#b78bff", "#61e3c1"];
+  const BG = "#0c0f18";
+  const TEXT = "#e8efff";
+  const MUTED = "#8090ad";
+  const YELLOW = "#ffd45e";
+  const patterns = [
+    [[0,0],[1,1],[2,2],[3,1]],
+    [[0,2],[.5,1],[1.5,0],[2.5,1],[3.5,2]],
+    [[0,0],[.75,1],[1.5,2],[2.5,1],[3.25,0]],
+    [[0,1],[1,0],[2,2],[2.5,1],[3.5,0]],
+    [[0,2],[.5,0],[1.5,1],[2,2],[3,1]],
+    [[0,0],[1,2],[1.5,1],[2.5,2],[3.5,0]],
+    [[0,1],[.5,2],[1.5,0],[2.5,1],[3,2]],
+    [[0,2],[1,1],[1.5,0],[2.5,1],[3.5,2]],
+    [[0,0],[.5,1],[1.5,2],[2,0],[3,1]],
+    [[0,1],[1,2],[1.5,0],[2.5,1],[3.5,2]],
+    [[0,2],[.75,0],[1.75,1],[2.5,2],[3.25,1]],
+    [[0,1],[.5,0],[1,2],[2,1],[3,0]]
+  ];
+
+  const makeNote = (hitTime, lane, kind="tap", duration=0, path=[]) => ({
+    hitTime, lane, kind, duration, path, judged:false, state:"waiting", grade:"",
+    activatedAt:0, slideOffPathSince:null
+  });
+  function buildChart() {
+    const notes = [];
+    const slideBars = new Set(Array.from({length:10}, (_,i) => i * 8));
+    let holdCounter = 0;
+    for (let bar = 0; bar < BAR_COUNT; bar++) {
+      const barStart = SONG_START_OFFSET + bar * BAR_SECONDS;
+      const pattern = patterns[(bar * 5 + Math.floor(bar / 3)) % patterns.length];
+      const isSlideBar = slideBars.has(bar);
+      if (isSlideBar) {
+        const startLane = (bar / 8) % 3;
+        const route = [startLane,(startLane+1)%3,(startLane+2)%3,(startLane+1)%3,startLane];
+        notes.push(makeNote(Number(barStart.toFixed(4)), startLane, "slide", 1.3,
+          route.map((lane,i) => [i/(route.length-1), lane])));
+      }
+      for (const [subdivision, lane] of pattern) {
+        const hitTime = barStart + subdivision * BEAT;
+        if (isSlideBar && hitTime < barStart + 1.45) continue;
+        let kind = "tap", duration = 0;
+        if (holdCounter % 11 === 5 && subdivision >= 1) { kind = "hold"; duration = .8; }
+        holdCounter++;
+        notes.push(makeNote(Number(hitTime.toFixed(4)), lane, kind, duration));
+      }
+    }
+    notes.sort((a,b) => a.hitTime - b.hitTime);
+    for (const note of notes) {
+      if (note.kind !== "hold") continue;
+      const blocked = notes.some(other => other !== note && other.lane === note.lane &&
+        note.hitTime < other.hitTime && other.hitTime <= note.hitTime + note.duration + .12);
+      if (blocked) { note.kind = "tap"; note.duration = 0; }
+    }
+    return notes;
+  }
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d", { alpha:false });
+  const overlay = document.getElementById("overlay");
+  const overlayNumber = document.getElementById("overlay-number");
+  const overlayTitle = document.getElementById("overlay-title");
+  const overlayCopy = document.getElementById("overlay-copy");
+  const overlaySmall = document.getElementById("overlay-small");
+  const stage = document.getElementById("stage");
+  const scoreEl = document.getElementById("score");
+  const comboEl = document.getElementById("combo");
+  const accuracyEl = document.getElementById("accuracy");
+  const progressEl = document.getElementById("progress");
+  const currentTimeEl = document.getElementById("current-time");
+  const statusEl = document.getElementById("status");
+  const mobileButtons = [...document.querySelectorAll(".mobile-keys button")];
+
+  let width = 980, height = 680, dpr = 1;
+  let fieldTop = 110, fieldBottom = 620, judgeY = 600, laneWidth = 150;
+  let fieldLeft = 260, fieldRight = 710, laneX = [335,485,635];
+  let state = "countdown";
+  let countdownStartedAt = performance.now();
+  let songStartedAt = 0;
+  let pauseStartedAt = 0;
+  let pausedTotal = 0;
+  let elapsed = 0;
+  let lastFrameAt = 0;
+  let notes = buildChart();
+  let pressedKeys = new Set();
+  let activeHolds = new Map();
+  let activeSlide = null;
+  let slideProgress = 0;
+  let slideFailed = false;
+  let mouseX = -1000, mouseY = -1000;
+  let slideOffPathSince = null;
+  let score = 0, combo = 0, maxCombo = 0, totalJudged = 0;
+  let judgements = { PERFECT:0, GREAT:0, GOOD:0, MISS:0 };
+  let effects = [];
+  let sparks = [];
+  let lastSparkAt = -1;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    width = Math.max(320, rect.width);
+    height = Math.max(430, rect.height);
+    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    fieldTop = 105;
+    fieldBottom = height - 49;
+    judgeY = fieldBottom - 10;
+    laneWidth = Math.min(154, (width - 28) / 3);
+    const total = laneWidth * 3;
+    fieldLeft = (width - total) / 2;
+    fieldRight = fieldLeft + total;
+    laneX = [0,1,2].map(i => fieldLeft + laneWidth * (i + .5));
+  }
+  new ResizeObserver(resize).observe(stage);
+  window.addEventListener("resize", resize);
+  resize();
+
+  function gameTime() {
+    if (state === "playing") return Math.max(0, (performance.now() - songStartedAt - pausedTotal) / 1000);
+    return elapsed;
+  }
+  function timingGrade(delta) {
+    const ad = Math.abs(delta);
+    if (ad <= .045) return "PERFECT";
+    if (ad <= .085) return "GREAT";
+    if (ad <= .125) return "GOOD";
+    return "MISS";
+  }
+  function spawnEffect(x,y,label,color) {
+    effects.push({x,y,label,color,born:elapsed});
+  }
+  function finishNote(note, grade, label) {
+    if (note.judged) return;
+    note.judged = true;
+    note.state = "done";
+    if (note.kind === "hold") activeHolds.delete(note.lane);
+    if (note.kind === "slide" && activeSlide === note) activeSlide = null;
+    totalJudged++;
+    judgements[grade]++;
+    if (grade === "MISS") {
+      combo = 0;
+      spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
+      return;
+    }
+    const points = { PERFECT:1000, GREAT:800, GOOD:500 }[grade];
+    score += points + (note.kind === "slide" ? 500 : 0) + Math.min(combo,100)*3;
+    combo++;
+    maxCombo = Math.max(maxCombo, combo);
+    spawnEffect(width/2, judgeY-48, grade, {PERFECT:"#9de6ff", GREAT:"#b9a2ff", GOOD:"#a5e9c5"}[grade]);
+  }
+  function tryHit(lane) {
+    if (state !== "playing") return;
+    elapsed = gameTime();
+    const candidates = notes.filter(note => note.lane === lane && !note.judged && note.state === "waiting" &&
+      Math.abs(note.hitTime-elapsed) <= (note.kind === "hold" ? .28 : .17));
+    if (!candidates.length) return;
+    const holds = candidates.filter(note => note.kind === "hold");
+    const note = (holds.length ? holds : candidates).sort((a,b) =>
+      Math.abs(a.hitTime-elapsed) - Math.abs(b.hitTime-elapsed))[0];
+    const delta = elapsed - note.hitTime;
+    const grade = note.kind === "hold"
+      ? timingGrade(Math.max(-.125, Math.min(.125, delta)))
+      : timingGrade(delta);
+    if (grade === "MISS") return;
+    note.grade = grade;
+    if (note.kind === "tap") finishNote(note, grade, "tap");
+    else if (note.kind === "hold") {
+      note.state = "holding";
+      activeHolds.set(lane, note);
+    } else if (note.kind === "slide") {
+      note.state = "sliding";
+      note.activatedAt = elapsed;
+      activeSlide = note;
+      slideProgress = 0;
+      slideFailed = false;
+      slideOffPathSince = null;
+      lastSparkAt = elapsed;
+      score += 250;
+      spawnEffect(laneX[note.lane], judgeY-34, "STAR HIT +250", YELLOW);
+    }
+  }
+  function pressKey(key) {
+    const lane = LANE_KEYS.indexOf(key);
+    if (lane < 0 || pressedKeys.has(key)) return;
+    pressedKeys.add(key);
+    if (state === "playing") tryHit(lane);
+    updateMobileButtons();
+  }
+  function releaseKey(key) {
+    const lane = LANE_KEYS.indexOf(key);
+    if (lane < 0) return;
+    elapsed = gameTime();
+    const hold = activeHolds.get(lane);
+    if (hold && state === "playing" && !hold.judged) {
+      if (elapsed < hold.hitTime + hold.duration) finishNote(hold, "MISS", "hold released early");
+      else finishNote(hold, hold.grade || "PERFECT", "hold");
+    }
+    pressedKeys.delete(key);
+    updateMobileButtons();
+  }
+  function updateMobileButtons() {
+    mobileButtons.forEach(button => button.classList.toggle("active", pressedKeys.has(LANE_KEYS[Number(button.dataset.lane)])));
+  }
+  function startCountdown() {
+    notes = buildChart();
+    elapsed = 0; songStartedAt = 0; pausedTotal = 0;
+    pressedKeys.clear(); activeHolds.clear(); activeSlide = null;
+    slideProgress = 0; slideFailed = false; slideOffPathSince = null;
+    score = 0; combo = 0; maxCombo = 0; totalJudged = 0;
+    judgements = {PERFECT:0,GREAT:0,GOOD:0,MISS:0};
+    effects = []; sparks = []; lastSparkAt = -1;
+    state = "countdown"; countdownStartedAt = performance.now();
+    overlay.hidden = false;
+    overlayNumber.hidden = false;
+    overlayNumber.textContent = "3";
+    overlayTitle.textContent = "get ready";
+    overlayCopy.textContent = "the chart starts automatically. use z, x, and c.";
+    overlaySmall.textContent = "150 BPM · taps · holds · slides";
+    statusEl.textContent = "countdown starting…";
+    updateHud();
+  }
+  function togglePause() {
+    if (state === "playing") {
+      elapsed = gameTime();
+      pauseStartedAt = performance.now();
+      state = "paused";
+      for (const hold of activeHolds.values()) finishNote(hold,"MISS","paused");
+      pressedKeys.clear(); updateMobileButtons();
+      if (activeSlide) finishNote(activeSlide,"MISS","paused");
+      overlay.hidden = false;
+      overlayNumber.hidden = true;
+      overlayTitle.textContent = "paused";
+      overlayCopy.textContent = "press escape to resume";
+      overlaySmall.textContent = "your combo is waiting. your holds were not.";
+      statusEl.textContent = "paused";
+    } else if (state === "paused") {
+      pausedTotal += performance.now() - pauseStartedAt;
+      songStartedAt = performance.now() - elapsed*1000 - pausedTotal;
+      state = "playing";
+      overlay.hidden = true;
+      statusEl.textContent = "playing";
+    }
+  }
+  function slideOffsets(index) {
+    return index * NOTE_SPEED * BEAT * 3.25 / 4;
+  }
+  function updateSlideProgress(x,y) {
+    if (!activeSlide) return;
+    const note = activeSlide;
+    const headY = judgeY - slideOffsets(note.path.length-1) - (note.hitTime-elapsed)*NOTE_SPEED;
+    const points = note.path.map((entry,i) => [laneX[entry[1]], headY+slideOffsets(i)]).reverse();
+    let bestDistance = Infinity;
+    let bestIndex = slideProgress;
+    for (let i=0;i<points.length-1;i++) {
+      const [x0,y0] = points[i], [x1,y1] = points[i+1];
+      const vx=x1-x0, vy=y1-y0, len=vx*vx+vy*vy;
+      if (!len) continue;
+      const t=Math.max(0,Math.min(1,((x-x0)*vx+(y-y0)*vy)/len));
+      const px=x0+t*vx, py=y0+t*vy;
+      const dist=Math.hypot(x-px,y-py);
+      const routeProgress=i+t;
+      if (dist<bestDistance && routeProgress>=slideProgress-.2) {
+        bestDistance=dist; bestIndex=routeProgress;
+      }
+    }
+    if (bestDistance<=122 && bestIndex>slideProgress) slideProgress=bestIndex;
+    if (bestDistance>122) {
+      if (slideOffPathSince===null) slideOffPathSince=elapsed;
+      slideFailed=(elapsed-slideOffPathSince)>.55;
+    } else {
+      slideOffPathSince=null;
+      slideFailed=false;
+    }
+  }
+  function updateGame() {
+    elapsed=gameTime();
+    for (const note of notes) {
+      if (note.judged) continue;
+      if (note.state === "waiting") {
+        const lateWindow=note.kind === "hold" ? .28 : .145;
+        if (elapsed>note.hitTime+lateWindow) finishNote(note,"MISS","late");
+      } else if (note.kind === "hold" && note.state === "holding" && elapsed>=note.hitTime+note.duration) {
+        if (pressedKeys.has(LANE_KEYS[note.lane])) finishNote(note,note.grade||"GOOD","hold");
+        else finishNote(note,"MISS","hold ended");
+      }
+    }
+    if (activeSlide) {
+      updateSlideProgress(mouseX,mouseY);
+      if (elapsed-lastSparkAt>=.20) {
+        const slide=activeSlide;
+        const duration=Math.max(.001,slideOffsets(slide.path.length-1)/NOTE_SPEED);
+        const progress=Math.max(0,Math.min(.999,(elapsed-slide.hitTime)/duration));
+        const segment=Math.max(0,Math.min(slide.path.length-2,slide.path.length-2-Math.floor(progress*(slide.path.length-1))));
+        const lower=slide.path[segment+1][1], upper=slide.path[segment][1];
+        const dx=laneX[upper]-laneX[lower];
+        const direction=dx>1?1:(dx< -1?-1:(Math.random()<.5?-1:1));
+        const sparkX=(laneX[lower]+laneX[upper])/2;
+        for (let i=0;i<2;i++) sparks.push({x:sparkX,y:judgeY+9,vx:direction*(95+i*16),vy:24-i*15,life:.24+i*.018,maxLife:.24+i*.018});
+        lastSparkAt=elapsed;
+      }
+      const slide=activeSlide;
+      const duration=slideOffsets(slide.path.length-1)/NOTE_SPEED;
+      if (elapsed>=slide.hitTime+duration) {
+        if (!slideFailed && slideProgress>=slide.path.length-1-1.10) finishNote(slide,slide.grade||"GOOD","slide");
+        else finishNote(slide,"MISS","slide trace incomplete");
+      }
+    }
+    for (const spark of sparks) { spark.x+=spark.vx*(1/30); spark.y+=spark.vy*(1/30); spark.life-=1/30; }
+    sparks=sparks.filter(s=>s.life>0);
+    effects=effects.filter(e=>elapsed-e.born<.65);
+    if (elapsed>=SONG_LENGTH) showResults();
+  }
+  function showResults() {
+    state="results";
+    pressedKeys.clear(); activeHolds.clear(); activeSlide=null;
+    overlay.hidden=false; overlayNumber.hidden=true;
+    const total=Math.max(1,totalJudged);
+    const accuracy=(judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
+    overlayTitle.textContent="chart complete";
+    overlayCopy.innerHTML=`<div class="result-score">${score.toLocaleString()}</div><div>${accuracy.toFixed(2)}% accuracy</div>`;
+    overlaySmall.innerHTML=`max combo ${maxCombo} · ${totalJudged} notes judged<br>perfect ${judgements.PERFECT} · great ${judgements.GREAT} · good ${judgements.GOOD} · miss ${judgements.MISS}<br><br>press R to play again`;
+    statusEl.textContent="complete · press R to restart";
+  }
+  function updateHud() {
+    scoreEl.textContent=score.toLocaleString();
+    comboEl.textContent=String(combo);
+    const total=Math.max(1,totalJudged);
+    const acc=(judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
+    accuracyEl.textContent=acc.toFixed(2)+"%";
+    progressEl.style.width=(Math.max(0,Math.min(1,elapsed/SONG_LENGTH))*100)+"%";
+    currentTimeEl.textContent=formatTime(elapsed);
+  }
+  function formatTime(seconds) {
+    const s=Math.max(0,Math.floor(seconds));
+    return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  }
+
+  function roundedRect(x,y,w,h,r,fill,stroke=null,lineWidth=1) {
+    ctx.beginPath(); ctx.roundRect(x,y,w,h,r);
+    if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+    if (stroke) { ctx.lineWidth=lineWidth; ctx.strokeStyle=stroke; ctx.stroke(); }
+  }
+  function drawField() {
+    for (let lane=0;lane<3;lane++) {
+      const left=fieldLeft+lane*laneWidth;
+      const active=pressedKeys.has(LANE_KEYS[lane]);
+      ctx.fillStyle=active?"#19283d":"#111a2a";
+      ctx.fillRect(left,fieldTop,laneWidth,fieldBottom-fieldTop);
+      ctx.strokeStyle="#283650"; ctx.lineWidth=2; ctx.strokeRect(left,fieldTop,laneWidth,fieldBottom-fieldTop);
+      if (active) { ctx.strokeStyle=COLORS[lane]; ctx.lineWidth=2; ctx.strokeRect(left+3,fieldTop+3,laneWidth-6,fieldBottom-fieldTop-6); }
+      ctx.fillStyle=COLORS[lane]; ctx.font="700 13px Segoe UI, sans-serif"; ctx.textAlign="center";
+      ctx.fillText(LANE_KEYS[lane].toUpperCase(),laneX[lane],fieldBottom+26);
+    }
+    ctx.fillStyle="#1b2638"; ctx.fillRect(fieldLeft,judgeY-34,fieldRight-fieldLeft,68);
+    ctx.strokeStyle="#e8f1ff"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(fieldLeft,judgeY); ctx.lineTo(fieldRight,judgeY); ctx.stroke();
+    for (let lane=0;lane<3;lane++) {
+      ctx.strokeStyle=COLORS[lane]; ctx.lineWidth=2; ctx.beginPath();
+      ctx.moveTo(laneX[lane]-28,judgeY-5); ctx.lineTo(laneX[lane]+28,judgeY-5); ctx.stroke();
+    }
+    ctx.fillStyle=MUTED; ctx.font="700 9px Segoe UI, sans-serif"; ctx.textAlign="left";
+    ctx.fillText("JUDGE LINE  ↓",fieldLeft,fieldTop-13);
+  }
+  function drawStar(x,y,r,color) {
+    ctx.beginPath();
+    for (let i=0;i<10;i++) {
+      const angle=-Math.PI/2+i*Math.PI/5;
+      const radius=i%2===0?r:r*.46;
+      const px=x+Math.cos(angle)*radius, py=y+Math.sin(angle)*radius;
+      if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath(); ctx.fillStyle=color; ctx.fill(); ctx.strokeStyle="#fff5ca"; ctx.lineWidth=1; ctx.stroke();
+  }
+  function drawSlideRoute(note, active) {
+    const path=note.path;
+    const routeHeight=slideOffsets(path.length-1);
+    const headY=judgeY-routeHeight-(note.hitTime-elapsed)*NOTE_SPEED;
+    const points=path.map((entry,i)=>[laneX[entry[1]],headY+slideOffsets(i)]);
+    ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.lineCap="round"; ctx.lineJoin="round";
+    ctx.strokeStyle=active?"#342b18":"#24201a"; ctx.lineWidth=active?12:9; ctx.stroke();
+    ctx.strokeStyle=active?"#ffe17a":"#c6a64e"; ctx.lineWidth=active?8:5; ctx.stroke();
+    for (const [x,y] of points) {
+      ctx.beginPath(); ctx.arc(x,y,active?6:4,0,Math.PI*2);
+      ctx.fillStyle=active?"#ffe17a":"#c6a64e"; ctx.fill();
+    }
+    if (!active && points.length) drawStar(points[points.length-1][0],points[points.length-1][1],17,YELLOW);
+  }
+  function drawNotes() {
+    for (const note of notes) {
+      if (note.judged || note.kind!=="slide" || note.state==="sliding") continue;
+      const headY=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
+      const routeTop=headY-slideOffsets(note.path.length-1);
+      if (routeTop>=fieldTop-900 && routeTop<=fieldBottom+30) drawSlideRoute(note,false);
+    }
+    for (const note of notes) {
+      if (note.judged) continue;
+      let y=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
+      if (note.kind==="hold" && note.state==="holding") y=judgeY;
+      else if (y<fieldTop-70 || y>fieldBottom+70) continue;
+      const x=laneX[note.lane], color=COLORS[note.lane];
+      if (note.kind==="tap") {
+        roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
+        ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-laneWidth*.22,y); ctx.lineTo(x+laneWidth*.22,y); ctx.stroke();
+      } else if (note.kind==="hold") {
+        const tailY=judgeY-(note.hitTime+note.duration-elapsed)*NOTE_SPEED;
+        let top=Math.max(fieldTop-50,Math.min(y,tailY));
+        let bottom=Math.min(fieldBottom+60,Math.max(y,tailY));
+        if (bottom>top) {
+          let fill,outline,stripe;
+          let pulse=(Math.sin(elapsed*Math.PI*2*7)+1)/2;
+          if (note.state==="holding") {
+            fill=pulse>.5?"#328eaa":"#204f70";
+            outline=pulse>.5?"#f0fdff":color;
+            stripe=pulse>.5?"#e7fbff":"#8bcfff";
+          } else { fill="#245c7a"; outline=color; stripe="#9bdcff"; }
+          const half=Math.min(27,laneWidth*.19);
+          roundedRect(x-half,top,half*2,bottom-top,4,fill,outline,note.state==="holding"?3:2);
+          ctx.strokeStyle=stripe; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-9,top); ctx.lineTo(x-9,bottom); ctx.stroke();
+          if (note.state==="holding") {
+            const beatHeight=Math.max(34,BEAT*NOTE_SPEED), notchDepth=Math.min(17,half*.63);
+            const pulseColor=pulse>.5?"#fff":"#9bdcff";
+            for (const side of [-1,1]) {
+              const edgeX=x+side*half;
+              ctx.beginPath(); ctx.moveTo(edgeX,top);
+              let notchY=top+beatHeight*.5;
+              while (notchY<bottom-10) {
+                ctx.lineTo(edgeX,notchY-10);
+                ctx.lineTo(x+side*(half-notchDepth),notchY);
+                ctx.lineTo(edgeX,notchY+10);
+                notchY+=beatHeight;
+              }
+              ctx.lineTo(edgeX,bottom); ctx.strokeStyle=pulseColor; ctx.lineWidth=3; ctx.stroke();
+            }
+          }
+          ctx.strokeStyle=outline; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(x-half+2,tailY); ctx.lineTo(x+half-2,tailY); ctx.stroke();
+        }
+        roundedRect(x-laneWidth*.29,y-12,laneWidth*.58,24,5,color,"#e9f5ff",1);
+      } else {
+        const routeStartY=y-slideOffsets(note.path.length-1);
+        ctx.fillStyle=YELLOW; ctx.textAlign="center"; ctx.font="700 9px Segoe UI, sans-serif";
+        ctx.fillText("SLIDE",x,routeStartY-28);
+      }
+    }
+    if (activeSlide) {
+      drawSlideRoute(activeSlide,true);
+      ctx.fillStyle=YELLOW; ctx.textAlign="left"; ctx.font="700 11px Segoe UI, sans-serif";
+      ctx.fillText(`TRACE ${Math.floor(100*slideProgress/Math.max(1,activeSlide.path.length-1))}%  ·  FOLLOW THE MOVING PATH`,fieldLeft+10,fieldTop+22);
+      if (mouseX>=0 && mouseX<=width && mouseY>=0 && mouseY<=height) {
+        ctx.beginPath(); ctx.arc(mouseX,mouseY,11,0,Math.PI*2); ctx.strokeStyle="#dcecff88"; ctx.lineWidth=1; ctx.stroke();
+        ctx.beginPath(); ctx.arc(mouseX,mouseY,2,0,Math.PI*2); ctx.fillStyle="#dcecff"; ctx.fill();
+      }
+    }
+  }
+  function drawEffects() {
+    for (const e of effects) {
+      const age=elapsed-e.born; if (age<0) continue;
+      const scale=age/.65, y=e.y-scale*36;
+      ctx.globalAlpha=Math.max(0,1-scale);
+      ctx.fillStyle=e.color; ctx.font="700 11px Segoe UI, sans-serif"; ctx.textAlign="center";
+      ctx.fillText(e.label,e.x,y);
+      ctx.beginPath(); ctx.arc(e.x,e.y,8+scale*22,0,Math.PI*2);
+      ctx.strokeStyle=e.color; ctx.lineWidth=1; ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+    for (const s of sparks) {
+      const fade=Math.max(.15,s.life/s.maxLife);
+      ctx.globalAlpha=fade; ctx.strokeStyle=fade>.45?"#ffe17a":"#d7b95f"; ctx.lineWidth=1+fade*2;
+      ctx.beginPath(); ctx.moveTo(s.x-s.vx*.035,s.y-s.vy*.035); ctx.lineTo(s.x,s.y); ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+  }
+  function draw() {
+    ctx.fillStyle=BG; ctx.fillRect(0,0,width,height);
+    for (let i=0;i<14;i++) {
+      const x=(i*137+31)%width, y=(i*83+19)%height;
+      ctx.fillStyle="#26334b"; ctx.fillRect(x,y,2,2);
+    }
+    ctx.fillStyle="#141a28"; ctx.fillRect(18,14,width-36,54);
+    ctx.strokeStyle="#27344c"; ctx.lineWidth=1; ctx.strokeRect(18,14,width-36,54);
+    ctx.fillStyle=TEXT; ctx.textAlign="left"; ctx.font="700 15px Segoe UI, sans-serif";
+    ctx.fillText("THREE KEY RHYTHM",34,47);
+    ctx.fillStyle="#a9c9ff"; ctx.textAlign="right"; ctx.font="700 10px Segoe UI, sans-serif";
+    ctx.fillText(`COMBO  ${combo}`,width-34,39);
+    drawField(); drawNotes(); drawEffects();
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (now-lastFrameAt<30) return;
+    lastFrameAt=now;
+    if (state==="countdown") {
+      const passed=(now-countdownStartedAt)/1000;
+      const remaining=Math.max(1,3-Math.floor(passed));
+      overlayNumber.textContent=String(remaining);
+      if (passed>=3) {
+        state="playing"; songStartedAt=performance.now(); pausedTotal=0;
+        overlay.hidden=true; statusEl.textContent="playing";
+      }
+    } else if (state==="playing") {
+      updateGame();
+    }
+    draw(); updateHud();
+  }
+  requestAnimationFrame(frame);
+
+  function pointerPosition(event) {
+    const rect=canvas.getBoundingClientRect();
+    mouseX=event.clientX-rect.left;
+    mouseY=event.clientY-rect.top;
+    if (activeSlide && state==="playing") updateSlideProgress(mouseX,mouseY);
+  }
+  window.addEventListener("pointermove",pointerPosition,{passive:true});
+  window.addEventListener("keydown",event => {
+    const key=event.key.toLowerCase();
+    if (["z","x","c"," "].includes(key)) event.preventDefault();
+    if (key==="escape") { togglePause(); return; }
+    if (key==="r" && state==="results") { startCountdown(); return; }
+    if (LANE_KEYS.includes(key)) pressKey(key);
+  });
+  window.addEventListener("keyup",event => releaseKey(event.key.toLowerCase()));
+  window.addEventListener("blur",() => {
+    if (state==="playing") {
+      for (const hold of [...activeHolds.values()]) finishNote(hold,"MISS","focus lost");
+      pressedKeys.clear(); updateMobileButtons();
+    }
+  });
+  mobileButtons.forEach(button => {
+    const key=LANE_KEYS[Number(button.dataset.lane)];
+    button.addEventListener("pointerdown",event => { event.preventDefault(); button.setPointerCapture(event.pointerId); pressKey(key); });
+    button.addEventListener("pointerup",event => { event.preventDefault(); releaseKey(key); });
+    button.addEventListener("pointercancel",() => releaseKey(key));
+    button.addEventListener("lostpointercapture",() => releaseKey(key));
+  });
+
+  // The chart begins automatically after its visible 3-second countdown.
+  statusEl.textContent="countdown starting…";
+})();
+</script>
+</body>
+</html>
