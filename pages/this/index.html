@@ -494,6 +494,7 @@
   let judgements = { PERFECT:0, GREAT:0, GOOD:0, MISS:0 };
   let effects = [];
   let sparks = [];
+  let edgeTriangles = [];
   let lastSparkAt = -1;
 
   function resize() {
@@ -562,6 +563,20 @@
     score += points + (note.kind === "slide" ? 500 : 0) + Math.min(combo,100)*3;
     combo++;
     maxCombo = Math.max(maxCombo, combo);
+    if (grade === "PERFECT") {
+      const count = Math.min(6, 1 + Math.floor(combo / 20));
+      const colors = ["#9de6ff", "#b9a2ff", "#a5e9c5", "#ffe17a"];
+      for (let i=0;i<count;i++) {
+        const side = Math.floor(Math.random()*4);
+        const inset = 3 + Math.random()*13;
+        const along = 18 + Math.random()*Math.max(1,(side%2 ? height : width)-36);
+        const w = 25 + Math.random()*19, h = 6 + Math.random()*6;
+        const x = side===1 ? width-inset : side===3 ? inset : along;
+        const y = side===0 ? inset : side===2 ? height-inset : along;
+        const angle = [Math.PI/2, Math.PI, -Math.PI/2, 0][side] + (Math.random()-.5)*.28;
+        edgeTriangles.push({x,y,w,h,angle,color:colors[Math.floor(Math.random()*colors.length)],born:elapsed,life:.85+Math.random()*.45});
+      }
+    }
     spawnEffect(width/2, judgeY-48, grade, {PERFECT:"#9de6ff", GREAT:"#b9a2ff", GOOD:"#a5e9c5"}[grade]);
   }
   function tryHit(lane) {
@@ -750,6 +765,7 @@
     }
     for (const spark of sparks) { spark.x+=spark.vx*deltaSeconds; spark.y+=spark.vy*deltaSeconds; spark.life-=deltaSeconds; }
     sparks=sparks.filter(s=>s.life>0);
+    edgeTriangles=edgeTriangles.filter(t=>elapsed-t.born<t.life);
     effects=effects.filter(e=>elapsed-e.born<.65);
     if (elapsed>=SONG_LENGTH) showResults();
   }
@@ -908,12 +924,31 @@
     }
     ctx.globalAlpha=1;
   }
+  function drawEdgeTriangles() {
+    for (const t of edgeTriangles) {
+      const age=elapsed-t.born, fade=Math.max(0,1-age/t.life);
+      ctx.save();
+      ctx.translate(t.x,t.y);
+      ctx.rotate(t.angle);
+      ctx.globalAlpha=fade*.9;
+      ctx.fillStyle=t.color;
+      ctx.beginPath();
+      ctx.moveTo(-t.w/2,-t.h/2);
+      ctx.lineTo(t.w/2,-t.h/2);
+      ctx.lineTo((Math.random()-.5)*2,t.h/2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha=1;
+  }
   function draw() {
     ctx.fillStyle=BG; ctx.fillRect(0,0,width,height);
     for (let i=0;i<14;i++) {
       const x=(i*137+31)%width, y=(i*83+19)%height;
       ctx.fillStyle="#26334b"; ctx.fillRect(x,y,2,2);
     }
+    drawEdgeTriangles();
     ctx.fillStyle="#141a28"; ctx.fillRect(18,14,width-36,54);
     ctx.strokeStyle="#27344c"; ctx.lineWidth=1; ctx.strokeRect(18,14,width-36,54);
     ctx.fillStyle=TEXT; ctx.textAlign="left"; ctx.font="700 15px Segoe UI, sans-serif";
