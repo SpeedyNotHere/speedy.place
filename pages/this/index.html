@@ -1162,7 +1162,7 @@
   const editorSongBeats=()=>{
     const offset=Number(editor.offset.value)||0;
     const bySong=Math.ceil(Math.max(0,editorSongDuration-offset)/editorBeatSeconds());
-    const byNotes=editorNotes.reduce((max,n)=>Math.max(max,n.beat+(n.type==="hold"?n.durationBeats:0)),0);
+    const byNotes=editorNotes.reduce((max,n)=>Math.max(max,n.beat+((n.type==="hold"||n.type==="slide")?n.durationBeats:0)),0);
     return Math.max(16,bySong,Math.ceil(byNotes)+1);
   };
   const editorTimelineHeight=()=>Math.max(editorBeatPx()*16,editorSongBeats()*editorBeatPx()+24);
@@ -1380,7 +1380,7 @@
     editor.zoomLabel.textContent=Math.round(editorZoom*100)+"%";
     editorDraw();
     if(wasAtBottom&&!editorPreviewing)editor.scroll.scrollTop=editor.scroll.scrollHeight;
-    if(editorPreviewing)editorPreviewUpdate();
+    if(editorPreviewing)editorPreviewRender();
   });
   editor.snap.addEventListener("change",editorDraw);
   editor.bpm.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewUpdate();});
@@ -1475,15 +1475,19 @@
       editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;editorSetStatus("built-in chart loaded · exact game timing and slide paths.");
     }catch(error){editorSetStatus("could not load built-in chart: "+error.message);}
   });
-  function editorPreviewUpdate(){
+  function editorPreviewRender(){
     if(!editorPreviewing||!editorPreviewAudio)return;
-    if(editorPreviewAudio.ended){editorStopPreview();return;}
+    if(editorPreviewAudio.ended){editorStopPreview(false);editorSetStatus("preview complete.");return;}
     const beat=Math.max(0,(editorPreviewAudio.currentTime-(Number(editor.offset.value)||0))/editorBeatSeconds());
     const contentY=editorTimelineHeight()-12-beat*editorBeatPx();
     if(editorPreviewPlayhead)editorPreviewPlayhead.style.top=contentY+"px";
     const targetY=Math.max(70,editor.scroll.clientHeight-110);
     editor.scroll.scrollTop=clampEditor(contentY-targetY,0,Math.max(0,editor.scroll.scrollHeight-editor.scroll.clientHeight));
-    editorPreviewFrameId=requestAnimationFrame(editorPreviewUpdate);
+  }
+  function editorPreviewTick(){
+    if(!editorPreviewing)return;
+    editorPreviewRender();
+    if(editorPreviewing)editorPreviewFrameId=requestAnimationFrame(editorPreviewTick);
   }
   function editorStopPreview(resetScroll=true){
     editorPreviewing=false;
@@ -1498,10 +1502,9 @@
     if(editorPreviewing){editorStopPreview();editorSetStatus("preview stopped.");return;}
     if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 before previewing.");return;}
     editorPreviewAudio=new Audio(editorAudioData);editorPreviewAudio.preload="auto";editorPreviewAudio.volume=.75;
-    editorPreviewAudio.addEventListener("ended",()=>{editorStopPreview(false);editorSetStatus("preview complete.");},{once:true});
     editorPreviewing=true;editor.preview.textContent="stop preview";editor.scroll.scrollTop=editor.scroll.scrollHeight;
     editorDraw();
-    editorPreviewAudio.play().then(()=>{editorPreviewUpdate();}).catch(error=>{
+    editorPreviewAudio.play().then(()=>{editorPreviewTick();}).catch(error=>{
       editorStopPreview();editorSetStatus("music could not play: "+error.message);
     });
   });
