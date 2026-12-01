@@ -582,9 +582,9 @@
     if (lane < 0) return;
     elapsed = gameTime();
     const hold = activeHolds.get(lane);
-    if (hold && state === "playing" && !hold.judged) {
-      const completion = (elapsed - hold.hitTime) / Math.max(.001, hold.duration);
-      finishNote(hold, completionGrade(completion), "hold");
+    if (hold && state === "playing" && !hold.judged && hold.state === "holding") {
+      hold.state = "released";
+      hold.releasedAt = elapsed;
     }
     pressedKeys.delete(key);
     updateMobileButtons();
@@ -676,8 +676,9 @@
       if (note.state === "waiting") {
         const lateWindow=note.kind === "hold" ? .28 : .145;
         if (elapsed>note.hitTime+lateWindow) finishNote(note,"MISS","late");
-      } else if (note.kind === "hold" && note.state === "holding" && elapsed>=note.hitTime+note.duration) {
-        finishNote(note, completionGrade(1), "hold");
+      } else if (note.kind === "hold" && (note.state === "holding" || note.state === "released") && elapsed>=note.hitTime+note.duration) {
+        const completion = note.releasedAt == null ? 1 : (note.releasedAt-note.hitTime)/Math.max(.001,note.duration);
+        finishNote(note, completionGrade(completion), "hold");
       }
     }
     if (activeSlide) {
@@ -791,12 +792,12 @@
     for (const note of notes) {
       if (note.judged) continue;
       let y=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
-      if (note.kind==="hold" && note.state==="holding") y=judgeY;
+      if (note.kind==="hold" && (note.state==="holding" || note.state==="released")) y=judgeY;
       else if (y<fieldTop-70 || y>fieldBottom+70) continue;
       const x=laneX[note.lane], color=COLORS[note.lane];
       if (note.kind==="tap") {
-        roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
-        ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-laneWidth*.22,y); ctx.lineTo(x+laneWidth*.22,y); ctx.stroke();
+        ctx.strokeStyle=color; ctx.lineWidth=3; ctx.lineCap="round";
+        ctx.beginPath(); ctx.moveTo(x-laneWidth*.28,y); ctx.lineTo(x+laneWidth*.28,y); ctx.stroke();
       } else if (note.kind==="hold") {
         const tailY=judgeY-(note.hitTime+note.duration-elapsed)*NOTE_SPEED;
         let top=Math.max(fieldTop-50,Math.min(y,tailY));
@@ -808,9 +809,10 @@
             fill=pulse>.5?"#328eaa":"#204f70";
             outline=pulse>.5?"#f0fdff":color;
             stripe=pulse>.5?"#e7fbff":"#8bcfff";
-          } else { fill="#245c7a"; outline=color; stripe="#9bdcff"; }
+          } else { fill="#173044"; outline="#63839a"; stripe="#7899ad"; }
           const half=Math.min(27,laneWidth*.19);
-          roundedRect(x-half,top,half*2,bottom-top,4,fill,outline,note.state==="holding"?3:2);
+          if (note.state==="holding") roundedRect(x-half,top,half*2,bottom-top,4,fill,outline,3);
+          else { ctx.strokeStyle=outline; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x,top); ctx.lineTo(x,bottom); ctx.stroke(); }
           ctx.strokeStyle=stripe; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-9,top); ctx.lineTo(x-9,bottom); ctx.stroke();
           if (note.state==="holding") {
             const beatHeight=Math.max(34,BEAT*NOTE_SPEED), notchDepth=Math.min(17,half*.63);
@@ -830,7 +832,7 @@
           }
           ctx.strokeStyle=outline; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(x-half+2,tailY); ctx.lineTo(x+half-2,tailY); ctx.stroke();
         }
-        roundedRect(x-laneWidth*.29,y-12,laneWidth*.58,24,5,color,"#e9f5ff",1);
+        ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x-laneWidth*.28,y); ctx.lineTo(x+laneWidth*.28,y); ctx.stroke();
       } else {
         const routeStartY=y-slideOffsets(note.path.length-1);
         ctx.fillStyle=YELLOW; ctx.textAlign="center"; ctx.font="700 9px Segoe UI, sans-serif";
@@ -852,18 +854,11 @@
       const age=elapsed-e.born; if (age<0) continue;
       const scale=age/.65, y=e.y-scale*36;
       ctx.globalAlpha=Math.max(0,1-scale);
-      ctx.fillStyle=e.color; ctx.font="700 11px Segoe UI, sans-serif"; ctx.textAlign="center";
-      ctx.fillText(e.label,e.x,y);
-      ctx.beginPath(); ctx.arc(e.x,e.y,8+scale*22,0,Math.PI*2);
-      ctx.strokeStyle=e.color; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillStyle=e.color; ctx.font="700 13px Segoe UI, sans-serif"; ctx.textAlign="center";
+      ctx.fillText(e.label,width/2,height/2);
       ctx.globalAlpha=1;
     }
-    for (const s of sparks) {
-      const fade=Math.max(.15,s.life/s.maxLife);
-      ctx.globalAlpha=fade; ctx.strokeStyle=fade>.45?"#ffe17a":"#d7b95f"; ctx.lineWidth=1+fade*2;
-      ctx.beginPath(); ctx.moveTo(s.x-s.vx*.035,s.y-s.vy*.035); ctx.lineTo(s.x,s.y); ctx.stroke();
-      ctx.globalAlpha=1;
-    }
+    // particle and ring effects intentionally disabled for a cleaner judgement display
   }
   function draw() {
     ctx.fillStyle=BG; ctx.fillRect(0,0,width,height);
