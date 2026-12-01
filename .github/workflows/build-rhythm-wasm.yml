@@ -19,6 +19,11 @@ jobs:
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: latest
+      - name: native engine test
+        run: |
+          mkdir -p build
+          g++ -std=c++17 -O2 pages/this/engine/rhythm_engine.cpp pages/this/engine/test_engine.cpp -o build/rhythm-engine-test
+          ./build/rhythm-engine-test
       - name: configure
         run: emcmake cmake -S pages/this/engine -B build/wasm -DCMAKE_BUILD_TYPE=Release
       - name: compile
