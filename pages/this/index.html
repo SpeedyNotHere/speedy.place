@@ -1144,14 +1144,14 @@
     timeline:document.getElementById("chart-timeline")
   };
   let editorNotes=[],editorAudioData=null,editorAudioName="",editorSelected=-1;
-  let editorSongDuration=120,editorDrag=null,editorSuppressClick=false;
+  let editorSongDuration=0,editorDrag=null,editorSuppressClick=false;
   const EDITOR_BEAT_PX=32,EDITOR_PATH_POINTS=13;
   const clampEditor=(v,min,max)=>Math.max(min,Math.min(max,v));
   const editorBeatSeconds=()=>60/clampEditor(Number(editor.bpm.value)||120,30,300);
   const editorSongBeats=()=>{
     const beatSec=editorBeatSeconds(),offset=Number(editor.offset.value)||0;
     const bySong=Math.ceil(Math.max(0,editorSongDuration-offset)/beatSec);
-    const byNotes=editorNotes.reduce((max,n)=>Math.max(max,n.beat+(n.type==="hold"||n.type==="slide"?n.durationBeats:0)),0);
+    const byNotes=editorNotes.reduce((max,n)=>Math.max(max,n.beat+(n.type==="hold"?n.durationBeats:0)),0);
     return Math.max(16,bySong,Math.ceil(byNotes)+1);
   };
   const editorLanePercent=position=>((position+1.5)/5)*100;
