@@ -29,7 +29,7 @@ public:
   void releaseLane(int lane, double time);
   void completeSlide(double completion, double time);
   std::size_t noteCount() const;
-  const Note& note(std::size_t index) const;
+  Note note(std::size_t index) const;
   int score() const;
   int combo() const;
   int maxCombo() const;
