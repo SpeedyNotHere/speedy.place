@@ -1,0 +1,41 @@
+name: build rhythm wasm
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pages/this/engine/**"
+      - ".github/workflows/build-rhythm-wasm.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+      - name: configure
+        run: emcmake cmake -S pages/this/engine -B build/wasm -DCMAKE_BUILD_TYPE=Release
+      - name: compile
+        run: cmake --build build/wasm --config Release
+      - name: publish wasm files
+        run: |
+          mkdir -p pages/this/engine/dist
+          cp build/wasm/rhythm_engine.js pages/this/engine/dist/
+          cp build/wasm/rhythm_engine.wasm pages/this/engine/dist/
+      - name: commit compiled engine
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pages/this/engine/dist/
+          if git diff --cached --quiet; then
+            echo "No compiled changes."
+          else
+            git commit -m "build rhythm wasm"
+            git push
+          fi
