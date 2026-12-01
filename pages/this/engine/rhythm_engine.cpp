@@ -127,7 +127,8 @@ void Engine::releaseLane(int lane, double time) {
   for (auto& n : notes_) {
     if (n.judged || n.kind != NoteKind::Hold || n.lane != lane || n.state != NoteState::Holding) continue;
     const double fraction = std::clamp((time - n.hitTime) / n.duration, 0.0, 1.0);
-    finish(n, completionGrade(fraction));
+    const Grade completion = completionGrade(fraction);
+    finish(n, static_cast<Grade>(std::max(static_cast<int>(n.grade), static_cast<int>(completion))));
   }
 }
 
