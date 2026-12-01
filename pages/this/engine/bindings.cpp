@@ -25,6 +25,8 @@ EMSCRIPTEN_BINDINGS(rhythm_engine) {
     .function("pressLane", &Engine::pressLane).function("releaseLane", &Engine::releaseLane)
     .function("completeSlide", &Engine::completeSlide)
     .function("noteCount", &Engine::noteCount).function("note", &Engine::note)
+    .function("pathSize", &Engine::pathSize).function("pathTime", &Engine::pathTime)
+    .function("pathLane", &Engine::pathLane)
     .function("score", &Engine::score).function("combo", &Engine::combo)
     .function("maxCombo", &Engine::maxCombo).function("totalJudged", &Engine::totalJudged)
     .function("judgementCount", &Engine::judgementCount).function("accuracy", &Engine::accuracy);
