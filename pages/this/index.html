@@ -35,6 +35,16 @@
     .brand { color: var(--accent); font-weight: 750; letter-spacing: -.4px; }
     .back { color: var(--muted); font-size: 12px; }
     .back:hover { color: var(--text); }
+    .top-actions { display:flex; align-items:center; gap:16px; }
+    .version-switch { display:flex; gap:3px; padding:3px; border:1px solid #2b3850; border-radius:9px; background:#0c111c; }
+    .version-switch button { border:0; border-radius:6px; padding:6px 11px; background:transparent; color:var(--muted); font:700 11px "Segoe UI",system-ui; cursor:pointer; }
+    .version-switch button[aria-pressed="true"] { background:#263b59; color:#e8efff; }
+    .version-switch button[data-version="beta"][aria-pressed="true"] { background:#493b63; color:#eadcff; }
+    .beta-panel { display:none; min-height:360px; border:1px solid #493b63; border-radius:13px; background:linear-gradient(145deg,#171426,#101522); padding:38px 22px; text-align:center; }
+    .beta-panel.active { display:grid; place-items:center; }
+    .beta-panel h2 { margin:0 0 8px; font-size:22px; }
+    .beta-panel p { max-width:480px; margin:0 auto; color:#a7a0bd; font-size:13px; }
+    .beta-tag { display:inline-block; margin-bottom:12px; padding:4px 9px; border:1px solid #6e5793; border-radius:20px; color:#d6baff; font-size:10px; font-weight:800; letter-spacing:1px; }
     main { width: min(1080px, calc(100% - 28px)); margin: 0 auto; padding: 20px 0 28px; }
     .intro { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 0 2px 14px; }
     h1 { margin: 0; font-size: clamp(19px, 3vw, 25px); letter-spacing: -.8px; }
@@ -84,6 +94,9 @@
     .mobile-keys button.active { background: #304967; transform: translateY(1px); }
     @media (max-width: 650px) {
       main { width: calc(100% - 16px); padding-top: 14px; }
+      .top-actions { gap:9px; }
+      .back { font-size:11px; }
+      .version-switch button { padding:6px 8px; }
       .intro { align-items: start; flex-direction: column; gap: 5px; }
       .hint { text-align: left; }
       .stage { height: min(67vh, 680px); min-height: 430px; }
@@ -101,7 +114,13 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/">speedy.place</a>
-    <a class="back" href="/">← back home</a>
+    <div class="top-actions">
+      <div class="version-switch" role="group" aria-label="game version">
+        <button type="button" data-version="stable" aria-pressed="true">stable</button>
+        <button type="button" data-version="beta" aria-pressed="false">beta</button>
+      </div>
+      <a class="back" href="/">← back home</a>
+    </div>
   </header>
   <main>
     <div class="intro">
@@ -111,7 +130,14 @@
       </div>
       <div class="hint">z / x / c to hit · hold the key through the tail<br>trace slide paths with your mouse</div>
     </div>
-    <section class="game-shell" aria-label="three key rhythm game">
+    <section class="beta-panel" id="beta-panel" aria-live="polite">
+      <div>
+        <div class="beta-tag">BETA · IN DEVELOPMENT</div>
+        <h2>the new engine is being built</h2>
+        <p>this version will run the rhythm engine in C++ through WebAssembly. chart timing, scoring, holds, and slides are being moved over and tested before beta becomes playable. stable remains available and unchanged.</p>
+      </div>
+    </section>
+    <section class="game-shell" id="stable-game" aria-label="three key rhythm game">
       <div class="hud">
         <div><div class="hud-label">score</div><div class="hud-value" id="score">0</div></div>
         <div><div class="hud-label">combo</div><div class="hud-value" id="combo">0</div></div>
@@ -146,6 +172,19 @@
 <script>
 (() => {
   "use strict";
+  const versionButtons = [...document.querySelectorAll(".version-switch button")];
+  const stableGame = document.getElementById("stable-game");
+  const betaPanel = document.getElementById("beta-panel");
+  function setVersion(version) {
+    const beta = version === "beta";
+    stableGame.hidden = beta;
+    betaPanel.classList.toggle("active", beta);
+    versionButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.version === version)));
+    if (beta && typeof state !== "undefined" && state === "playing") {
+      // The stable chart is paused from view; its timing is not advanced while hidden.
+    }
+  }
+  versionButtons.forEach(button => button.addEventListener("click", () => setVersion(button.dataset.version)));
   const BPM = 150;
   const BEAT = 60 / BPM;
   const SONG_START_OFFSET = 2.0;
