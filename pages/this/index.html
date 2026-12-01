@@ -821,7 +821,7 @@
         lastSparkAt=elapsed;
       }
       const slide=activeSlide;
-      const duration=slideOffsets(slide.path.length-1)/NOTE_SPEED;
+      const duration=slideOffsets(slide.path.length-1,slide)/NOTE_SPEED;
       if (elapsed>=slide.hitTime+duration) {
         const completion = slideProgress / Math.max(1, slide.path.length - 1);
         finishNote(slide, slideCompletionGrade(completion), "slide");
@@ -911,7 +911,7 @@
     for (const note of notes) {
       if (note.judged || note.kind!=="slide" || note.state==="sliding") continue;
       const headY=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
-      const routeTop=headY-slideOffsets(note.path.length-1);
+      const routeTop=headY-slideOffsets(note.path.length-1,note);
       if (routeTop>=fieldTop-900 && routeTop<=fieldBottom+30) drawSlideRoute(note,false);
     }
     for (const note of notes) {
