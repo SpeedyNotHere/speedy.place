@@ -102,18 +102,46 @@
     .mobile-keys button[data-lane="2"] { border-color: #357e70; }
     .mobile-keys button.active { background: #304967; transform: translateY(1px); }
 
-    .editor-shell{margin:0 0 16px;border:1px solid #2b3850;border-radius:13px;background:#141a28;padding:15px}
+    .editor-shell{position:relative;z-index:5;margin:0 0 16px;border:1px solid #2b3850;border-radius:13px;background:#141a28;padding:15px;pointer-events:auto}
+    .editor-shell[hidden]{display:none}
     .editor-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
     .editor-head h2{font-size:17px;margin:0}.editor-head p{font-size:11px;color:var(--muted);margin:2px 0 0}
     .editor-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
     .editor-tools label{display:grid;gap:4px;color:#9eacc5;font-size:10px}
-    .editor-tools input,.editor-tools select,.editor-tools button,.editor-actions button{background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:7px;padding:7px 9px;font:12px "Segoe UI",system-ui}
+    .editor-tools input,.editor-tools select,.editor-actions button,.editor-head button,#editor-toggle{background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:7px;padding:7px 9px;font:12px "Segoe UI",system-ui}
     .editor-tools input[type=number]{width:78px}.editor-tools input[type=file]{max-width:190px}
     .editor-actions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
     .editor-actions button.primary{background:#29466b;border-color:#5279a8}
-    #chart-grid{display:block;width:100%;height:390px;background:#0b111d;border:1px solid #2b3850;border-radius:8px;touch-action:pan-y;cursor:crosshair}
+    .editor-shell button,#editor-toggle{position:relative;z-index:8;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+    .editor-shell button:hover,#editor-toggle:hover{border-color:#91baff;background:#1c2b43}
+    .chart-lanes-header{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:10px;border:1px solid #34435e;border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden;background:#101827}
+    .chart-lanes-header span{padding:8px 3px;text-align:center;color:#aab8d0;font-size:11px;font-weight:800;border-right:1px solid #2b3850}
+    .chart-lanes-header span:nth-child(2){color:#63b9ff}.chart-lanes-header span:nth-child(3){color:#b78bff}.chart-lanes-header span:nth-child(4){color:#61e3c1}
+    .chart-lanes-header span:last-child{border-right:0}
+    .chart-scroll{height:min(68vh,640px);min-height:400px;overflow:auto;overscroll-behavior:contain;border:1px solid #34435e;border-radius:0 0 8px 8px;background:#0b111d;position:relative;touch-action:pan-y}
+    .chart-timeline{position:relative;width:100%;min-height:512px;--beat-px:32px;background-color:#0b111d;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--beat-px) - 1px),#29364c calc(var(--beat-px) - 1px),#29364c var(--beat-px)),repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--beat-px) * 4 - 1px),#60718b calc(var(--beat-px) * 4 - 1px),#60718b calc(var(--beat-px) * 4))}
+    .chart-column{position:absolute;top:0;bottom:0;width:20%;border-right:1px solid #28364a;pointer-events:none}
+    .chart-column:nth-child(odd){background:#17233725}.chart-column:nth-child(even){background:#1c294020}
+    .chart-bar-label{position:absolute;left:4px;transform:translateY(2px);font:10px Consolas,monospace;color:#7f90ad;pointer-events:none}
+    .chart-note{position:absolute;z-index:3;cursor:pointer;box-sizing:border-box}
+    .chart-note.selected{filter:brightness(1.3);outline:2px solid #fff;outline-offset:2px}
+    .chart-tap{height:14px;width:11.2%;border-radius:5px;border:1px solid #e9f5ff;background:#63b9ff;transform:translate(-50%,-50%);box-shadow:0 0 8px #63b9ff66}
+    .chart-hold{width:7.6%;min-height:8px;border:2px solid #63b9ff;border-radius:5px;background:#245c7add;transform:translateX(-50%);box-shadow:inset 4px 0 #9bdcff}
+    .chart-hold:before,.chart-hold:after{content:"";position:absolute;left:-2px;right:-2px;height:4px;background:#9bdcff;border-radius:4px}
+    .chart-hold:before{top:0}.chart-hold:after{bottom:0}
+    .chart-slide{position:absolute;left:0;right:0;z-index:4;overflow:visible;touch-action:pan-y}
+    .chart-slide svg{display:block;width:100%;height:100%;overflow:visible;touch-action:pan-y}
+    .chart-slide .slide-line{fill:none;stroke:#c6a64e;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+    .chart-slide .slide-handle{stroke:#fff0be;stroke-width:3;cursor:ew-resize;pointer-events:all;touch-action:none}
+    .chart-slide .slide-star{stroke:#fff4bf;stroke-width:4;pointer-events:all}
+    .chart-slide.selected .slide-line{stroke:#ffe17a;stroke-width:15}
+    .chart-slide.selected .slide-handle{fill:#ffe17a}
+    .chart-slide.selected .slide-star{fill:#ffd45e}
     .editor-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#8292ad;font-size:10px;margin-top:8px}
-    .editor-note{color:#a9c9ff}.editor-shell[hidden]{display:none}
+    .editor-note{color:#a9c9ff}
+    #editor-toggle{margin-top:5px;background:#1b2c44;border-color:#47658c}
+    @media (max-width:650px){.editor-shell{padding:10px}.editor-tools{gap:6px}.editor-tools label{font-size:9px}.chart-scroll{height:62vh;min-height:380px}.editor-actions button{padding:8px;font-size:11px}.chart-lanes-header span{font-size:10px;padding:7px 1px}}
+
 
     @media (max-width: 650px) {
       main { width: calc(100% - 16px); padding-top: 14px; }
@@ -154,30 +182,29 @@
         <h1>three key rhythm</h1>
         <div class="subtitle">a 162 BPM chart · 3:40 · taps, holds &amp; slides</div>
       </div>
-      <div class="hint">z / x / c to hit · hold the key through the tail<br>trace slide paths with your mouse</div>
+      <div class="hint">z / x / c to hit · hold the key through the tail<br>trace slide paths with your mouse<br><button type="button" id="editor-toggle" aria-expanded="false">open chart studio</button></div>
     </div>
 
-    <section class="editor-shell" id="chart-editor">
-      <div class="editor-head"><div><h2>chart studio · .spd3</h2><p>place notes on a beat grid, then export a portable chart with its music.</p></div><button type="button" id="editor-toggle">hide editor</button></div>
+    <section class="editor-shell" id="chart-editor" hidden>
+      <div class="editor-head"><div><h2>chart studio · .spd3</h2><p>the chart runs top to bottom. one beat is one row. drag slide points sideways to draw the route.</p></div><button type="button" id="editor-close">close editor</button></div>
       <div class="editor-tools">
         <label>music file<input id="chart-audio" type="file" accept="audio/*"></label>
         <label>chart name<input id="chart-name" type="text" value="untitled chart" maxlength="64"></label>
-        <label>BPM<input id="chart-bpm" type="number" min="30" max="300" value="162"></label>
+        <label>BPM<input id="chart-bpm" type="number" min="30" max="300" value="120"></label>
         <label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
-        <label>snap<select id="chart-snap"><option value="1">1/4 beat</option><option value="0.5" selected>1/8 beat</option><option value="0.25">1/16 beat</option><option value="0.125">1/32 beat</option></select></label>
+        <label>snap<select id="chart-snap"><option value="1">1 beat</option><option value="0.5" selected>1/2 beat</option><option value="0.25">1/4 beat</option><option value="0.125">1/8 beat</option></select></label>
         <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="hold">hold</option><option value="slide">slide</option></select></label>
-        <label>hold length (beats)<input id="chart-duration" type="number" min="0.25" max="32" step="0.25" value="2"></label>
-        <label>slide destination<select id="chart-endlane"><option value="0">left</option><option value="1" selected>middle</option><option value="2">right</option></select></label>
+        <label>length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
       </div>
       <div class="editor-actions">
-        <button type="button" id="chart-prev">← previous bars</button><button type="button" id="chart-next">next bars →</button>
         <button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-clear">clear chart</button>
-        <button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">built-in chart</button><button type="button" class="primary" id="chart-export">export .spd3</button>
-        <button type="button" class="primary" id="chart-play">play this chart</button>
+        <button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">load built-in chart</button>
+        <button type="button" class="primary" id="chart-export">export .spd3</button><button type="button" class="primary" id="chart-play">play this chart</button>
         <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
       </div>
-      <canvas id="chart-grid" aria-label="chart editor beat grid"></canvas>
-      <div class="editor-footer"><span id="chart-editor-status">click a grid cell to place a note. click a note to select it.</span><span class="editor-note">tap = block · hold = bar · slide = star + path</span></div>
+      <div class="chart-lanes-header" aria-hidden="true"><span>outer</span><span>z</span><span>x</span><span>c</span><span>outer</span></div>
+      <div class="chart-scroll" id="chart-scroll" tabindex="0" aria-label="full song beat chart editor"><div class="chart-timeline" id="chart-timeline"></div></div>
+      <div class="editor-footer"><span id="chart-editor-status">load a song, then click in the z / x / c columns to place notes.</span><span class="editor-note">outer columns are for slide paths · drag selected slide points</span></div>
     </section>
     <section class="beta-panel" id="beta-panel" aria-label="beta rhythm game">
       <div class="beta-toolbar">
@@ -456,15 +483,25 @@
       SONG_LENGTH = Math.max(1, Number(customChart.duration) || (audio.duration || 120));
       BAR_COUNT = Math.ceil(SONG_LENGTH / BAR_SECONDS);
       return customChart.notes.map(n => {
+        const lane = Math.max(0,Math.min(2,Number(n.lane)||0));
         const hitTime = SONG_START_OFFSET + Number(n.beat) * BEAT;
-        const duration = Number(n.durationBeats || 0) * BEAT;
-        let path = [];
+        const durationBeats = Math.max(.25,Number(n.durationBeats)||2);
+        const duration = durationBeats * BEAT;
         if (n.type === "slide") {
-          const from = Number(n.lane), to = Number(n.endLane ?? ((from+1)%3));
-          path = Array.from({length:13},(_,i)=>[i/12,from+(to-from)*i/12]);
-          return makeNote(Number(hitTime.toFixed(4)),from,"slide",Math.max(1.3,duration),path);
+          let positions;
+          if (Array.isArray(n.pathPositions) && n.pathPositions.length >= 2) {
+            positions = Array.from({length:13},(_,i) => {
+              const at=i*(n.pathPositions.length-1)/12,lo=Math.floor(at),hi=Math.min(n.pathPositions.length-1,lo+1),t=at-lo;
+              return Math.max(-1,Math.min(3,Number(n.pathPositions[lo])*(1-t)+Number(n.pathPositions[hi])*t));
+            });
+          } else if (n.endLane !== undefined) {
+            const start=Math.max(-1,Math.min(3,Number(n.endLane)));
+            positions=Array.from({length:13},(_,i)=>start+(lane-start)*i/12);
+          } else positions=Array(13).fill(lane);
+          positions[12]=lane;
+          return makeNote(Number(hitTime.toFixed(4)),lane,"slide",duration,positions.map((position,i)=>[i/12,position]));
         }
-        return makeNote(Number(hitTime.toFixed(4)),Number(n.lane),n.type==="hold"?"hold":"tap",duration,path);
+        return makeNote(Number(hitTime.toFixed(4)),lane,n.type==="hold"?"hold":"tap",n.type==="hold"?duration:0,[]);
       }).sort((a,b)=>a.hitTime-b.hitTime);
     }
     const notes = [];
@@ -1096,126 +1133,239 @@
   });
 
 
-  // Beat-grid chart editor and portable .spd3 format.
+  // Vertical full-song editor. Five horizontal positions match slideLaneX():
+  // outer-left, left key, middle key, right key, outer-right.
   const editor = {
-    canvas:document.getElementById("chart-grid"), name:document.getElementById("chart-name"),
-    bpm:document.getElementById("chart-bpm"), offset:document.getElementById("chart-offset"),
-    snap:document.getElementById("chart-snap"), kind:document.getElementById("chart-kind"),
-    duration:document.getElementById("chart-duration"), endLane:document.getElementById("chart-endlane"),
-    audioFile:document.getElementById("chart-audio"), file:document.getElementById("chart-file"),
-    status:document.getElementById("chart-editor-status")
+    name:document.getElementById("chart-name"),bpm:document.getElementById("chart-bpm"),
+    offset:document.getElementById("chart-offset"),snap:document.getElementById("chart-snap"),
+    kind:document.getElementById("chart-kind"),duration:document.getElementById("chart-duration"),
+    audioFile:document.getElementById("chart-audio"),file:document.getElementById("chart-file"),
+    status:document.getElementById("chart-editor-status"),scroll:document.getElementById("chart-scroll"),
+    timeline:document.getElementById("chart-timeline")
   };
-  const editorCtx=editor.canvas.getContext("2d");
-  let editorNotes=[], editorAudioData=null, editorAudioName="", editorSelected=-1, editorStartBar=0;
-  let editorSongDuration=120, editorDpr=1;
-  const editorBarsVisible=4;
-  function editorResize(){
-    const r=editor.canvas.getBoundingClientRect(); editorDpr=Math.min(2,window.devicePixelRatio||1);
-    editor.canvas.width=Math.max(1,Math.round(r.width*editorDpr));
-    editor.canvas.height=Math.max(1,Math.round(r.height*editorDpr));
-    editorCtx.setTransform(editorDpr,0,0,editorDpr,0,0); drawEditor();
-  }
-  function editorMetrics(){const w=editor.canvas.clientWidth,h=editor.canvas.clientHeight;return {w,h,left:46,right:w-12,top:22,bottom:h-30,laneH:(h-52)/3,beatW:(w-58)/(editorBarsVisible*4)};}
-  function drawEditor(){
-    if(!editor.canvas||!editorCtx)return;
-    const {w,h,left,right,top,bottom,laneH,beatW}=editorMetrics(); if(!w)return;
-    editorCtx.clearRect(0,0,w,h); editorCtx.fillStyle="#0b111d";editorCtx.fillRect(0,0,w,h);
-    const beats=editorBarsVisible*4;
-    for(let lane=0;lane<3;lane++){
-      const y=top+lane*laneH;editorCtx.fillStyle=["#111d2c","#191629","#10231f"][lane];editorCtx.fillRect(left,y,right-left,laneH);
-      editorCtx.fillStyle=["#63b9ff","#b78bff","#61e3c1"][lane];editorCtx.font="bold 11px Segoe UI";editorCtx.textAlign="right";editorCtx.fillText(["LEFT","MID","RIGHT"][lane],left-9,y+laneH/2+4);
-    }
-    const snap=Number(editor.snap.value)||.5;
-    for(let b=0;b<=beats;b++){
-      const x=left+b*beatW;editorCtx.strokeStyle=b%4===0?"#586b89":b%2===0?"#34435e":"#202c40";editorCtx.lineWidth=b%4===0?1.5:1;
-      editorCtx.beginPath();editorCtx.moveTo(x,top);editorCtx.lineTo(x,bottom);editorCtx.stroke();
-      if(b%4===0){editorCtx.fillStyle="#91a2bf";editorCtx.font="10px Segoe UI";editorCtx.textAlign="center";editorCtx.fillText("bar "+(editorStartBar+b/4+1),x+beatW*2,14);}
-      for(let sub=snap;sub<1;sub+=snap){const sx=x+sub*beatW;editorCtx.strokeStyle="#1a2638";editorCtx.beginPath();editorCtx.moveTo(sx,top);editorCtx.lineTo(sx,bottom);editorCtx.stroke();}
-    }
-    editorNotes.forEach((n,i)=>{
-      const rel=n.beat-editorStartBar*4;if(rel<0||rel>beats)return;
-      const x=left+rel*beatW,y=top+n.lane*laneH+laneH*.5;
-      const selected=i===editorSelected;editorCtx.fillStyle=n.type==="tap"?"#63b9ff":n.type==="hold"?"#347a9c":"#c6a64e";
-      editorCtx.strokeStyle=selected?"#fff":"#dbe8ff";editorCtx.lineWidth=selected?3:1.2;
-      if(n.type==="hold"){const ww=Math.max(10,(n.durationBeats||1)*beatW);editorCtx.beginPath();editorCtx.roundRect(x-5,y-10,ww,20,4);editorCtx.fill();editorCtx.stroke();}
-      else if(n.type==="slide"){const endX=left+(rel+(n.durationBeats||2))*beatW,endY=top+n.endLane*laneH+laneH*.5;editorCtx.lineWidth=selected?8:5;editorCtx.beginPath();editorCtx.moveTo(x,y);editorCtx.lineTo(endX,endY);editorCtx.stroke();editorCtx.fillStyle="#ffe17a";editorCtx.beginPath();editorCtx.arc(endX,endY,6,0,Math.PI*2);editorCtx.fill();editorCtx.stroke();}
-      else {editorCtx.beginPath();editorCtx.roundRect(x-7,y-9,14,18,3);editorCtx.fill();editorCtx.stroke();}
+  let editorNotes=[],editorAudioData=null,editorAudioName="",editorSelected=-1;
+  let editorSongDuration=120,editorDrag=null,editorSuppressClick=false;
+  const EDITOR_BEAT_PX=32,EDITOR_PATH_POINTS=13;
+  const clampEditor=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const editorBeatSeconds=()=>60/clampEditor(Number(editor.bpm.value)||120,30,300);
+  const editorSongBeats=()=>{
+    const beatSec=editorBeatSeconds(),offset=Number(editor.offset.value)||0;
+    const bySong=Math.ceil(Math.max(0,editorSongDuration-offset)/beatSec);
+    const byNotes=editorNotes.reduce((max,n)=>Math.max(max,n.beat+(n.type==="hold"||n.type==="slide"?n.durationBeats:0)),0);
+    return Math.max(16,bySong,Math.ceil(byNotes)+1);
+  };
+  const editorLanePercent=position=>((position+1.5)/5)*100;
+  const editorSvgPoint=(position,index)=>({x:((position+1.5)/5)*1000,y:index/(EDITOR_PATH_POINTS-1)*1200});
+  function editorSort(){editorNotes.sort((a,b)=>a.beat-b.beat||a.lane-b.lane);}
+  function editorSetStatus(message){editor.status.textContent=message;}
+  function editorUpdateSvg(slide){
+    const note=editorNotes[Number(slide.dataset.noteIndex)];if(!note)return;
+    const poly=slide.querySelector(".slide-line");
+    poly.setAttribute("points",note.pathPositions.map((p,i)=>{const q=editorSvgPoint(p,i);return q.x+","+q.y;}).join(" "));
+    slide.querySelectorAll("[data-path-point]").forEach(handle=>{
+      const i=Number(handle.dataset.pathPoint),q=editorSvgPoint(note.pathPositions[i],i);
+      handle.setAttribute("cx",q.x);handle.setAttribute("cy",q.y);
     });
-    editorCtx.fillStyle="#8191ad";editorCtx.font="10px Segoe UI";editorCtx.textAlign="left";editorCtx.fillText("beat grid · "+editorNotes.length+" notes",left,bottom+18);
+  }
+  function editorDraw(){
+    const timeline=editor.timeline;if(!timeline)return;
+    const totalBeats=editorSongBeats(),height=Math.max(EDITOR_BEAT_PX*16,totalBeats*EDITOR_BEAT_PX+24);
+    timeline.style.height=height+"px";timeline.style.setProperty("--beat-px",EDITOR_BEAT_PX+"px");timeline.replaceChildren();
+    for(let col=0;col<5;col++){
+      const bg=document.createElement("div");bg.className="chart-column";bg.style.left=(col*20)+"%";timeline.appendChild(bg);
+    }
+    for(let bar=0;bar<=Math.ceil(totalBeats/4);bar++){
+      const label=document.createElement("div");label.className="chart-bar-label";
+      label.style.top=(bar*4*EDITOR_BEAT_PX)+"px";label.textContent="bar "+(bar+1);timeline.appendChild(label);
+    }
+    editorNotes.forEach((note,index)=>{
+      const selected=index===editorSelected,beat=Math.max(0,Number(note.beat)||0);
+      if(note.type==="tap"){
+        const el=document.createElement("div");el.className="chart-note chart-tap"+(selected?" selected":"");
+        el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";el.style.top=(beat*EDITOR_BEAT_PX)+"px";
+        el.title="tap · beat "+note.beat.toFixed(2);timeline.appendChild(el);
+      }else if(note.type==="hold"){
+        const el=document.createElement("div");el.className="chart-note chart-hold"+(selected?" selected":"");
+        el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";el.style.top=(beat*EDITOR_BEAT_PX)+"px";
+        el.style.height=Math.max(8,note.durationBeats*EDITOR_BEAT_PX)+"px";
+        el.title="hold · beat "+note.beat.toFixed(2)+" · "+note.durationBeats+" beats";timeline.appendChild(el);
+      }else if(note.type==="slide"){
+        const duration=Math.max(.25,Number(note.durationBeats)||2);
+        const slide=document.createElement("div");slide.className="chart-note chart-slide"+(selected?" selected":"");
+        slide.dataset.noteIndex=index;slide.style.top=((beat-duration)*EDITOR_BEAT_PX)+"px";slide.style.height=(duration*EDITOR_BEAT_PX)+"px";
+        const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+        svg.setAttribute("viewBox","0 0 1000 1200");svg.setAttribute("preserveAspectRatio","none");
+        const poly=document.createElementNS("http://www.w3.org/2000/svg","polyline");
+        poly.setAttribute("class","slide-line");
+        poly.setAttribute("points",note.pathPositions.map((p,i)=>{const q=editorSvgPoint(p,i);return q.x+","+q.y;}).join(" "));
+        svg.appendChild(poly);
+        if(selected){
+          note.pathPositions.forEach((p,i)=>{
+            const q=editorSvgPoint(p,i),circle=document.createElementNS("http://www.w3.org/2000/svg","circle");
+            circle.setAttribute("cx",q.x);circle.setAttribute("cy",q.y);circle.setAttribute("r",i===12?27:19);
+            circle.setAttribute("class",i===12?"slide-handle slide-star":"slide-handle");
+            circle.dataset.pathPoint=String(i);circle.setAttribute("fill",i===12?"#ffd45e":"#a9c9ff");svg.appendChild(circle);
+          });
+        }else{
+          const q=editorSvgPoint(note.pathPositions[12],12),star=document.createElementNS("http://www.w3.org/2000/svg","circle");
+          star.setAttribute("cx",q.x);star.setAttribute("cy",q.y);star.setAttribute("r","25");
+          star.setAttribute("class","slide-star");star.setAttribute("fill","#ffd45e");svg.appendChild(star);
+        }
+        slide.appendChild(svg);
+        svg.addEventListener("pointerdown",event=>{
+          const handle=event.target.closest("[data-path-point]");
+          editorSelected=index;
+          if(handle&&Number(handle.dataset.pathPoint)!==12){
+            event.preventDefault();event.stopPropagation();
+            editorDrag={noteIndex:index,pointIndex:Number(handle.dataset.pathPoint),pointerId:event.pointerId};
+            editorSuppressClick=true;svg.setPointerCapture(event.pointerId);
+            editorSetStatus("dragging slide point · outer columns are allowed");
+          }else editorDraw();
+        });
+        svg.addEventListener("pointermove",event=>{
+          if(!editorDrag||editorDrag.noteIndex!==index||editorDrag.pointerId!==event.pointerId)return;
+          const rect=svg.getBoundingClientRect();
+          const position=clampEditor(((event.clientX-rect.left)/Math.max(1,rect.width))*5-1.5,-1,3);
+          note.pathPositions[editorDrag.pointIndex]=Number(position.toFixed(3));editorUpdateSvg(slide);
+        });
+        const endDrag=event=>{
+          if(editorDrag&&editorDrag.noteIndex===index&&editorDrag.pointerId===event.pointerId){
+            editorDrag=null;editorSuppressClick=true;editorSetStatus("slide path updated · star stays on its playable key lane");
+          }
+        };
+        svg.addEventListener("pointerup",endDrag);svg.addEventListener("pointercancel",endDrag);
+        timeline.appendChild(slide);
+      }
+    });
+    editorSetStatus(editorAudioName
+      ?editorNotes.length+" notes · "+totalBeats+" beats · "+editorSongDuration.toFixed(1)+" sec · "+(Number(editor.bpm.value)||120)+" BPM"
+      :editorNotes.length+" notes · "+totalBeats+" beats · load a music file to size the chart to its full length");
   }
   function editorAddNote(beat,lane){
-    const type=editor.kind.value, snap=Number(editor.snap.value)||.5;
-    beat=Math.max(0,Math.round(beat/snap)*snap);
-    const note={beat,lane,type,durationBeats:type==="tap"?0:Math.max(.25,Number(editor.duration.value)||2),endLane:Number(editor.endLane.value)};
+    const snap=Number(editor.snap.value)||.5;beat=Math.max(0,Math.round(beat/snap)*snap);
+    const type=editor.kind.value,note={beat:Number(beat.toFixed(4)),lane,type,durationBeats:type==="tap"?0:Math.max(.25,Number(editor.duration.value)||2)};
+    if(type==="slide")note.pathPositions=Array(EDITOR_PATH_POINTS).fill(lane);
     const existing=editorNotes.findIndex(n=>Math.abs(n.beat-beat)<.0001&&n.lane===lane);
-    if(existing>=0){editorNotes.splice(existing,1);editorSelected=-1;editor.status.textContent="removed note at beat "+beat;}
-    else{editorNotes.push(note);editorNotes.sort((a,b)=>a.beat-b.beat||a.lane-b.lane);editorSelected=editorNotes.indexOf(note);editor.status.textContent=type+" placed · beat "+beat.toFixed(2);}
-    drawEditor();
+    if(existing>=0){editorNotes.splice(existing,1);editorSelected=-1;editorSetStatus("removed note at beat "+beat.toFixed(2));}
+    else{editorNotes.push(note);editorSort();editorSelected=editorNotes.indexOf(note);editorSetStatus(type+" placed · beat "+beat.toFixed(2));}
+    editorDraw();
   }
-  editor.canvas.addEventListener("click",e=>{
-    const r=editor.canvas.getBoundingClientRect(),m=editorMetrics(),x=e.clientX-r.left,y=e.clientY-r.top;
-    if(x<m.left||x>m.right||y<m.top||y>m.bottom)return;
-    const rel=(x-m.left)/m.beatW,beat=editorStartBar*4+rel,lane=Math.max(0,Math.min(2,Math.floor((y-m.top)/m.laneH)));
-    let found=-1,best=.3;
-    editorNotes.forEach((n,i)=>{if(n.lane!==lane)return;const d=Math.abs(n.beat-beat);if(d<best){best=d;found=i;}});
-    if(found>=0&&best<.22){editorSelected=found;editor.status.textContent="selected "+editorNotes[found].type+" · beat "+editorNotes[found].beat.toFixed(2);}
-    else editorAddNote(beat,lane);
-    drawEditor();
+  editor.timeline.addEventListener("click",event=>{
+    if(editorSuppressClick){editorSuppressClick=false;return;}
+    const target=event.target.closest("[data-note-index]");
+    if(target){editorSelected=Number(target.dataset.noteIndex);editorDraw();return;}
+    const rect=editor.timeline.getBoundingClientRect(),y=event.clientY-rect.top,x=event.clientX-rect.left;
+    if(y<0||x<0||x>rect.width)return;
+    const col=Math.max(0,Math.min(4,Math.floor(x/rect.width*5)));
+    if(col===0||col===4){editorSetStatus("outer columns are slide path space; place notes in z, x, or c.");return;}
+    editorAddNote(y/EDITOR_BEAT_PX,col-1);
   });
-  document.getElementById("chart-prev").onclick=()=>{editorStartBar=Math.max(0,editorStartBar-4);drawEditor();};
-  document.getElementById("chart-next").onclick=()=>{editorStartBar+=4;drawEditor();};
-  document.getElementById("chart-delete").onclick=()=>{if(editorSelected>=0){editorNotes.splice(editorSelected,1);editorSelected=-1;drawEditor();}};
-  document.getElementById("chart-clear").onclick=()=>{editorNotes=[];editorSelected=-1;drawEditor();};
-  document.getElementById("editor-toggle").onclick=()=>{const el=document.getElementById("chart-editor");el.hidden=!el.hidden;document.getElementById("editor-toggle").textContent=el.hidden?"show editor":"hide editor";if(!el.hidden)editorResize();};
-  editor.snap.onchange=drawEditor;
-  editor.audioFile.onchange=async()=>{
+  document.getElementById("editor-toggle").addEventListener("click",()=>{
+    const shell=document.getElementById("chart-editor");shell.hidden=!shell.hidden;
+    document.getElementById("editor-toggle").textContent=shell.hidden?"open chart studio":"hide chart studio";
+    document.getElementById("editor-toggle").setAttribute("aria-expanded",String(!shell.hidden));
+    if(!shell.hidden)editorDraw();
+  });
+  document.getElementById("editor-close").addEventListener("click",()=>{
+    document.getElementById("chart-editor").hidden=true;
+    document.getElementById("editor-toggle").textContent="open chart studio";
+    document.getElementById("editor-toggle").setAttribute("aria-expanded","false");
+  });
+  document.getElementById("chart-delete").addEventListener("click",()=>{
+    if(editorSelected>=0){editorNotes.splice(editorSelected,1);editorSelected=-1;editorDraw();}
+    else editorSetStatus("select a note first.");
+  });
+  document.getElementById("chart-clear").addEventListener("click",()=>{editorNotes=[];editorSelected=-1;editorDraw();});
+  editor.snap.addEventListener("change",editorDraw);editor.bpm.addEventListener("change",editorDraw);editor.offset.addEventListener("change",editorDraw);
+  editor.duration.addEventListener("change",()=>{
+    if(editorSelected>=0&&editorNotes[editorSelected].type!=="tap"){
+      editorNotes[editorSelected].durationBeats=Math.max(.25,Number(editor.duration.value)||2);editorDraw();
+    }
+  });
+  editor.audioFile.addEventListener("change",async()=>{
     const file=editor.audioFile.files[0];if(!file)return;
-    editorAudioName=file.name;editorAudioData=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(file);});
-    const probe=new Audio();probe.src=editorAudioData;probe.onloadedmetadata=()=>{editorSongDuration=probe.duration||120;editor.status.textContent="loaded "+file.name+" · "+editorSongDuration.toFixed(1)+" seconds";};probe.onerror=()=>editor.status.textContent="audio loaded, but metadata could not be read";
-  };
+    try{
+      editorAudioName=file.name;
+      editorAudioData=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);
+      });
+      const probe=new Audio();probe.src=editorAudioData;
+      probe.onloadedmetadata=()=>{editorSongDuration=Number.isFinite(probe.duration)?probe.duration:120;editorDraw();};
+      probe.onerror=()=>{editorSetStatus("audio loaded, but its duration could not be read.");editorDraw();};
+      editorSetStatus("reading music duration…");
+    }catch(error){editorSetStatus("could not load music: "+error.message);}
+  });
   function editorDocument(){
-    return {format:"spd3",version:1,name:editor.name.value.trim()||"untitled chart",bpm:Math.max(30,Math.min(300,Number(editor.bpm.value)||120)),offset:Number(editor.offset.value)||0,duration:editorSongDuration,audio:{name:editorAudioName,data:editorAudioData},notes:editorNotes.map(n=>({...n}))};
+    return {format:"spd3",version:2,name:editor.name.value.trim()||"untitled chart",
+      bpm:clampEditor(Number(editor.bpm.value)||120,30,300),offset:Number(editor.offset.value)||0,
+      duration:editorSongDuration,audio:{name:editorAudioName,data:editorAudioData},
+      notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}))};
   }
-  document.getElementById("chart-export").onclick=()=>{
-    const doc=editorDocument();if(!doc.audio.data){editor.status.textContent="choose a music file before exporting.";return;}
-    if(!doc.notes.length){editor.status.textContent="add at least one note before exporting.";return;}
+  document.getElementById("chart-export").addEventListener("click",()=>{
+    const doc=editorDocument();
+    if(!doc.audio.data){editorSetStatus("choose a music file before exporting so the .spd3 carries its song.");return;}
     const blob=new Blob([JSON.stringify(doc)],{type:"application/vnd.speedy.spd3+json"});
-    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(doc.name.replace(/[^a-z0-9_-]+/gi,"_")||"chart")+".spd3";a.click();URL.revokeObjectURL(url);
-    editor.status.textContent="exported "+a.download+" · music is embedded in the file.";
-  };
-  document.getElementById("chart-import").onclick=()=>editor.file.click();
-  editor.file.onchange=async()=>{
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download=(doc.name.replace(/[^a-z0-9_-]+/gi,"_")||"chart")+".spd3";
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    editorSetStatus("exported "+a.download+" · music is embedded in the file.");
+  });
+  document.getElementById("chart-import").addEventListener("click",()=>editor.file.click());
+  editor.file.addEventListener("change",async()=>{
     const file=editor.file.files[0];if(!file)return;
     try{
       const doc=JSON.parse(await file.text());
-      if(doc.format!=="spd3"||doc.version!==1||!Array.isArray(doc.notes)||!Number.isFinite(Number(doc.bpm)))throw new Error("not a supported .spd3 chart");
+      if(doc.format!=="spd3"||![1,2].includes(doc.version)||!Array.isArray(doc.notes)||!Number.isFinite(Number(doc.bpm)))throw new Error("not a supported .spd3 chart");
       editor.name.value=doc.name||"imported chart";editor.bpm.value=doc.bpm;editor.offset.value=doc.offset||0;
-      editorNotes=doc.notes.map(n=>({beat:Number(n.beat)||0,lane:Math.max(0,Math.min(2,Number(n.lane)||0)),type:["tap","hold","slide"].includes(n.type)?n.type:"tap",durationBeats:Number(n.durationBeats)||0,endLane:Math.max(0,Math.min(2,Number(n.endLane)||0))}));
+      editorNotes=doc.notes.map(n=>{
+        const lane=clampEditor(Number(n.lane)||0,0,2),type=["tap","hold","slide"].includes(n.type)?n.type:"tap";
+        let pathPositions;
+        if(type==="slide"){
+          if(Array.isArray(n.pathPositions)&&n.pathPositions.length>=2){
+            pathPositions=Array.from({length:13},(_,i)=>{
+              const at=i*(n.pathPositions.length-1)/12,lo=Math.floor(at),hi=Math.min(n.pathPositions.length-1,lo+1),t=at-lo;
+              return clampEditor(Number(n.pathPositions[lo])*(1-t)+Number(n.pathPositions[hi])*t,-1,3);
+            });
+          }else if(n.endLane!==undefined)pathPositions=Array.from({length:13},(_,i)=>clampEditor(Number(n.endLane)+(lane-Number(n.endLane))*i/12,-1,3));
+          else pathPositions=Array(13).fill(lane);
+          pathPositions[12]=lane;
+        }
+        return {beat:Math.max(0,Number(n.beat)||0),lane,type,durationBeats:type==="tap"?0:Math.max(.25,Number(n.durationBeats)||2),...(type==="slide"?{pathPositions}:{})};
+      });
       editorAudioData=doc.audio?.data||null;editorAudioName=doc.audio?.name||"";
-      if(editorAudioData){const p=new Audio();p.src=editorAudioData;p.onloadedmetadata=()=>{editorSongDuration=p.duration||Number(doc.duration)||120;};}
-      editorSongDuration=Number(doc.duration)||120;editorStartBar=0;editorSelected=-1;drawEditor();
-      editor.status.textContent="opened "+file.name+" · "+editorNotes.length+" notes";
-    }catch(err){editor.status.textContent="could not open file: "+err.message;}
-  };
-  document.getElementById("chart-default").onclick=()=>{
-    customChart=null; audio.pause();
-    audio=new Audio("/this/Diana%20Boncheva%20feat.%20BanYa%20-%20Beethoven%20Virus%20Full%20Version.mp3");
-    audio.preload="auto";audio.volume=.85;audio.addEventListener("ended",()=>{if(state==="playing")showResults();});
-    BPM=162;BEAT=60/BPM;SONG_START_OFFSET=.604;BAR_SECONDS=BEAT*4;BAR_COUNT=149;SONG_LENGTH=220.15;
-    editor.status.textContent="built-in Beethoven Virus chart restored.";
-  };
-  document.getElementById("chart-play").onclick=()=>{
-    if(!editorAudioData){editor.status.textContent="choose a music file or open a .spd3 first.";return;}
-    const doc=editorDocument();
-    customChart={...doc,notes:editorNotes.map(n=>({...n}))};
+      editorSongDuration=Math.max(1,Number(doc.duration)||120);
+      if(editorAudioData){
+        const probe=new Audio();probe.src=editorAudioData;
+        probe.onloadedmetadata=()=>{if(Number.isFinite(probe.duration))editorSongDuration=probe.duration;editorDraw();};
+      }
+      editorSelected=-1;editor.scroll.scrollTop=0;editorDraw();editorSetStatus("opened "+file.name+" · "+editorNotes.length+" notes");
+    }catch(error){editorSetStatus("could not open file: "+error.message);}
+    editor.file.value="";
+  });
+  document.getElementById("chart-default").addEventListener("click",async()=>{
+    try{
+      customChart=null;BPM=162;BEAT=60/BPM;SONG_START_OFFSET=.604;BAR_SECONDS=BEAT*4;BAR_COUNT=149;SONG_LENGTH=220.15;
+      const builtNotes=buildChart();
+      editor.bpm.value="162";editor.offset.value=".604";editorSongDuration=SONG_LENGTH;editor.name.value="Beethoven Virus";
+      editorNotes=builtNotes.map(n=>({beat:Math.max(0,(n.hitTime-SONG_START_OFFSET)/BEAT),lane:n.lane,type:n.kind,
+        durationBeats:n.kind==="tap"?0:n.duration/BEAT,...(n.kind==="slide"?{pathPositions:n.path.map(p=>p[1])}:{})}));
+      editorAudioName="Diana Boncheva feat. BanYa - Beethoven Virus Full Version.mp3";
+      editorSetStatus("built-in chart mapped from the exact stable-game notes · loading its song…");
+      const response=await fetch("/this/Diana%20Boncheva%20feat.%20BanYa%20-%20Beethoven%20Virus%20Full%20Version.mp3");
+      if(!response.ok)throw new Error("could not fetch built-in audio");
+      const blob=await response.blob();
+      editorAudioData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
+      editorDraw();editorSetStatus("built-in chart loaded · "+editorNotes.length+" notes · exact stable-game timing and slide paths.");
+    }catch(error){editorSetStatus("could not load built-in chart: "+error.message);}
+  });
+  document.getElementById("chart-play").addEventListener("click",()=>{
+    if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 first.");return;}
+    const doc=editorDocument();customChart={...doc,notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}))};
     audio.pause();audio=new Audio(editorAudioData);audio.preload="auto";audio.volume=.85;
     audio.addEventListener("ended",()=>{if(state==="playing")showResults();});
-    document.querySelector('[data-version="stable"]').click();
-    startCountdown();
-    editor.status.textContent="loaded chart into the stable player.";
-  };
-  new ResizeObserver(editorResize).observe(editor.canvas);
-  window.addEventListener("resize",editorResize);editorResize();
+    document.querySelector('[data-version="stable"]').click();startCountdown();editorSetStatus("loaded chart into the stable player.");
+  });
+  editorDraw();
 
   // Audio requires a user gesture, so the first click starts the count-in.
   overlay.addEventListener("click", () => {
