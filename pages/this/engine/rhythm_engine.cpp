@@ -31,47 +31,40 @@ int gradeIndex(Grade g) { return static_cast<int>(g) - 1; }
 Engine::Engine() { reset(); }
 
 void Engine::reset() {
-  notes_.clear();
-  pressed_.fill(false);
-  judgements_.fill(0);
-  score_ = combo_ = maxCombo_ = totalJudged_ = 0;
-  lastTime_ = 0.0;
+  notes_.clear(); pressed_.fill(false); judgements_.fill(0);
+  score_ = combo_ = maxCombo_ = totalJudged_ = 0; lastTime_ = 0.0;
   buildChart();
 }
 
 void Engine::buildChart() {
   int holdCounter = 0;
   for (int bar = 0; bar < BAR_COUNT; ++bar) {
-    const double start = START_OFFSET + bar * BAR_SECONDS;
+    const double barStart = START_OFFSET + bar * BAR_SECONDS;
     const auto& pattern = PATTERNS[(bar * 5 + bar / 3) % PATTERNS.size()];
-    const bool slideBar = (bar % 8 == 0);
+    const bool slideBar = bar % 8 == 0;
     if (slideBar) {
-      const int lane = (bar / 8) % 3;
-      notes_.push_back({start, lane, NoteKind::Slide, 1.3});
+      const int startLane = (bar / 8) % 3;
+      Note n{std::round(barStart * 10000.0) / 10000.0, startLane, NoteKind::Slide, 1.3};
+      const int route[5] = {startLane,(startLane+1)%3,(startLane+2)%3,(startLane+1)%3,startLane};
+      for (int i=0;i<5;i++) n.path.push_back({i/4.0,route[i]});
+      notes_.push_back(std::move(n));
     }
     for (const auto& step : pattern) {
-      const double hit = start + step.first * BEAT;
-      if (slideBar && hit < start + 1.45) continue;
-      NoteKind kind = NoteKind::Tap;
-      double duration = 0.0;
-      if (holdCounter % 11 == 5 && step.first >= 1.0) {
-        kind = NoteKind::Hold;
-        duration = .8;
-      }
+      const double hitTime = barStart + step.first * BEAT;
+      if (slideBar && hitTime < barStart + 1.45) continue;
+      NoteKind kind=NoteKind::Tap; double duration=0.0;
+      if (holdCounter % 11 == 5 && step.first >= 1.0) { kind=NoteKind::Hold; duration=.8; }
       ++holdCounter;
-      notes_.push_back({std::round(hit * 10000.0) / 10000.0, step.second, kind, duration});
+      notes_.push_back({std::round(hitTime*10000.0)/10000.0,step.second,kind,duration});
     }
   }
-  std::sort(notes_.begin(), notes_.end(), [](const Note& a, const Note& b) {
-    return a.hitTime < b.hitTime;
-  });
-  for (auto& n : notes_) {
-    if (n.kind != NoteKind::Hold) continue;
-    const bool blocked = std::any_of(notes_.begin(), notes_.end(), [&](const Note& other) {
-      return &other != &n && other.lane == n.lane && other.hitTime > n.hitTime &&
-             other.hitTime <= n.hitTime + n.duration + .12;
+  std::sort(notes_.begin(),notes_.end(),[](const Note&a,const Note&b){return a.hitTime<b.hitTime;});
+  for (auto& n:notes_) {
+    if(n.kind!=NoteKind::Hold) continue;
+    const bool blocked=std::any_of(notes_.begin(),notes_.end(),[&](const Note&o){
+      return &o!=&n && o.lane==n.lane && n.hitTime<o.hitTime && o.hitTime<=n.hitTime+n.duration+.12;
     });
-    if (blocked) { n.kind = NoteKind::Tap; n.duration = 0.0; }
+    if(blocked){n.kind=NoteKind::Tap;n.duration=0.0;}
   }
 }
 
@@ -161,6 +154,9 @@ void Engine::update(double time) {
 
 std::size_t Engine::noteCount() const { return notes_.size(); }
 Note Engine::note(std::size_t i) const { return notes_.at(i); }
+std::size_t Engine::pathSize(std::size_t i) const { return notes_.at(i).path.size(); }
+double Engine::pathTime(std::size_t i,std::size_t p) const { return notes_.at(i).path.at(p).first; }
+int Engine::pathLane(std::size_t i,std::size_t p) const { return notes_.at(i).path.at(p).second; }
 int Engine::score() const { return score_; }
 int Engine::combo() const { return combo_; }
 int Engine::maxCombo() const { return maxCombo_; }
