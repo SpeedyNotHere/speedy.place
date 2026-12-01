@@ -912,6 +912,19 @@
     const timingAge=latestTiming ? elapsed-latestTiming.born : Infinity;
     const centerY=height*.50;
     ctx.textAlign="center";
+    if (latestGrade.label === "PERFECT" && gradeAge >= 0 && gradeAge < .28) {
+      const flashAlpha=(1-gradeAge/.28)*.16;
+      const pulse=1+gradeAge*1.8;
+      ctx.save();
+      ctx.globalAlpha=flashAlpha;
+      ctx.fillStyle="#b9dcff";
+      ctx.shadowColor="#9fcfff";
+      ctx.shadowBlur=18*pulse;
+      ctx.beginPath();
+      ctx.roundRect(width/2-78*pulse,centerY-25*pulse,156*pulse,50*pulse,14*pulse);
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.globalAlpha=Math.max(0,1-gradeAge/.65)*.78;
     ctx.fillStyle="#a9c9ff"; ctx.font="700 12px Segoe UI, sans-serif";
     ctx.fillText("COMBO "+combo,width/2,centerY-35);
