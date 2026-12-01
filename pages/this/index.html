@@ -205,7 +205,7 @@
       </div>
       <div class="chart-lanes-header" aria-hidden="true"><span>outer</span><span>z</span><span>x</span><span>c</span><span>outer</span></div>
       <div class="chart-scroll" id="chart-scroll" tabindex="0" aria-label="full song beat chart editor"><div class="chart-timeline" id="chart-timeline"></div></div>
-      <div class="editor-footer"><span id="chart-editor-status">load a song, then click in the z / x / c columns to place notes.</span><span class="editor-note">outer columns are for slide paths · drag selected slide points</span></div>
+      <div class="editor-footer"><span id="chart-editor-status">load a song, then click in the z / x / c columns to place notes.</span><span class="editor-note">outer columns extend slide paths · drag selected slide points</span></div>
     </section>
     <section class="beta-panel" id="beta-panel" aria-label="beta rhythm game">
       <div class="beta-toolbar">
@@ -1160,7 +1160,7 @@
   const editorSvgPoint=(position,index)=>({x:((position+1.5)/5)*1000,y:(EDITOR_PATH_POINTS-1-index)/(EDITOR_PATH_POINTS-1)*1200});
   function editorSort(){editorNotes.sort((a,b)=>a.beat-b.beat||a.lane-b.lane);}
   function editorSetStatus(message){editor.status.textContent=message;}
-  function editorBeatFromY(contentY){return clampEditor((editorTimelineHeight()-contentY)/EDITOR_BEAT_PX,0,editorSongBeats());}
+  function editorBeatFromY(contentY){return clampEditor((editorTimelineHeight()-12-contentY)/EDITOR_BEAT_PX,0,editorSongBeats());}
   function editorSnapBeat(beat){const snap=editorSnap();return Math.max(0,Number((Math.round(beat/snap)*snap).toFixed(4)));}
   function editorEventPoint(event){
     const rect=editor.timeline.getBoundingClientRect();
@@ -1185,13 +1185,13 @@
     const snap=editorSnap();
     for(let beat=0;beat<=totalBeats;beat++){
       const line=document.createElement("div");line.className="chart-beat-line";
-      line.style.top=(height-beat*EDITOR_BEAT_PX)+"px";
+      line.style.top=(height-12-beat*EDITOR_BEAT_PX)+"px";
       const label=document.createElement("span");label.className="beat-label";
       label.textContent=String(beat+1);line.appendChild(label);timeline.appendChild(line);
       if(snap<1){
         for(let sub=snap;sub<1-1e-6;sub+=snap){
           const subline=document.createElement("div");subline.className="chart-subbeat-line";
-          subline.style.top=(height-(beat+sub)*EDITOR_BEAT_PX)+"px";timeline.appendChild(subline);
+          subline.style.top=(height-12-(beat+sub)*EDITOR_BEAT_PX)+"px";timeline.appendChild(subline);
         }
       }
     }
@@ -1200,13 +1200,13 @@
       if(note.type==="tap"){
         const el=document.createElement("div");el.className="chart-note chart-tap"+(selected?" selected":"");
         el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";
-        el.style.top=(height-beat*EDITOR_BEAT_PX)+"px";el.title="tap · beat "+(beat+1).toFixed(2);
+        el.style.top=(height-12-beat*EDITOR_BEAT_PX)+"px";el.title="tap · beat "+(beat+1).toFixed(2);
         timeline.appendChild(el);
       }else if(note.type==="hold"){
         const duration=Math.max(.25,Number(note.durationBeats)||2);
         const el=document.createElement("div");el.className="chart-note chart-hold"+(selected?" selected":"");
         el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";
-        el.style.top=(height-(beat+duration)*EDITOR_BEAT_PX)+"px";el.style.height=(duration*EDITOR_BEAT_PX)+"px";
+        el.style.top=(height-12-(beat+duration)*EDITOR_BEAT_PX)+"px";el.style.height=(duration*EDITOR_BEAT_PX)+"px";
         el.title="hold · starts beat "+(beat+1).toFixed(2)+" · "+duration+" beats";
         if(selected){
           const handle=document.createElement("span");handle.className="hold-length-handle";
@@ -1216,7 +1216,7 @@
       }else if(note.type==="slide"){
         const duration=Math.max(.25,Number(note.durationBeats)||2);
         const slide=document.createElement("div");slide.className="chart-note chart-slide"+(selected?" selected":"");
-        slide.dataset.noteIndex=index;slide.style.top=(height-beat*EDITOR_BEAT_PX)+"px";
+        slide.dataset.noteIndex=index;slide.style.top=(height-12-beat*EDITOR_BEAT_PX)+"px";
         slide.style.height=(duration*EDITOR_BEAT_PX)+"px";
         const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
         svg.setAttribute("viewBox","0 0 1000 1200");svg.setAttribute("preserveAspectRatio","none");
