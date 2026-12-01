@@ -524,9 +524,9 @@
   }
   function timingGrade(delta) {
     const ad = Math.abs(delta);
-    if (ad <= .05625) return "PERFECT";
-    if (ad <= .085) return "GREAT";
-    if (ad <= .125) return "GOOD";
+    if (ad <= .065) return "PERFECT";
+    if (ad <= .082) return "GREAT";
+    if (ad <= .105) return "GOOD";
     return "MISS";
   }
   function completionGrade(progress) {
@@ -590,7 +590,7 @@
       return;
     }
     const candidates = notes.filter(note => note.lane === lane && !note.judged && note.state === "waiting" &&
-      Math.abs(note.hitTime-elapsed) <= (note.kind === "hold" ? .28 : .17));
+      Math.abs(note.hitTime-elapsed) <= (note.kind === "hold" ? .28 : .12));
     if (!candidates.length) return;
     const holds = candidates.filter(note => note.kind === "hold");
     const note = (holds.length ? holds : candidates).sort((a,b) =>
@@ -734,7 +734,7 @@
     for (const note of notes) {
       if (note.judged) continue;
       if (note.state === "waiting") {
-        const lateWindow=note.kind === "hold" ? .28 : .145;
+        const lateWindow=note.kind === "hold" ? .28 : .12;
         if (elapsed>note.hitTime+lateWindow) finishNote(note,"MISS","late");
       } else if (note.kind === "hold" && (note.state === "holding" || note.state === "released") && elapsed>=note.hitTime+note.duration) {
         if (note.state === "holding") note.heldDuration = (note.heldDuration || 0) + Math.max(0, elapsed - (note.lastHeldAt ?? elapsed));
