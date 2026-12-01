@@ -109,38 +109,39 @@
     .editor-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.editor-tools label{display:grid;gap:4px;color:#9eacc5;font-size:10px}
     .editor-tools input,.editor-tools select,.editor-actions button,.editor-head button,#editor-toggle,.editor-mode button{background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:7px;padding:7px 9px;font:12px "Segoe UI",system-ui}
     .editor-tools input[type=number]{width:78px}.editor-tools input[type=file]{max-width:190px}
+    .editor-zoom-tools{align-items:center;margin-top:8px;color:#9eacc5;font-size:11px}.editor-zoom-tools input{width:180px;vertical-align:middle;accent-color:#91baff}
     .editor-mode{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 4px}.editor-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 10px}
     .editor-actions button.primary{background:#29466b;border-color:#5279a8}
     .editor-shell button,#editor-toggle{position:relative;z-index:8;cursor:pointer;pointer-events:auto;touch-action:manipulation}
     .editor-shell button:hover,#editor-toggle:hover{border-color:#91baff;background:#1c2b43}
     .editor-mode button.active{background:#29466b;border-color:#91baff;color:#fff;box-shadow:inset 0 0 0 1px #91baff55}
-    .chart-lanes-header{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:10px;border:1px solid #34435e;border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden;background:#101827}
+    .chart-scroll{height:min(68vh,640px);min-height:400px;overflow:auto;overscroll-behavior:contain;border:1px solid #34435e;border-radius:8px;background:#0b111d;position:relative;touch-action:pan-y}
+    .chart-zoom-content{width:100%;min-width:0}
+    .chart-lanes-header{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:32px;border-bottom:1px solid #34435e;overflow:hidden;background:#101827}
     .chart-lanes-header span{padding:8px 3px;text-align:center;color:#aab8d0;font-size:11px;font-weight:800;border-right:1px solid #2b3850}
     .chart-lanes-header span:nth-child(2){color:#63b9ff}.chart-lanes-header span:nth-child(3){color:#b78bff}.chart-lanes-header span:nth-child(4){color:#61e3c1}.chart-lanes-header span:last-child{border-right:0}
-    .chart-scroll{height:min(68vh,640px);min-height:400px;overflow:auto;overscroll-behavior:contain;border:1px solid #34435e;border-radius:0 0 8px 8px;background:#0b111d;position:relative;touch-action:pan-y}
     .chart-timeline{position:relative;width:100%;min-height:512px;background:#0b111d;overflow:hidden;touch-action:pan-y}
     .chart-column{position:absolute;top:0;bottom:0;width:20%;border-right:1px solid #28364a;pointer-events:none}
     .chart-column:nth-child(odd){background:#17233725}.chart-column:nth-child(even){background:#1c294020}
-    .chart-beat-line{position:absolute;left:0;right:0;height:1px;background:#71819a99;pointer-events:none;z-index:1}
-    .chart-beat-line .beat-label{position:absolute;left:4px;top:-8px;padding:0 4px;background:#0b111d;color:#c1cde0;font:10px Consolas,monospace}
-    .chart-subbeat-line{position:absolute;left:0;right:0;height:1px;background:#26334a66;pointer-events:none;z-index:1}
-    .chart-note{position:absolute;z-index:3;cursor:grab;box-sizing:border-box;touch-action:none}.chart-note:active{cursor:grabbing}
-    .chart-note.selected{filter:brightness(1.3);outline:2px solid #fff;outline-offset:2px;z-index:5}
-    .chart-tap{height:14px;width:11.2%;border-radius:5px;border:1px solid #e9f5ff;background:#63b9ff;transform:translate(-50%,-50%);box-shadow:0 0 8px #63b9ff66}
-    .chart-hold{width:7.6%;min-height:8px;border:2px solid #63b9ff;border-radius:5px;background:#245c7add;transform:translateX(-50%);box-shadow:inset 4px 0 #9bdcff}
+    .chart-beat-line{position:absolute;left:0;right:0;height:1px;background:#8395b355;pointer-events:none;z-index:1}
+    .chart-note{position:absolute;z-index:3;cursor:grab;box-sizing:border-box;touch-action:none}
+    .chart-note:active{cursor:grabbing}.chart-note.selected{filter:brightness(1.3);outline:2px solid #fff;outline-offset:2px;z-index:5}
+    .chart-tap{height:calc(14px * var(--editor-zoom,1));width:11.2%;border-radius:5px;border:1px solid #e9f5ff;background:#63b9ff;transform:translate(-50%,-50%);box-shadow:0 0 8px #63b9ff66}
+    .chart-hold{width:7.6%;min-height:8px;border:2px solid #63b9ff;border-radius:5px;background:#245c7add;box-shadow:inset 4px 0 #9bdcff;transform:none}
     .chart-hold:before,.chart-hold:after{content:"";position:absolute;left:-2px;right:-2px;height:4px;background:#9bdcff;border-radius:4px}
     .chart-hold:before{top:0}.chart-hold:after{bottom:0}
-    .hold-length-handle{position:absolute;left:50%;top:-7px;width:20px;height:14px;transform:translateX(-50%);border:2px solid #fff;border-radius:7px;background:#91baff;cursor:ns-resize;z-index:7;touch-action:none}
+    .hold-length-handle{position:absolute;left:50%;top:0;width:18px;height:8px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:7px;background:#91baff;cursor:ns-resize;z-index:7;touch-action:none}
     .chart-slide{position:absolute;left:0;right:0;z-index:4;overflow:visible;touch-action:none}
-    .chart-slide svg{display:block;width:100%;height:100%;overflow:visible;touch-action:none}
-    .chart-slide .slide-line{fill:none;stroke:#c6a64e;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:stroke}
-    .chart-slide .slide-handle{stroke:#fff0be;stroke-width:3;cursor:ew-resize;pointer-events:all;touch-action:none}
-    .chart-slide .slide-duration-handle{cursor:ns-resize;fill:#91baff;stroke:#fff;stroke-width:4}
-    .chart-slide .slide-star{stroke:#fff4bf;stroke-width:4;pointer-events:all}
-    .chart-slide.selected .slide-line{stroke:#ffe17a;stroke-width:15}.chart-slide.selected .slide-handle{fill:#ffe17a}.chart-slide.selected .slide-star{fill:#ffd45e}
+    .chart-slide svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;touch-action:none}
+    .chart-slide .slide-line{fill:none;stroke:#c6a64e;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:stroke}
+    .chart-slide.selected .slide-line{stroke:#ffe17a;stroke-width:7}
+    .slide-editor-point{position:absolute;width:13px;height:13px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff0be;background:#a9c9ff;z-index:6;cursor:ew-resize;touch-action:none;box-shadow:0 0 5px #0009}
+    .slide-editor-point.duration{width:16px;height:16px;background:#91baff;border-color:#fff;cursor:ns-resize}
+    .slide-editor-point.star{width:17px;height:17px;background:#ffd45e;border-color:#fff4bf;cursor:default;pointer-events:none}
+    .chart-playhead{position:absolute;left:0;right:0;height:2px;background:#fff;box-shadow:0 0 8px #91baff;z-index:20;pointer-events:none}
     .editor-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#8292ad;font-size:10px;margin-top:8px}
     .editor-note{color:#a9c9ff}#editor-toggle{margin-top:5px;background:#1b2c44;border-color:#47658c}
-    @media (max-width:650px){.editor-shell{padding:10px}.editor-tools{gap:6px}.editor-tools label{font-size:9px}.chart-scroll{height:62vh;min-height:380px}.editor-actions button{padding:8px;font-size:11px}.chart-lanes-header span{font-size:10px;padding:7px 1px}}
+    @media (max-width:650px){.editor-shell{padding:10px}.editor-tools{gap:6px}.editor-tools label{font-size:9px}.chart-scroll{height:62vh;min-height:380px}.editor-actions button{padding:8px;font-size:11px}.editor-zoom-tools input{width:140px}}
 
 
     @media (max-width: 650px) {
@@ -186,7 +187,7 @@
     </div>
 
     <section class="editor-shell" id="chart-editor" hidden>
-      <div class="editor-head"><div><h2>chart studio · .spd3</h2><p>beat 1 starts at the bottom. later beats move upward. select notes to move or resize them.</p></div><button type="button" id="editor-close">close editor</button></div>
+      <div class="editor-head"><div><h2>chart studio · .spd3</h2><p>beat 1 starts at the bottom. drag slide points to one of the lanes or halfway positions. preview scrolls with the song.</p></div><button type="button" id="editor-close">close editor</button></div>
       <div class="editor-tools">
         <label>music file<input id="chart-audio" type="file" accept="audio/*"></label>
         <label>chart name<input id="chart-name" type="text" value="untitled chart" maxlength="64"></label>
@@ -196,15 +197,20 @@
         <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="hold">hold</option><option value="slide">slide</option></select></label>
         <label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
       </div>
+      <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
       <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button></div>
       <div class="editor-actions">
         <button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-clear">clear chart</button><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button>
         <button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">load built-in chart</button>
-        <button type="button" class="primary" id="chart-export">export .spd3</button><button type="button" class="primary" id="chart-play">play this chart</button>
+        <button type="button" class="primary" id="chart-export">export .spd3</button><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" class="primary" id="chart-play">play this chart</button>
         <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
       </div>
-      <div class="chart-lanes-header" aria-hidden="true"><span>outer</span><span>z</span><span>x</span><span>c</span><span>outer</span></div>
-      <div class="chart-scroll" id="chart-scroll" tabindex="0" aria-label="full song beat chart editor"><div class="chart-timeline" id="chart-timeline"></div></div>
+      <div class="chart-scroll" id="chart-scroll" tabindex="0" aria-label="full song beat chart editor">
+        <div class="chart-zoom-content" id="chart-zoom-content">
+          <div class="chart-lanes-header" aria-hidden="true"><span>outer</span><span>z</span><span>x</span><span>c</span><span>outer</span></div>
+          <div class="chart-timeline" id="chart-timeline"></div>
+        </div>
+      </div>
       <div class="editor-footer"><span id="chart-editor-status">load a song, then click in the z / x / c columns to place notes.</span><span class="editor-note">cursor: drag notes · Delete removes selected · draw and erase have separate modes</span></div>
     </section>
     <section class="beta-panel" id="beta-panel" aria-label="beta rhythm game">
