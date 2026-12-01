@@ -201,7 +201,7 @@
       </div>
       <div class="progress-wrap">
         <div class="progress-track"><div id="progress"></div></div>
-        <div class="progress-meta"><span id="current-time">0:00</span><span>2:11</span></div>
+        <div class="progress-meta"><span id="current-time">0:00</span><span id="total-time">3:40</span></div>
       </div>
       <div class="stage" id="stage">
         <canvas id="game" tabindex="0" aria-label="rhythm game playfield"></canvas>
@@ -754,9 +754,9 @@
       statusEl.textContent = "playing";
     }
   }
-  function slideOffsets(index) {
-    // Keep the full 13-point route inside the original 1.3-second approach.
-    return index * NOTE_SPEED * 1.3 / 12;
+  function slideOffsets(index,note=null) {
+    // Spread each slide route across its configured duration.
+    return index * NOTE_SPEED * (note?.duration || 1.3) / 12;
   }
   function slideLaneX(position) {
     const gap = laneX[1] - laneX[0];
@@ -768,8 +768,8 @@
   function updateSlideProgress(x,y) {
     if (!activeSlide) return;
     const note = activeSlide;
-    const headY = judgeY - slideOffsets(note.path.length-1) - (note.hitTime-elapsed)*NOTE_SPEED;
-    const points = note.path.map((entry,i) => [slideLaneX(entry[1]), headY+slideOffsets(i)]).reverse();
+    const headY = judgeY - slideOffsets(note.path.length-1,note) - (note.hitTime-elapsed)*NOTE_SPEED;
+    const points = note.path.map((entry,i) => [slideLaneX(entry[1]), headY+slideOffsets(i,note)]).reverse();
     let bestDistance = Infinity;
     let bestIndex = slideProgress;
     for (let i=0;i<points.length-1;i++) {
@@ -810,7 +810,7 @@
       updateSlideProgress(mouseX,mouseY);
       if (elapsed-lastSparkAt>=.20) {
         const slide=activeSlide;
-        const duration=Math.max(.001,slideOffsets(slide.path.length-1)/NOTE_SPEED);
+        const duration=Math.max(.001,slideOffsets(slide.path.length-1,slide)/NOTE_SPEED);
         const progress=Math.max(0,Math.min(.999,(elapsed-slide.hitTime)/duration));
         const segment=Math.max(0,Math.min(slide.path.length-2,slide.path.length-2-Math.floor(progress*(slide.path.length-1))));
         const lower=slide.path[segment+1][1], upper=slide.path[segment][1];
@@ -855,6 +855,7 @@
     accuracyEl.textContent=acc.toFixed(2)+"%";
     progressEl.style.width=(Math.max(0,Math.min(1,elapsed/SONG_LENGTH))*100)+"%";
     currentTimeEl.textContent=formatTime(elapsed);
+    const totalTimeEl=document.getElementById("total-time"); if(totalTimeEl) totalTimeEl.textContent=formatTime(SONG_LENGTH);
   }
   function formatTime(seconds) {
     const s=Math.max(0,Math.floor(seconds));
@@ -893,9 +894,9 @@
   }
   function drawSlideRoute(note, active) {
     const path=note.path;
-    const routeHeight=slideOffsets(path.length-1);
+    const routeHeight=slideOffsets(path.length-1,note);
     const headY=judgeY-routeHeight-(note.hitTime-elapsed)*NOTE_SPEED;
-    const points=path.map((entry,i)=>[slideLaneX(entry[1]),headY+slideOffsets(i)]);
+    const points=path.map((entry,i)=>[slideLaneX(entry[1]),headY+slideOffsets(i,note)]);
     ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
     ctx.lineCap="round"; ctx.lineJoin="round";
     ctx.strokeStyle=active?"#342b18":"#24201a"; ctx.lineWidth=active?12:9; ctx.stroke();
