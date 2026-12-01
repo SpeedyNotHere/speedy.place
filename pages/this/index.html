@@ -172,7 +172,7 @@
       <div class="editor-actions">
         <button type="button" id="chart-prev">← previous bars</button><button type="button" id="chart-next">next bars →</button>
         <button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-clear">clear chart</button>
-        <button type="button" id="chart-import">open .spd3</button><button type="button" class="primary" id="chart-export">export .spd3</button>
+        <button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">built-in chart</button><button type="button" class="primary" id="chart-export">export .spd3</button>
         <button type="button" class="primary" id="chart-play">play this chart</button>
         <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
       </div>
@@ -1196,6 +1196,13 @@
       editorSongDuration=Number(doc.duration)||120;editorStartBar=0;editorSelected=-1;drawEditor();
       editor.status.textContent="opened "+file.name+" · "+editorNotes.length+" notes";
     }catch(err){editor.status.textContent="could not open file: "+err.message;}
+  };
+  document.getElementById("chart-default").onclick=()=>{
+    customChart=null; audio.pause();
+    audio=new Audio("/this/Diana%20Boncheva%20feat.%20BanYa%20-%20Beethoven%20Virus%20Full%20Version.mp3");
+    audio.preload="auto";audio.volume=.85;audio.addEventListener("ended",()=>{if(state==="playing")showResults();});
+    BPM=162;BEAT=60/BPM;SONG_START_OFFSET=.604;BAR_SECONDS=BEAT*4;BAR_COUNT=149;SONG_LENGTH=220.15;
+    editor.status.textContent="built-in Beethoven Virus chart restored.";
   };
   document.getElementById("chart-play").onclick=()=>{
     if(!editorAudioData){editor.status.textContent="choose a music file or open a .spd3 first.";return;}
