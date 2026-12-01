@@ -503,9 +503,16 @@
   }
   function timingGrade(delta) {
     const ad = Math.abs(delta);
-    if (ad <= .045) return "PERFECT";
+    if (ad <= .05625) return "PERFECT";
     if (ad <= .085) return "GREAT";
     if (ad <= .125) return "GOOD";
+    return "MISS";
+  }
+  function completionGrade(progress) {
+    const p = Math.max(0, Math.min(1, progress));
+    if (p >= .90) return "PERFECT";
+    if (p >= .75) return "GREAT";
+    if (p >= .50) return "GOOD";
     return "MISS";
   }
   function spawnEffect(x,y,label,color) {
@@ -540,10 +547,12 @@
     const note = (holds.length ? holds : candidates).sort((a,b) =>
       Math.abs(a.hitTime-elapsed) - Math.abs(b.hitTime-elapsed))[0];
     const delta = elapsed - note.hitTime;
-    const grade = note.kind === "hold"
-      ? timingGrade(Math.max(-.125, Math.min(.125, delta)))
-      : timingGrade(delta);
+    const grade = timingGrade(delta);
     if (grade === "MISS") return;
+    if (Math.abs(delta) >= .008) {
+      const timingLabel = delta < 0 ? "FAST" : "LATE";
+      spawnEffect(width/2, judgeY-78, timingLabel+" "+Math.round(Math.abs(delta)*1000)+"ms", delta < 0 ? "#8fcaff" : "#ffc77a");
+    }
     note.grade = grade;
     if (note.kind === "tap") finishNote(note, grade, "tap");
     else if (note.kind === "hold") {
@@ -574,8 +583,8 @@
     elapsed = gameTime();
     const hold = activeHolds.get(lane);
     if (hold && state === "playing" && !hold.judged) {
-      if (elapsed < hold.hitTime + hold.duration) finishNote(hold, "MISS", "hold released early");
-      else finishNote(hold, hold.grade || "PERFECT", "hold");
+      const completion = (elapsed - hold.hitTime) / Math.max(.001, hold.duration);
+      finishNote(hold, completionGrade(completion), "hold");
     }
     pressedKeys.delete(key);
     updateMobileButtons();
@@ -606,9 +615,15 @@
       elapsed = gameTime();
       pauseStartedAt = performance.now();
       state = "paused";
-      for (const hold of activeHolds.values()) finishNote(hold,"MISS","paused");
+      for (const hold of [...activeHolds.values()]) {
+        const completion = (elapsed - hold.hitTime) / Math.max(.001, hold.duration);
+        finishNote(hold, completionGrade(completion), "hold paused");
+      }
       pressedKeys.clear(); updateMobileButtons();
-      if (activeSlide) finishNote(activeSlide,"MISS","paused");
+      if (activeSlide) {
+        const completion = slideProgress / Math.max(1, activeSlide.path.length - 1);
+        finishNote(activeSlide, completionGrade(completion), "slide paused");
+      }
       overlay.hidden = false;
       overlayNumber.hidden = true;
       overlayTitle.textContent = "paused";
@@ -645,8 +660,8 @@
         bestDistance=dist; bestIndex=routeProgress;
       }
     }
-    if (bestDistance<=122 && bestIndex>slideProgress) slideProgress=bestIndex;
-    if (bestDistance>122) {
+    if (bestDistance<=61 && bestIndex>slideProgress) slideProgress=bestIndex;
+    if (bestDistance>61) {
       if (slideOffPathSince===null) slideOffPathSince=elapsed;
       slideFailed=(elapsed-slideOffPathSince)>.55;
     } else {
@@ -662,8 +677,7 @@
         const lateWindow=note.kind === "hold" ? .28 : .145;
         if (elapsed>note.hitTime+lateWindow) finishNote(note,"MISS","late");
       } else if (note.kind === "hold" && note.state === "holding" && elapsed>=note.hitTime+note.duration) {
-        if (pressedKeys.has(LANE_KEYS[note.lane])) finishNote(note,note.grade||"GOOD","hold");
-        else finishNote(note,"MISS","hold ended");
+        finishNote(note, completionGrade(1), "hold");
       }
     }
     if (activeSlide) {
@@ -683,8 +697,8 @@
       const slide=activeSlide;
       const duration=slideOffsets(slide.path.length-1)/NOTE_SPEED;
       if (elapsed>=slide.hitTime+duration) {
-        if (!slideFailed && slideProgress>=slide.path.length-1-1.10) finishNote(slide,slide.grade||"GOOD","slide");
-        else finishNote(slide,"MISS","slide trace incomplete");
+        const completion = slideProgress / Math.max(1, slide.path.length - 1);
+        finishNote(slide, completionGrade(completion), "slide");
       }
     }
     for (const spark of sparks) { spark.x+=spark.vx*(1/30); spark.y+=spark.vy*(1/30); spark.life-=1/30; }
@@ -902,7 +916,15 @@
   window.addEventListener("keyup",event => releaseKey(event.key.toLowerCase()));
   window.addEventListener("blur",() => {
     if (state==="playing") {
-      for (const hold of [...activeHolds.values()]) finishNote(hold,"MISS","focus lost");
+      elapsed = gameTime();
+      for (const hold of [...activeHolds.values()]) {
+        const completion = (elapsed - hold.hitTime) / Math.max(.001, hold.duration);
+        finishNote(hold, completionGrade(completion), "hold interrupted");
+      }
+      if (activeSlide) {
+        const completion = slideProgress / Math.max(1, activeSlide.path.length - 1);
+        finishNote(activeSlide, completionGrade(completion), "slide interrupted");
+      }
       pressedKeys.clear(); updateMobileButtons();
     }
   });
