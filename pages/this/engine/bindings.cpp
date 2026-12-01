@@ -1,5 +1,6 @@
 #include "rhythm_engine.hpp"
 #include <emscripten/bind.h>
+#include <string>
 using namespace emscripten;
 using rhythm::Engine;
 using rhythm::Note;
@@ -27,5 +28,7 @@ EMSCRIPTEN_BINDINGS(rhythm_engine) {
     .function("score", &Engine::score).function("combo", &Engine::combo)
     .function("maxCombo", &Engine::maxCombo).function("totalJudged", &Engine::totalJudged)
     .function("judgementCount", &Engine::judgementCount).function("accuracy", &Engine::accuracy);
-  function("gradeName", &Engine::gradeName);
+  function("gradeName", optional_override([](Grade grade) {
+    return std::string(Engine::gradeName(grade));
+  }));
 }
