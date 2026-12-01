@@ -1384,7 +1384,7 @@
   });
   editor.snap.addEventListener("change",editorDraw);
   editor.bpm.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();});
-  editor.offset.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewUpdate();});
+  editor.offset.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();});
   editor.duration.addEventListener("change",()=>{
     if(editorSelected>=0&&editorNotes[editorSelected].type!=="tap"){
       editorNotes[editorSelected].durationBeats=Math.max(editorSnap(),Number(editor.duration.value)||2);editorDraw();
