@@ -413,9 +413,20 @@
       const isSlideBar = slideBars.has(bar);
       if (isSlideBar) {
         const startLane = (bar / 8) % 3;
-        const route = [startLane,(startLane+1)%3,(startLane+2)%3,(startLane+1)%3,startLane];
+        let halfStep = startLane * 2;
+        let direction = halfStep >= 4 ? -1 : 1;
+        const route = [];
+        for (let i=0;i<9;i++) {
+          route.push(halfStep / 2);
+          let next = halfStep + direction;
+          if (next < 0 || next > 4) {
+            direction *= -1;
+            next = halfStep + direction;
+          }
+          halfStep = next;
+        }
         notes.push(makeNote(Number(barStart.toFixed(4)), startLane, "slide", 1.3,
-          route.map((lane,i) => [i/(route.length-1), lane])));
+          route.map((position,i) => [i/(route.length-1), position])));
       }
       for (const [subdivision, lane] of pattern) {
         const hitTime = barStart + subdivision * BEAT;
@@ -641,11 +652,16 @@
   function slideOffsets(index) {
     return index * NOTE_SPEED * BEAT * 3.25 / 4;
   }
+  function slideLaneX(position) {
+    const p = Math.max(0,Math.min(2,position));
+    const lower = Math.floor(p), upper = Math.min(2,lower+1);
+    return laneX[lower] + (laneX[upper]-laneX[lower])*(p-lower);
+  }
   function updateSlideProgress(x,y) {
     if (!activeSlide) return;
     const note = activeSlide;
     const headY = judgeY - slideOffsets(note.path.length-1) - (note.hitTime-elapsed)*NOTE_SPEED;
-    const points = note.path.map((entry,i) => [laneX[entry[1]], headY+slideOffsets(i)]).reverse();
+    const points = note.path.map((entry,i) => [slideLaneX(entry[1]), headY+slideOffsets(i)]).reverse();
     let bestDistance = Infinity;
     let bestIndex = slideProgress;
     for (let i=0;i<points.length-1;i++) {
@@ -689,9 +705,9 @@
         const progress=Math.max(0,Math.min(.999,(elapsed-slide.hitTime)/duration));
         const segment=Math.max(0,Math.min(slide.path.length-2,slide.path.length-2-Math.floor(progress*(slide.path.length-1))));
         const lower=slide.path[segment+1][1], upper=slide.path[segment][1];
-        const dx=laneX[upper]-laneX[lower];
-        const direction=dx>1?1:(dx< -1?-1:(Math.random()<.5?-1:1));
-        const sparkX=(laneX[lower]+laneX[upper])/2;
+        const sparkX=(slideLaneX(lower)+slideLaneX(upper))/2;
+        const dx=slideLaneX(upper)-slideLaneX(lower);
+        const direction=dx>1?1:(dx< -1?-1:1);
         for (let i=0;i<2;i++) sparks.push({x:sparkX,y:judgeY+9,vx:direction*(95+i*16),vy:24-i*15,life:.24+i*.018,maxLife:.24+i*.018});
         lastSparkAt=elapsed;
       }
@@ -766,7 +782,7 @@
     const path=note.path;
     const routeHeight=slideOffsets(path.length-1);
     const headY=judgeY-routeHeight-(note.hitTime-elapsed)*NOTE_SPEED;
-    const points=path.map((entry,i)=>[laneX[entry[1]],headY+slideOffsets(i)]);
+    const points=path.map((entry,i)=>[slideLaneX(entry[1]),headY+slideOffsets(i)]);
     ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
     ctx.lineCap="round"; ctx.lineJoin="round";
     ctx.strokeStyle=active?"#342b18":"#24201a"; ctx.lineWidth=active?12:9; ctx.stroke();
