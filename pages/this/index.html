@@ -180,9 +180,7 @@
     stableGame.hidden = beta;
     betaPanel.classList.toggle("active", beta);
     versionButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.version === version)));
-    if (beta && typeof state !== "undefined" && state === "playing") {
-      // The stable chart is paused from view; its timing is not advanced while hidden.
-    }
+    if (beta && state === "playing") togglePause();
   }
   versionButtons.forEach(button => button.addEventListener("click", () => setVersion(button.dataset.version)));
   const BPM = 150;
