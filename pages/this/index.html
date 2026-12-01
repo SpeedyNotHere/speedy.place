@@ -200,6 +200,12 @@
     versionButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.version === version)));
     if (beta) {
       if (state === "playing") togglePause();
+      else if (state === "countdown") {
+        state = "paused"; pauseStartedAt = performance.now();
+        overlay.hidden = false; overlayNumber.hidden = true;
+        overlayTitle.textContent = "paused";
+        overlayCopy.textContent = "press escape to resume";
+      }
       if (betaStarted && !betaPausedAt) betaPausedAt = performance.now();
     } else if (betaPausedAt) {
       betaStartAt += performance.now() - betaPausedAt;
