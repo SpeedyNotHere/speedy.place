@@ -198,7 +198,13 @@
     stableGame.hidden = beta;
     betaPanel.classList.toggle("active", beta);
     versionButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.version === version)));
-    if (beta && state === "playing") togglePause();
+    if (beta) {
+      if (state === "playing") togglePause();
+      if (betaStarted && !betaPausedAt) betaPausedAt = performance.now();
+    } else if (betaPausedAt) {
+      betaStartAt += performance.now() - betaPausedAt;
+      betaPausedAt = 0;
+    }
   }
   versionButtons.forEach(button => button.addEventListener("click", () => setVersion(button.dataset.version)));
   const betaCanvas = document.getElementById("beta-canvas");
