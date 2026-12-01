@@ -30,6 +30,11 @@ public:
   bool pressLane(int lane, double time);
   void releaseLane(int lane, double time);
   void completeSlide(double completion, double time);
+  void setGeometry(double judgeY, double lane0, double lane1, double lane2);
+  void updateSlideProgress(double x, double y, double time);
+  double slideProgress() const;
+  bool slideFailed() const;
+  int activeSlideIndex() const;
   std::size_t noteCount() const;
   Note note(std::size_t index) const;
   std::size_t pathSize(std::size_t index) const;
@@ -52,6 +57,12 @@ private:
   int maxCombo_ = 0;
   int totalJudged_ = 0;
   double lastTime_ = 0.0;
+  double judgeY_ = 0.0;
+  std::array<double,3> laneX_{};
+  double slideProgress_ = 0.0;
+  bool slideFailed_ = false;
+  double slideOffPathSince_ = -1.0;
+  int activeSlideIndex_ = -1;
 
   static Grade timingGrade(double delta);
   static Grade completionGrade(double fraction);
