@@ -601,7 +601,7 @@
   let pauseStartedAt = 0;
   let pausedTotal = 0;
   let elapsed = 0;
-  let lastFrameAt = 0;
+  let lastFrameAt = 0, lastRenderAt = 0;
   let notes = buildChart();
   let pressedKeys = new Set();
   let activeHolds = new Map();
@@ -1049,8 +1049,12 @@
     }
   }
   function drawEffects() {
-    const latestGrade=[...effects].reverse().find(e=>["PERFECT","GREAT","GOOD","MISS"].includes(e.label));
-    const latestTiming=[...effects].reverse().find(e=>e.label.startsWith("FAST") || e.label.startsWith("LATE"));
+    let latestGrade=null,latestTiming=null;
+    for(let i=effects.length-1;i>=0&&(!latestGrade||!latestTiming);i--){
+      const effect=effects[i];
+      if(!latestGrade&&["PERFECT","GREAT","GOOD","MISS"].includes(effect.label))latestGrade=effect;
+      if(!latestTiming&&(effect.label.startsWith("FAST")||effect.label.startsWith("LATE")))latestTiming=effect;
+    }
     if (!latestGrade) return;
     const gradeAge=elapsed-latestGrade.born;
     const timingAge=latestTiming ? elapsed-latestTiming.born : Infinity;
@@ -1117,8 +1121,11 @@
 
   function frame(now) {
     requestAnimationFrame(frame);
+    if(document.hidden){lastFrameAt=now;lastRenderAt=now;return;}
+    const frameInterval=state==="playing"||state==="countdown"?1000/50:1000/20;
+    if(now-lastRenderAt<frameInterval)return;
     const deltaSeconds = lastFrameAt ? Math.min((now-lastFrameAt)/1000, .05) : 0;
-    lastFrameAt=now;
+    lastFrameAt=now;lastRenderAt=now;
     if (state==="countdown") {
       const passed=(now-countdownStartedAt)/1000;
       const remaining=Math.max(1,3-Math.floor(passed));
@@ -1356,12 +1363,10 @@
     for(let col=0;col<5;col++){
       const bg=document.createElement("div");bg.className="chart-column";bg.style.left=(col*20)+"%";timeline.appendChild(bg);
     }
-    // One quiet, evenly spaced line for each quarter note. Subdivision snapping
-    // remains available, but the display does not draw every subdivision.
-    for(let beat=0;beat<=totalBeats;beat++){
-      const line=document.createElement("div");line.className="chart-beat-line";
-      line.style.top=(height-12-beat*beatPx)+"px";timeline.appendChild(line);
-    }
+    // Render beat guides as one repeating background instead of hundreds of DOM nodes.
+    const beatLine=Math.max(1,beatPx);
+    timeline.style.backgroundImage="repeating-linear-gradient(to top, transparent 0px, transparent "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+beatLine+"px)";
+    timeline.style.backgroundPosition="left bottom";
     editorNotes.forEach((note,index)=>{
       const selected=index===editorSelected,beat=Math.max(0,Number(note.beat)||0);
       if(note.type==="start"){
@@ -1573,19 +1578,26 @@
   });
   document.addEventListener("keydown",event=>{
     if(document.getElementById("chart-editor").hidden)return;
-    if(event.ctrlKey&&!event.altKey&&!event.metaKey&&event.key==="Enter"){
-      event.preventDefault();document.getElementById("chart-play").click();return;
-    }
-    if(event.ctrlKey||event.altKey||event.metaKey)return;
     const target=event.target;
-    if(target instanceof HTMLElement&&(target.isContentEditable||target.matches("input,select,textarea")))return;
+    const typing=target instanceof HTMLElement&&(target.isContentEditable||target.matches("input,textarea,select"));
+    if(event.ctrlKey&&!event.altKey&&!event.metaKey){
+      const key=event.key.toLowerCase();
+      if(!typing&&(key==="z"||key==="y")){
+        event.preventDefault();
+        if(key==="z")editorUndo();else editorRedo();
+        return;
+      }
+      if(key==="enter"&&!typing){event.preventDefault();document.getElementById("chart-play").click();return;}
+      return;
+    }
+    if(event.altKey||event.metaKey||typing)return;
     if(event.key==="1"||event.key==="2"||event.key==="3"){
       event.preventDefault();editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);return;
     }
     if((event.key==="Backspace"||event.key==="Delete")&&editorSelected>=0){
       event.preventDefault();editorRemoveSelected();return;
     }
-    if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)||editorMode!=="cursor"||editorSelected<0)return;
+    if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)||editorSelected<0)return;
     const note=editorNotes[editorSelected];if(!note)return;
     if(note.type==="start"&&(event.key==="ArrowLeft"||event.key==="ArrowRight"))return;
     if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
