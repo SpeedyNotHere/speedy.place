@@ -604,6 +604,7 @@
   const overlayCopy = document.getElementById("overlay-copy");
   const overlaySmall = document.getElementById("overlay-small");
   const stage = document.getElementById("stage");
+stage.addEventListener("contextmenu", event => event.preventDefault());
   const scoreEl = document.getElementById("score");
   const comboEl = document.getElementById("combo");
   const accuracyEl = document.getElementById("accuracy");
