@@ -653,6 +653,7 @@
   }
   function completionGrade(progress) {
     const p = Math.max(0, Math.min(1, progress));
+    if (p >= .985) return "CRIT";
     if (p >= .90) return "PERFECT";
     if (p >= .75) return "GREAT";
     if (p >= .50) return "GOOD";
@@ -660,6 +661,7 @@
   }
   function slideCompletionGrade(progress) {
     const p = Math.max(0, Math.min(1, progress));
+    if (p >= .985) return "CRIT";
     if (p >= .97) return "PERFECT";
     if (p >= .85) return "GREAT";
     if (p >= .70) return "GOOD";
