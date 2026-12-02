@@ -117,6 +117,7 @@
     .editor-mode button.active{background:#29466b;border-color:#91baff;color:#fff;box-shadow:inset 0 0 0 1px #91baff55}
     .chart-scroll{height:min(68vh,640px);min-height:400px;overflow:auto;overscroll-behavior:contain;border:1px solid #34435e;border-radius:8px;background:#0b111d;position:relative;touch-action:pan-y}
     .chart-zoom-content{width:100%;min-width:0}
+    .chart-lanes-header{position:sticky;top:0;z-index:15;}
     .chart-lanes-header{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:32px;border-bottom:1px solid #34435e;overflow:hidden;background:#101827}
     .chart-lanes-header span{padding:8px 3px;text-align:center;color:#aab8d0;font-size:11px;font-weight:800;border-right:1px solid #2b3850}
     .chart-lanes-header span:nth-child(2){color:#63b9ff}.chart-lanes-header span:nth-child(3){color:#b78bff}.chart-lanes-header span:nth-child(4){color:#61e3c1}.chart-lanes-header span:last-child{border-right:0}
@@ -1153,7 +1154,7 @@
   };
   let editorNotes=[],editorAudioData=null,editorAudioName="",editorSelected=-1,editorMode="cursor";
   let editorSongDuration=0,editorDrag=null,editorZoom=1;
-  let editorPreviewAudio=null,editorPreviewing=false,editorPreviewFrameId=0,editorPreviewPlayhead=null;
+  let editorPreviewAudio=null,editorPreviewing=false,editorPreviewFrameId=0,editorPreviewPlayhead=null,editorPreviewHoldScrollUntil=0;
   const EDITOR_BEAT_PX=32,EDITOR_PATH_POINTS=13,EDITOR_EDITABLE_PATH_POINTS=[2,5,8,10];
   const clampEditor=(v,min,max)=>Math.max(min,Math.min(max,v));
   const editorBeatPx=()=>EDITOR_BEAT_PX*editorZoom;
@@ -1167,7 +1168,7 @@
   };
   const editorTimelineHeight=()=>Math.max(editorBeatPx()*16,editorSongBeats()*editorBeatPx()+24);
   const editorLanePercent=position=>((position+1.5)/5)*100;
-  const editorSvgPoint=(position,index)=>({x:((position+1.5)/5)*1000,y:index/(EDITOR_PATH_POINTS-1)*1200});
+  const editorSvgPoint=(position,index)=>({x:((position+1.5)/5)*1000,y:(EDITOR_PATH_POINTS-1-index)/(EDITOR_PATH_POINTS-1)*1200});
   const editorSnapSlidePosition=position=>Math.round(clampEditor(position,-1,3)*2)/2;
   function editorSort(){editorNotes.sort((a,b)=>a.beat-b.beat||a.lane-b.lane);}
   function editorSetStatus(message){editor.status.textContent=message;}
@@ -1175,7 +1176,7 @@
   function editorSnapBeat(beat){const snap=editorSnap();return Math.max(0,Number((Math.round(beat/snap)*snap).toFixed(4)));}
   function editorEventPoint(event){
     const rect=editor.timeline.getBoundingClientRect();
-    return {x:event.clientX-rect.left,y:event.clientY-rect.top+editor.scroll.scrollTop};
+    return {x:event.clientX-rect.left,y:event.clientY-rect.top};
   }
   function editorUpdateSvg(slide){
     const note=editorNotes[Number(slide.dataset.noteIndex)];if(!note)return;
@@ -1234,7 +1235,7 @@
         const duration=Math.max(.25,Number(note.durationBeats)||2);
         const slide=document.createElement("div");slide.className="chart-note chart-slide"+(selected?" selected":"");
         slide.dataset.noteIndex=index;
-        slide.style.top=(height-12-(beat+duration)*beatPx)+"px";
+        slide.style.top=(height-12-beat*beatPx)+"px";
         slide.style.height=(duration*beatPx)+"px";
         const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
         svg.setAttribute("viewBox","0 0 1000 1200");svg.setAttribute("preserveAspectRatio","none");
@@ -1251,7 +1252,7 @@
           });
           const start=document.createElement("div");start.className="slide-editor-point duration";
           start.dataset.slideDuration="true";start.style.left=editorLanePercent(note.pathPositions[0])+"%";
-          start.style.top="0%";start.title="drag to change slide duration";slide.appendChild(start);
+          start.style.top="100%";start.title="drag to change slide duration";slide.appendChild(start);
           const star=document.createElement("div");star.className="slide-editor-point star";
           star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="slide hit lane";slide.appendChild(star);
         }else{
@@ -1293,63 +1294,76 @@
     const note=editorNotes[index];if(!note)return;
     editorSelected=index;editor.kind.value=note.type;
     if(note.type!=="tap")editor.duration.value=String(note.durationBeats);
+    if(note.type==="slide")note.pathPositions=note.pathPositions.map(editorSnapSlidePosition);
+    const point=editorEventPoint(event);
+    let type="note",pointIndex=-1;
     if(target?.dataset.pathPoint!==undefined&&note.type==="slide"){
-      // Editing a path normalizes all its control positions to valid lane/half-lane slots.
-      note.pathPositions=note.pathPositions.map(editorSnapSlidePosition);
-      editorDrag={type:"path",noteIndex:index,pointIndex:Number(target.dataset.pathPoint),pointerId:event.pointerId};
-    }else if(target?.dataset.slideDuration&&note.type==="slide"){
-      editorDrag={type:"slide-duration",noteIndex:index,pointerId:event.pointerId};
-    }else if(target?.dataset.holdLength&&note.type==="hold"){
-      editorDrag={type:"hold-duration",noteIndex:index,pointerId:event.pointerId};
-    }else editorDrag={type:"note",noteIndex:index,pointerId:event.pointerId};
-    editor.timeline.setPointerCapture(event.pointerId);event.preventDefault();editorDraw();
+      type="path";pointIndex=Number(target.dataset.pathPoint);
+    }else if(target?.dataset.slideDuration&&note.type==="slide")type="slide-duration";
+    else if(target?.dataset.holdLength&&note.type==="hold")type="hold-duration";
+    editorDrag={type,note,pointIndex,pointerId:event.pointerId,beatOffset:note.beat-editorBeatFromY(point.y)};
+    editorPreviewHoldScrollUntil=performance.now()+1400;
+    event.preventDefault();
+    try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
+    editorDraw();
   }
   editor.timeline.addEventListener("pointerdown",event=>{
+    editorPreviewHoldScrollUntil=performance.now()+1200;
     const target=event.target.closest("[data-note-index]");
     if(target){
       const index=Number(target.dataset.noteIndex);
-      if(editorMode==="erase"){editorSelected=index;editorRemoveSelected();return;}
+      if(editorMode==="erase"){event.preventDefault();editorSelected=index;editorRemoveSelected();return;}
       if(editorMode!=="cursor")return;
       const handle=event.target.closest("[data-path-point],[data-slide-duration],[data-hold-length]");
       editorStartDrag(event,handle,index);return;
     }
     if(editorMode==="cursor"){editorSelected=-1;editorDraw();return;}
     if(editorMode!=="draw")return;
+    event.preventDefault();
     const point=editorEventPoint(event),rect=editor.timeline.getBoundingClientRect();
     const col=Math.floor(point.x/Math.max(1,rect.width)*5);
     if(col<1||col>3){editorSetStatus("outer columns are for slide paths; start notes in z, x, or c.");return;}
     editorAddNote(editorBeatFromY(point.y),col-1);
   });
-  editor.timeline.addEventListener("pointermove",event=>{
+  document.addEventListener("pointermove",event=>{
     if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
-    const note=editorNotes[editorDrag.noteIndex];if(!note)return;
+    const note=editorDrag.note,index=editorNotes.indexOf(note);
+    if(index<0){editorDrag=null;return;}
+    event.preventDefault();
+    editorPreviewHoldScrollUntil=performance.now()+700;
     const point=editorEventPoint(event),rect=editor.timeline.getBoundingClientRect();
     const beat=editorSnapBeat(editorBeatFromY(point.y)),snap=editorSnap();
     if(editorDrag.type==="path"){
       const raw=point.x/Math.max(1,rect.width)*5-1.5;
       note.pathPositions[editorDrag.pointIndex]=editorSnapSlidePosition(raw);
     }else if(editorDrag.type==="hold-duration"){
-      note.durationBeats=Math.max(snap,beat-note.beat);editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
+      note.durationBeats=Math.max(snap,beat-note.beat);
+      editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
     }else if(editorDrag.type==="slide-duration"){
-      note.durationBeats=Math.max(snap,beat-note.beat);editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
+      note.durationBeats=Math.max(snap,note.beat-beat);
+      editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
     }else{
-      note.beat=beat;
+      note.beat=editorSnapBeat(editorBeatFromY(point.y)+editorDrag.beatOffset);
       const col=clampEditor(Math.floor(point.x/Math.max(1,rect.width)*5),1,3);
       const lane=col-1,delta=lane-note.lane;
       if(delta&&note.type==="slide"){
-        note.pathPositions=note.pathPositions.map(p=>clampEditor(p+delta,-1,3));note.pathPositions[12]=lane;
+        note.pathPositions=note.pathPositions.map(p=>editorSnapSlidePosition(p+delta));note.pathPositions[12]=lane;
       }
       note.lane=lane;
     }
-    editorDraw();
+    editorSelected=index;editorDraw();
   });
-  editor.timeline.addEventListener("pointerup",event=>{
+  document.addEventListener("pointerup",event=>{
     if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
-    const selectedNote=editorNotes[editorDrag.noteIndex];editorDrag=null;editorSort();
+    const selectedNote=editorDrag.note;editorDrag=null;editorSort();
     if(selectedNote)editorSelected=editorNotes.indexOf(selectedNote);
+    try{if(editor.timeline.hasPointerCapture(event.pointerId))editor.timeline.releasePointerCapture(event.pointerId);}catch(_){}
     editorDraw();editorSetStatus("note updated.");
   });
-  editor.timeline.addEventListener("pointercancel",()=>{editorDrag=null;editorDraw();});
+  document.addEventListener("pointercancel",event=>{
+    if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
+    editorDrag=null;editorDraw();
+  });
   document.querySelectorAll("[data-editor-mode]").forEach(button=>button.addEventListener("click",()=>editorSetMode(button.dataset.editorMode)));
   document.getElementById("editor-toggle").addEventListener("click",()=>{
     const shell=document.getElementById("chart-editor");shell.hidden=!shell.hidden;
@@ -1382,6 +1396,7 @@
     if(wasAtBottom&&!editorPreviewing)editor.scroll.scrollTop=editor.scroll.scrollHeight;
     if(editorPreviewing)editorPreviewRender();
   });
+  editor.scroll.addEventListener("wheel",()=>{editorPreviewHoldScrollUntil=performance.now()+1500;},{passive:true});
   editor.snap.addEventListener("change",editorDraw);
   editor.bpm.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();});
   editor.offset.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();});
@@ -1481,8 +1496,10 @@
     const beat=Math.max(0,(editorPreviewAudio.currentTime-(Number(editor.offset.value)||0))/editorBeatSeconds());
     const contentY=editorTimelineHeight()-12-beat*editorBeatPx();
     if(editorPreviewPlayhead)editorPreviewPlayhead.style.top=contentY+"px";
+    if(performance.now()<editorPreviewHoldScrollUntil)return;
     const targetY=Math.max(70,editor.scroll.clientHeight-110);
-    editor.scroll.scrollTop=clampEditor(contentY-targetY,0,Math.max(0,editor.scroll.scrollHeight-editor.scroll.clientHeight));
+    const timelineY=editor.timeline.offsetTop+contentY;
+    editor.scroll.scrollTop=clampEditor(timelineY-targetY,0,Math.max(0,editor.scroll.scrollHeight-editor.scroll.clientHeight));
   }
   function editorPreviewTick(){
     if(!editorPreviewing)return;
