@@ -1055,6 +1055,29 @@
         ctx.fillText("SLIDE",x,routeStartY-28);
       }
     }
+    for(const note of activeHolds.values()){
+      if(note.judged)continue;
+      const x=laneX[note.lane],color=COLORS[note.lane],y=judgeY;
+      const tailY=judgeY-(note.hitTime+note.duration-elapsed)*NOTE_SPEED;
+      const top=Math.max(fieldTop-50,Math.min(y,tailY));
+      const bottom=Math.min(fieldBottom+60,Math.max(y,tailY));
+      if(bottom>top){
+        const half=Math.min(27,laneWidth*.19),fill=note.state==="holding"?"#245c7a":"#173044",outline=note.state==="holding"?color:"#63839a",stripe=note.state==="holding"?"#9bdcff":"#7899ad";
+        roundedRect(x-half,top,half*2,bottom-top,4,fill,outline,note.state==="holding"?3:2);
+        ctx.strokeStyle=stripe;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-9,top);ctx.lineTo(x-9,bottom);ctx.stroke();
+        if(note.state==="holding"){
+          const beatHeight=Math.max(34,BEAT*NOTE_SPEED),notchDepth=Math.min(17,half*.63);
+          for(const side of [-1,1]){
+            const edgeX=x+side*half;ctx.beginPath();ctx.moveTo(edgeX,top);
+            let notchY=top+beatHeight*.5;
+            while(notchY<bottom-10){ctx.lineTo(edgeX,notchY-10);ctx.lineTo(x+side*(half-notchDepth),notchY);ctx.lineTo(edgeX,notchY+10);notchY+=beatHeight;}
+            ctx.lineTo(edgeX,bottom);ctx.strokeStyle="#9bdcff";ctx.lineWidth=3;ctx.stroke();
+          }
+        }
+        ctx.strokeStyle=outline;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-half+2,tailY);ctx.lineTo(x+half-2,tailY);ctx.stroke();
+      }
+      ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-laneWidth*.28,y);ctx.lineTo(x+laneWidth*.28,y);ctx.stroke();
+    }
     if (activeSlide) {
       drawSlideRoute(activeSlide,true);
       ctx.fillStyle=YELLOW; ctx.textAlign="left"; ctx.font="700 11px Segoe UI, sans-serif";
