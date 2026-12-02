@@ -644,10 +644,9 @@
   }
   function timingGrade(delta,kind="tap") {
     const ad = Math.abs(delta);
-    const margin = kind === "hold" ? 1 : 1.1;
-    if (ad <= .065 * margin) return "PERFECT";
-    if (ad <= .082 * margin) return "GREAT";
-    if (ad <= .105 * margin) return "GOOD";
+    if (ad <= .030) return "PERFECT";
+    if (ad <= .060) return "GREAT";
+    if (ad <= .105) return "GOOD";
     return "MISS";
   }
   function completionGrade(progress) {
@@ -1105,6 +1104,20 @@
   }
   function draw() {
     ctx.fillStyle=BG; ctx.fillRect(0,0,width,height);
+    if(state==="playing" && BEAT>0 && notes.length) {
+      const phase=((elapsed/BEAT)%1+1)%1;
+      const beatPulse=Math.pow((1+Math.cos(phase*Math.PI*2))/2,3);
+      let nearby=0;
+      for(const note of notes) {
+        if(!note.judged && Math.abs(note.hitTime-elapsed)<=2.5) nearby++;
+      }
+      const density=Math.min(1,nearby/9);
+      const pulseAlpha=(.006+(.040*(1-density)))*beatPulse;
+      if(pulseAlpha>.001) {
+        ctx.fillStyle="rgba(87,139,210,"+pulseAlpha.toFixed(4)+")";
+        ctx.fillRect(0,0,width,height);
+      }
+    }
     for (let i=0;i<14;i++) {
       const x=(i*137+31)%width, y=(i*83+19)%height;
       ctx.fillStyle="#26334b"; ctx.fillRect(x,y,2,2);
@@ -1124,7 +1137,7 @@
     if(document.hidden){lastFrameAt=now;lastRenderAt=now;return;}
     // Keep gameplay rendering synced to the display refresh rate; only throttle idle screens.
     if(state!=="playing"&&state!=="countdown"&&now-lastRenderAt<1000/20)return;
-    const deltaSeconds = lastFrameAt ? Math.min((now-lastFrameAt)/1000, .05) : 0;
+    const deltaSeconds = lastFrameAt ? Math.max(0,(now-lastFrameAt)/1000) : 0;
     lastFrameAt=now;lastRenderAt=now;
     if (state==="countdown") {
       const passed=(now-countdownStartedAt)/1000;
