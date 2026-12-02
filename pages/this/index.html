@@ -92,9 +92,6 @@
     .result-stats { color: #b8c5dc; font-size: 12px; line-height: 1.9; }
     .bottomline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11px; padding: 11px 16px; border-top: 1px solid #263249; }
     .keys { color: #c8d8f1; }
-    .debug-start { display:flex; align-items:center; gap:7px; color:#91baff; }
-    .debug-start input { width:76px; padding:5px 6px; border:1px solid #35425c; border-radius:6px; background:#111827; color:#eef4ff; font:inherit; }
-    .debug-start button { padding:5px 9px; border:1px solid #49658c; border-radius:6px; background:#1a2b43; color:#eef4ff; font:inherit; cursor:pointer; }
     .mobile-keys { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 9px; background: #111827; }
     .mobile-keys button {
       min-height: 45px; border: 1px solid #35425c; border-radius: 8px; background: #1a263b;
@@ -130,6 +127,8 @@
     .chart-beat-line{position:absolute;left:0;right:0;height:1px;background:#8395b355;pointer-events:none;z-index:1}
     .chart-note{position:absolute;z-index:3;cursor:grab;box-sizing:border-box;touch-action:none}
     .chart-note:active{cursor:grabbing}.chart-note.selected{filter:brightness(1.3);outline:2px solid #fff;outline-offset:2px;z-index:5}
+    .chart-start{position:absolute;height:18px;transform:translateY(-50%);border:1px dashed #9ce6b0;border-radius:5px;background:#234a3888;color:#baffce;font:700 10px/16px system-ui;text-align:center;z-index:3;cursor:pointer;box-sizing:border-box}
+    .chart-start.selected{outline:2px solid #baffce}
     .chart-tap{height:calc(14px * var(--editor-zoom,1));width:11.2%;border-radius:5px;border:1px solid #e9f5ff;background:#63b9ff;transform:translate(-50%,-50%);box-shadow:0 0 8px #63b9ff66}
     .chart-hold{width:7.6%;min-height:8px;border:2px solid #63b9ff;border-radius:5px;background:#245c7add;box-shadow:inset 4px 0 #9bdcff;transform:translateX(-50%)}
     .chart-hold:before,.chart-hold:after{content:"";position:absolute;left:-2px;right:-2px;height:4px;background:#9bdcff;border-radius:4px}
@@ -198,7 +197,7 @@
         <label>BPM<input id="chart-bpm" type="number" min="30" max="300" value="120"></label>
         <label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
         <label>snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
-        <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="hold">hold</option><option value="slide">slide</option></select></label>
+        <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select></label>
         <label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
       </div>
       <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
@@ -259,10 +258,6 @@
       </div>
       <div class="bottomline">
         <span class="keys">Z / X / C · ESC pause · R restart after results</span>
-        <label class="debug-start" for="debug-start-time">debug start (seconds)
-          <input id="debug-start-time" type="number" min="0" max="220.15" step="0.1" value="0">
-          <button type="button" id="debug-start-button">start here</button>
-        </label>
         <span id="status">countdown starting…</span>
       </div>
     </section>
@@ -497,7 +492,7 @@
       BAR_SECONDS = BEAT * 4;
       SONG_LENGTH = Math.max(1, Number(customChart.duration) || (audio.duration || 120));
       BAR_COUNT = Math.ceil(SONG_LENGTH / BAR_SECONDS);
-      return customChart.notes.map(n => {
+      return customChart.notes.filter(n=>n.type!=="start").map(n => {
         const lane = Math.max(0,Math.min(2,Number(n.lane)||0));
         const hitTime = SONG_START_OFFSET + Number(n.beat) * BEAT;
         const durationBeats = Math.max(.25,Number(n.durationBeats)||2);
@@ -753,8 +748,10 @@
   function updateMobileButtons() {
     mobileButtons.forEach(button => button.classList.toggle("active", pressedKeys.has(LANE_KEYS[Number(button.dataset.lane)])));
   }
-  function startCountdown(startAt = 0) {
-    const startTime = Math.max(0,Math.min(SONG_LENGTH,Number(startAt)||0));
+  function startCountdown(startAt = null) {
+    const marker=customChart?.notes?.filter(n=>n.type==="start").sort((a,b)=>a.beat-b.beat)[0];
+    const markerTime=marker?SONG_START_OFFSET+Number(marker.beat)*BEAT:0;
+    const startTime = Math.max(0,Math.min(SONG_LENGTH,Number(startAt??markerTime)||0));
     notes = buildChart().filter(note => note.hitTime >= startTime);
     elapsed = startTime; songStartedAt = 0; pausedTotal = 0;
     pressedKeys.clear(); activeHolds.clear(); activeSlide = null;
@@ -1120,13 +1117,6 @@
     if (activeSlide && state==="playing") updateSlideProgress(mouseX,mouseY);
   }
   window.addEventListener("pointermove",pointerPosition,{passive:true});
-  const debugStartInput = document.getElementById("debug-start-time");
-  document.getElementById("debug-start-button").addEventListener("click", () => {
-    const target = Math.max(0,Math.min(SONG_LENGTH,Number(debugStartInput.value)||0));
-    debugStartInput.value = target.toFixed(1);
-    startCountdown(target);
-  });
-  debugStartInput.addEventListener("keydown",event=>{if(event.key==="Enter")document.getElementById("debug-start-button").click();});
   window.addEventListener("keydown",event => {
     const key=event.key.toLowerCase();
     if (["z","x","c"," "].includes(key)) event.preventDefault();
@@ -1233,7 +1223,12 @@
     }
     editorNotes.forEach((note,index)=>{
       const selected=index===editorSelected,beat=Math.max(0,Number(note.beat)||0);
-      if(note.type==="tap"){
+      if(note.type==="start"){
+        const el=document.createElement("div");el.className="chart-note chart-start"+(selected?" selected":"");
+        el.dataset.noteIndex=index;el.style.left="4%";el.style.width="92%";
+        el.style.top=(height-12-beat*beatPx)+"px";el.title="debug start position · beat "+(beat+1).toFixed(2);
+        el.textContent="▶ START POSITION";timeline.appendChild(el);
+      }else if(note.type==="tap"){
         const el=document.createElement("div");el.className="chart-note chart-tap"+(selected?" selected":"");
         el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";
         el.style.top=(height-12-beat*beatPx)+"px";el.title="tap · quarter note "+(beat+1).toFixed(2);
@@ -1297,7 +1292,7 @@
   }
   function editorAddNote(beat,lane){
     beat=editorSnapBeat(beat);
-    const type=editor.kind.value,note={beat,lane,type,durationBeats:type==="tap"?0:Math.max(editorSnap(),Number(editor.duration.value)||2)};
+    const type=editor.kind.value,note={beat,lane,type,durationBeats:(type==="tap"||type==="start")?0:Math.max(editorSnap(),Number(editor.duration.value)||2)};
     if(type==="slide")note.pathPositions=Array(EDITOR_PATH_POINTS).fill(lane);
     const existing=editorNotes.findIndex(n=>Math.abs(n.beat-beat)<.0001&&n.lane===lane);
     if(existing>=0){editorSelected=existing;editorDraw();editorSetStatus("note already exists here · selected it.");return;}
@@ -1466,7 +1461,7 @@
       if(doc.format!=="spd3"||![1,2].includes(doc.version)||!Array.isArray(doc.notes)||!Number.isFinite(Number(doc.bpm)))throw new Error("not a supported .spd3 chart");
       editor.name.value=doc.name||"imported chart";editor.bpm.value=doc.bpm;editor.offset.value=doc.offset||0;
       editorNotes=doc.notes.map(n=>{
-        const lane=clampEditor(Number(n.lane)||0,0,2),type=["tap","hold","slide"].includes(n.type)?n.type:"tap";
+        const lane=clampEditor(Number(n.lane)||0,0,2),type=["tap","hold","slide","start"].includes(n.type)?n.type:"tap";
         let pathPositions;
         if(type==="slide"){
           if(Array.isArray(n.pathPositions)&&n.pathPositions.length>=2){
@@ -1478,7 +1473,7 @@
           else pathPositions=Array(13).fill(lane);
           pathPositions[12]=lane;
         }
-        return {beat:Math.max(0,Number(n.beat)||0),lane,type,durationBeats:type==="tap"?0:Math.max(.25,Number(n.durationBeats)||2),...(type==="slide"?{pathPositions}:{})};
+        return {beat:Math.max(0,Number(n.beat)||0),lane,type,durationBeats:(type==="tap"||type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),...(type==="slide"?{pathPositions}:{})};
       });
       editorAudioData=doc.audio?.data||null;editorAudioName=doc.audio?.name||"";
       editorSongDuration=Math.max(0,Number(doc.duration)||0);
