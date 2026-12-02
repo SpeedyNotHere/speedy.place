@@ -106,6 +106,8 @@
     @keyframes achievement-pop{from{opacity:0;transform:translateY(12px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
     .bottomline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11px; padding: 11px 16px; border-top: 1px solid #263249; }
     .keys { color: #c8d8f1; }
+    .skip-empty-option { display:flex; align-items:center; gap:6px; color:#aebbd1; cursor:pointer; }
+    .skip-empty-option input { accent-color:#91baff; cursor:pointer; }
     .mobile-keys { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 9px; background: #111827; }
     .mobile-keys button {
       min-height: 45px; border: 1px solid #35425c; border-radius: 8px; background: #1a263b;
@@ -288,6 +290,7 @@
       </div>
       <div class="bottomline">
         <span class="keys">Z / X / C · ESC pause · R restart after results</span>
+        <label class="skip-empty-option"><input type="checkbox" id="skip-empty-chart"> skip empty chart ending</label>
         <span id="status">countdown starting…</span>
       </div>
     </section>
@@ -604,6 +607,7 @@
   const progressEl = document.getElementById("progress");
   const currentTimeEl = document.getElementById("current-time");
   const statusEl = document.getElementById("status");
+  const skipEmptyChartEl = document.getElementById("skip-empty-chart");
   const mobileButtons = [...document.querySelectorAll(".mobile-keys button")];
 
   let width = 980, height = 680, dpr = 1;
@@ -929,7 +933,8 @@
     sparks=sparks.filter(s=>s.life>0);
     edgeTriangles=edgeTriangles.filter(t=>elapsed-t.born<t.life);
     effects=effects.filter(e=>elapsed-e.born<.65);
-    if (elapsed>=SONG_LENGTH) showResults();
+    if (skipEmptyChartEl.checked && notes.length>0 && notes.every(note=>note.judged) && activeHolds.size===0 && !activeSlide) showResults();
+    else if (elapsed>=SONG_LENGTH) showResults();
   }
   function showResults() {
     if (state==="results" || state==="achievement") return;
