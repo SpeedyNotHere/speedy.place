@@ -1168,7 +1168,7 @@
   };
   const editorTimelineHeight=()=>Math.max(editorBeatPx()*16,editorSongBeats()*editorBeatPx()+24);
   const editorLanePercent=position=>((position+1.5)/5)*100;
-  const editorSvgPoint=(position,index)=>({x:((position+1.5)/5)*1000,y:(EDITOR_PATH_POINTS-1-index)/(EDITOR_PATH_POINTS-1)*1200});
+  const editorSvgPoint=(position,index)=>({x:((position+1.5)/5)*1000,y:index/(EDITOR_PATH_POINTS-1)*1200});
   const editorSnapSlidePosition=position=>Math.round(clampEditor(position,-1,3)*2)/2;
   function editorSort(){editorNotes.sort((a,b)=>a.beat-b.beat||a.lane-b.lane);}
   function editorSetStatus(message){editor.status.textContent=message;}
@@ -1185,7 +1185,7 @@
     slide.querySelectorAll("[data-path-point]").forEach(handle=>{
       const i=Number(handle.dataset.pathPoint);
       handle.style.left=editorLanePercent(note.pathPositions[i])+"%";
-      handle.style.top=((EDITOR_PATH_POINTS-1-i)/(EDITOR_PATH_POINTS-1)*100)+"%";
+      handle.style.top=(i/(EDITOR_PATH_POINTS-1)*100)+"%";
     });
     const start=slide.querySelector("[data-slide-duration]");
     if(start)start.style.left=editorLanePercent(note.pathPositions[0])+"%";
@@ -1236,7 +1236,7 @@
         const duration=Math.max(.25,Number(note.durationBeats)||2);
         const slide=document.createElement("div");slide.className="chart-note chart-slide"+(selected?" selected":"");
         slide.dataset.noteIndex=index;
-        slide.style.top=(height-12-beat*beatPx)+"px";
+        slide.style.top=(height-12-(beat+duration)*beatPx)+"px";
         slide.style.height=(duration*beatPx)+"px";
         const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
         svg.setAttribute("viewBox","0 0 1000 1200");svg.setAttribute("preserveAspectRatio","none");
@@ -1253,9 +1253,9 @@
           });
           const start=document.createElement("div");start.className="slide-editor-point duration";
           start.dataset.slideDuration="true";start.style.left=editorLanePercent(note.pathPositions[0])+"%";
-          start.style.top="100%";start.title="drag to change slide duration";slide.appendChild(start);
+          start.style.top="0%";start.title="drag to change slide duration";slide.appendChild(start);
           const star=document.createElement("div");star.className="slide-editor-point star";
-          star.style.left=editorLanePercent(note.lane)+"%";star.style.top="0%";star.title="slide hit lane";slide.appendChild(star);
+          star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="slide hit lane";slide.appendChild(star);
         }else{
           const star=document.createElement("div");star.className="slide-editor-point star";
           star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="slide hit lane";slide.appendChild(star);
@@ -1341,7 +1341,7 @@
       note.durationBeats=Math.max(snap,beat-note.beat);
       editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
     }else if(editorDrag.type==="slide-duration"){
-      note.durationBeats=Math.max(snap,note.beat-beat);
+      note.durationBeats=Math.max(snap,beat-note.beat);
       editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
     }else{
       note.beat=editorSnapBeat(editorBeatFromY(point.y)+editorDrag.beatOffset);
