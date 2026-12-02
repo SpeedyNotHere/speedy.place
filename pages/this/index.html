@@ -108,6 +108,8 @@
     .keys { color: #c8d8f1; }
     .skip-empty-option { display:flex; align-items:center; gap:6px; color:#aebbd1; cursor:pointer; }
     .skip-empty-option input { accent-color:#91baff; cursor:pointer; }
+    .auto-restart-option { display:flex; align-items:center; gap:6px; color:#aebbd1; }
+    .auto-restart-option select { color:#e8efff; background:#151d2d; border:1px solid #35425c; border-radius:6px; padding:4px 7px; font:inherit; }
     .mobile-keys { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 9px; background: #111827; }
     .mobile-keys button {
       min-height: 45px; border: 1px solid #35425c; border-radius: 8px; background: #1a263b;
@@ -289,8 +291,9 @@
         <button type="button" data-lane="2">C</button>
       </div>
       <div class="bottomline">
-        <span class="keys">Z / X / C · ESC pause · R restart after results</span>
+        <span class="keys">Z / X / C · ESC pause · R restart anytime</span>
         <label class="skip-empty-option"><input type="checkbox" id="skip-empty-chart"> skip empty chart ending</label>
+        <label class="auto-restart-option">auto restart on <select id="auto-restart-grade" aria-label="auto restart judgement threshold"><option value="">off</option><option value="MISS">miss</option><option value="GOOD">good or worse</option><option value="GREAT">great or worse</option><option value="PERFECT">perfect or worse</option><option value="CRIT">crit perfect or worse</option></select></label>
         <span id="status">countdown starting…</span>
       </div>
     </section>
@@ -608,6 +611,7 @@
   const currentTimeEl = document.getElementById("current-time");
   const statusEl = document.getElementById("status");
   const skipEmptyChartEl = document.getElementById("skip-empty-chart");
+  const autoRestartGradeEl = document.getElementById("auto-restart-grade");
   const mobileButtons = [...document.querySelectorAll(".mobile-keys button")];
 
   let width = 980, height = 680, dpr = 1;
@@ -619,6 +623,7 @@
   let pauseStartedAt = 0;
   let pausedTotal = 0;
   let elapsed = 0;
+  let autoRestartRequested = false;
   let lastFrameAt = 0, lastRenderAt = 0;
   let fpsFrames=0,fpsValue=0,fpsWindowStart=0,lastHudUpdate=0;
   let notes = buildChart();
@@ -699,6 +704,9 @@
     judgements[grade]++;
     if (grade === "CRIT") { critHue = critStreak===0 ? 0 : (critHue + 47) % 360; critStreak++; }
     else { critStreak = 0; critHue = 0; }
+    const restartThreshold=autoRestartGradeEl.value;
+    const judgementOrder={CRIT:0,PERFECT:1,GREAT:2,GOOD:3,MISS:4};
+    if (state==="playing" && restartThreshold && judgementOrder[grade]>=judgementOrder[restartThreshold]) autoRestartRequested=true;
     if (grade === "MISS") {
       combo = 0;
       spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
@@ -796,16 +804,15 @@
     const markerTime=marker?SONG_START_OFFSET+Number(marker.beat)*BEAT:0;
     const startTime = Math.max(0,Math.min(SONG_LENGTH,Number(startAt??markerTime)||0));
     notes = buildChart().filter(note => note.hitTime >= startTime);
-    elapsed = startTime; songStartedAt = 0; pausedTotal = 0;
+    elapsed = startTime; songStartedAt = 0; pausedTotal = 0; autoRestartRequested = false;
     pressedKeys.clear(); activeHolds.clear(); activeSlide = null;
     slideProgress = 0; slideFailed = false; slideOffPathSince = null;
     score = 0; combo = 0; maxCombo = 0; totalJudged = 0;
     judgements = {CRIT:0,PERFECT:0,GREAT:0,GOOD:0,MISS:0};
     effects = []; sparks = []; lastSparkAt = -1;
     audio.pause();
+    audio.muted = false;
     audio.currentTime = startTime;
-    audio.muted = true;
-    audio.play().catch(() => { statusEl.textContent = "audio could not start · check browser playback permissions"; });
     state = "countdown"; countdownStartedAt = performance.now();
     overlay.hidden = false;
     overlayNumber.hidden = false;
@@ -1246,11 +1253,24 @@
       if (passed>=3) {
         audio.currentTime = elapsed;
         audio.muted = false;
-        state="playing"; songStartedAt=performance.now()-audio.currentTime*1000; pausedTotal=0;
-        overlay.hidden=true; statusEl.textContent="playing";
+        state="starting-audio";
+        const startPromise=audio.play();
+        Promise.resolve(startPromise).then(()=>{
+          if(state!=="starting-audio")return;
+          songStartedAt=performance.now()-audio.currentTime*1000;
+          pausedTotal=0; state="playing"; overlay.hidden=true; statusEl.textContent="playing";
+        }).catch(()=>{
+          if(state!=="starting-audio")return;
+          state="paused"; overlay.hidden=false; overlayNumber.hidden=true;
+          overlayTitle.textContent="audio could not start";
+          overlayCopy.textContent="press R to retry";
+          overlaySmall.textContent="check browser playback permissions";
+          statusEl.textContent="audio playback blocked";
+        });
       }
     } else if (state==="playing") {
       updateGame(deltaSeconds);
+      if(autoRestartRequested){startCountdown();return;}
     }
     draw(); updateHud();
   }
@@ -1267,7 +1287,9 @@
     const key=event.key.toLowerCase();
     if (["z","x","c"," "].includes(key)) event.preventDefault();
     if (key==="escape") { togglePause(); return; }
-    if (key==="r" && state==="results") { startCountdown(); return; }
+    const active=document.activeElement;
+    const editing=active && (active.isContentEditable || ["INPUT","TEXTAREA","SELECT"].includes(active.tagName));
+    if (key==="r" && !editing && !event.repeat && ["playing","paused","countdown","starting-audio","results","achievement"].includes(state)) { event.preventDefault(); startCountdown(); return; }
     if (LANE_KEYS.includes(key)) pressKey(key);
   });
   window.addEventListener("keyup",event => releaseKey(event.key.toLowerCase()));
