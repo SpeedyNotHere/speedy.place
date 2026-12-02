@@ -1355,7 +1355,7 @@
     return true;
   }
   const EDITOR_AUDIO_DB="speedyRhythmAudio";
-  let editorAudioPersistedData=null,editorAudioSavePromise=null;
+  let editorAudioPersistedData=null,editorAudioSavePromise=null,editorRestorePending=true;
   function editorOpenAudioDb(){
     return new Promise((resolve,reject)=>{
       if(!("indexedDB" in window)){reject(new Error("IndexedDB is unavailable"));return;}
@@ -1409,7 +1409,7 @@
       localStorage.setItem(EDITOR_AUTOSAVE_KEY,JSON.stringify(payloadDoc));
     }catch(error){
       try{
-        const fallback={...doc,audio:{name:doc.audio?.name||editorAudioName,data:null}};
+        const fallback={...doc,audio:{name:doc.audio?.name||editorAudioName,data:null,...(audioData&&audioStored?{storage:"indexeddb"}:{})}};
         localStorage.setItem(EDITOR_AUTOSAVE_KEY,JSON.stringify(fallback));
       }catch(_){editorSetStatus("autosave failed: browser storage is full or unavailable.");return false;}
       if(audioData&&!audioStored)editorSetStatus("chart autosaved, but music could not be stored: "+(error.message||"browser audio storage unavailable")+". export .spd3 to keep the music.");
@@ -1880,6 +1880,7 @@
     if(resetScroll)editor.scroll.scrollTop=editor.scroll.scrollHeight;
   }
   editor.preview.addEventListener("click",()=>{
+    if(editorRestorePending){editorSetStatus("restoring your saved chart and music…");return;}
     if(editorPreviewing){editorStopPreview();editorSetStatus("preview stopped.");return;}
     if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 before previewing.");return;}
     editorPreviewAudio=new Audio(editorAudioData);editorPreviewAudio.preload="auto";editorPreviewAudio.volume=.75;
@@ -1890,6 +1891,7 @@
     });
   });
   document.getElementById("chart-play").addEventListener("click",()=>{
+    if(editorRestorePending){editorSetStatus("restoring your saved chart and music…");return;}
     if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 first.");return;}
     editorStopPreview();
     const doc=editorDocument();customChart={...doc,notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}))};
@@ -1900,6 +1902,7 @@
   });
   editorDraw();
   editorRestoreLocal().then(restoredAutosave=>{
+    editorRestorePending=false;
     editorDraw();
     if(restoredAutosave&&editorAudioData)editorSetStatus("restored your last autosaved chart and music from this browser.");
     else if(restoredAutosave)editorSetStatus("restored your last autosaved chart. no music was attached to this autosave.");
