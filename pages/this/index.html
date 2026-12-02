@@ -1270,7 +1270,7 @@
       }
     } else if (state==="playing") {
       updateGame(deltaSeconds);
-      if(autoRestartRequested){startCountdown();return;}
+      if(autoRestartRequested && state==="playing"){startCountdown();return;}
     }
     draw(); updateHud();
   }
