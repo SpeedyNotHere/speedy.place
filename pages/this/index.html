@@ -641,7 +641,7 @@
   resize();
 
   function gameTime() {
-    if (state === "playing") return audio.currentTime;
+    if (state === "playing" && songStartedAt) return Math.max(0,(performance.now()-songStartedAt)/1000);
     return elapsed;
   }
   function timingGrade(delta,kind="tap") {
@@ -821,7 +821,7 @@
       statusEl.textContent = "paused";
     } else if (state === "paused") {
       pausedTotal += performance.now() - pauseStartedAt;
-      songStartedAt = performance.now() - elapsed*1000 - pausedTotal;
+      songStartedAt = performance.now() - elapsed*1000;
       state = "playing";
       audio.muted = false;
       audio.play().catch(() => { statusEl.textContent = "audio playback blocked"; });
@@ -1205,7 +1205,7 @@
       if (passed>=3) {
         audio.currentTime = elapsed;
         audio.muted = false;
-        state="playing"; songStartedAt=performance.now()-elapsed*1000; pausedTotal=0;
+        state="playing"; songStartedAt=performance.now()-audio.currentTime*1000; pausedTotal=0;
         overlay.hidden=true; statusEl.textContent="playing";
       }
     } else if (state==="playing") {
