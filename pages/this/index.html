@@ -611,7 +611,8 @@
   let mouseX = -1000, mouseY = -1000;
   let slideOffPathSince = null;
   let score = 0, combo = 0, maxCombo = 0, totalJudged = 0;
-  let judgements = { PERFECT:0, GREAT:0, GOOD:0, MISS:0 };
+  let judgements = { CRIT:0, PERFECT:0, GREAT:0, GOOD:0, MISS:0 };
+  let critStreak = 0, critHue = 0;
   let effects = [];
   let sparks = [];
   let edgeTriangles = [];
@@ -644,6 +645,7 @@
   }
   function timingGrade(delta,kind="tap") {
     const ad = Math.abs(delta);
+    if (ad <= .017) return "CRIT";
     if (ad <= .030) return "PERFECT";
     if (ad <= .060) return "GREAT";
     if (ad <= .105) return "GOOD";
@@ -674,18 +676,20 @@
     if (note.kind === "slide" && activeSlide === note) activeSlide = null;
     totalJudged++;
     judgements[grade]++;
+    if (grade === "CRIT") { critStreak++; critHue = (critHue + 47) % 360; }
+    else critStreak = 0;
     if (grade === "MISS") {
       combo = 0;
       spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
       return;
     }
-    const points = { PERFECT:1000, GREAT:800, GOOD:500 }[grade];
+    const points = { CRIT:1100, PERFECT:1000, GREAT:800, GOOD:500 }[grade];
     score += points + (note.kind === "slide" ? 500 : 0) + Math.min(combo,100)*3;
     combo++;
     maxCombo = Math.max(maxCombo, combo);
-    if (grade === "PERFECT") {
+    if (grade === "PERFECT" || grade === "CRIT") {
       const count = Math.min(6, 1 + Math.floor(combo / 20));
-      const colors = ["#9de6ff", "#b9a2ff", "#a5e9c5", "#ffe17a"];
+      const colors = grade === "CRIT" ? ["hsl("+critHue+" 100% 68%)"] : ["#9de6ff", "#b9a2ff", "#a5e9c5", "#ffe17a"];
       for (let i=0;i<count;i++) {
         const side = Math.floor(Math.random()*4);
         const inset = 3 + Math.random()*13;
@@ -697,7 +701,8 @@
         edgeTriangles.push({x,y,w,h,angle,color:colors[Math.floor(Math.random()*colors.length)],born:elapsed,life:.85+Math.random()*.45});
       }
     }
-    spawnEffect(width/2, judgeY-48, grade, {PERFECT:"#9de6ff", GREAT:"#b9a2ff", GOOD:"#a5e9c5"}[grade]);
+    const gradeColor = grade === "CRIT" ? "hsl("+critHue+" 100% 68%)" : {PERFECT:"#9de6ff", GREAT:"#b9a2ff", GOOD:"#a5e9c5"}[grade];
+    spawnEffect(width/2, judgeY-48, grade, gradeColor);
   }
   function tryHit(lane) {
     if (state !== "playing") return;
@@ -914,19 +919,19 @@
     pressedKeys.clear(); activeHolds.clear(); activeSlide=null;
     overlay.hidden=false; overlayNumber.hidden=true;
     const total=Math.max(1,totalJudged);
-    const accuracy=(judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
+    const accuracy=(judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
     const rank = accuracy >= 100 ? "SSS" : accuracy >= 97 ? "SS" : accuracy >= 95 ? "S" :
       accuracy >= 90 ? "A" : accuracy >= 80 ? "B" : accuracy >= 70 ? "C" : accuracy >= 60 ? "D" : "F";
     overlayTitle.textContent="chart complete";
     overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div>${accuracy.toFixed(2)}% accuracy</div>`;
-    overlaySmall.innerHTML=`max combo ${maxCombo} · ${totalJudged} notes judged<br>perfect ${judgements.PERFECT} · great ${judgements.GREAT} · good ${judgements.GOOD} · miss ${judgements.MISS}<br><br>press R to play again`;
+    overlaySmall.innerHTML=`max combo ${maxCombo} · ${totalJudged} notes judged<br>crit perfect ${judgements.CRIT} · perfect ${judgements.PERFECT} · great ${judgements.GREAT} · good ${judgements.GOOD} · miss ${judgements.MISS}<br><br>press R to play again`;
     statusEl.textContent="complete · press R to restart";
   }
   function updateHud() {
     scoreEl.textContent=score.toLocaleString();
     comboEl.textContent=String(combo);
     const total=Math.max(1,totalJudged);
-    const acc=(judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
+    const acc=(judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
     accuracyEl.textContent=acc.toFixed(2)+"%";
     progressEl.style.width=(Math.max(0,Math.min(1,elapsed/SONG_LENGTH))*100)+"%";
     currentTimeEl.textContent=formatTime(elapsed);
@@ -1051,7 +1056,7 @@
     let latestGrade=null,latestTiming=null;
     for(let i=effects.length-1;i>=0&&(!latestGrade||!latestTiming);i--){
       const effect=effects[i];
-      if(!latestGrade&&["PERFECT","GREAT","GOOD","MISS"].includes(effect.label))latestGrade=effect;
+      if(!latestGrade&&["CRIT","PERFECT","GREAT","GOOD","MISS"].includes(effect.label))latestGrade=effect;
       if(!latestTiming&&(effect.label.startsWith("FAST")||effect.label.startsWith("LATE")))latestTiming=effect;
     }
     if (!latestGrade) return;
@@ -1059,16 +1064,26 @@
     const timingAge=latestTiming ? elapsed-latestTiming.born : Infinity;
     const centerY=height*.50;
     ctx.textAlign="center";
-    if (latestGrade.label === "PERFECT" && gradeAge >= 0 && gradeAge < .28) {
+    if ((latestGrade.label === "PERFECT" || latestGrade.label === "CRIT") && gradeAge >= 0 && gradeAge < .28) {
       const flashAlpha=(1-gradeAge/.28)*.16;
       const pulse=1+gradeAge*1.8;
       ctx.save();
       ctx.globalAlpha=flashAlpha;
-      ctx.fillStyle="#b9dcff";
-      ctx.shadowColor="#9fcfff";
-      ctx.shadowBlur=18*pulse;
+      const isCrit=latestGrade.label==="CRIT";
+      ctx.fillStyle=isCrit?latestGrade.color:"#b9dcff";
+      ctx.shadowColor=isCrit?latestGrade.color:"#9fcfff";
+      ctx.shadowBlur=(isCrit?23:18)*pulse;
       ctx.beginPath();
-      ctx.roundRect(width/2-78*pulse,centerY-25*pulse,156*pulse,50*pulse,14*pulse);
+      if(isCrit){
+        const cx=width/2,cy=centerY,outerX=82*pulse,outerY=31*pulse,innerX=66*pulse,innerY=23*pulse;
+        for(let i=0;i<32;i++){
+          const angle=-Math.PI/2+i*Math.PI/16,spike=i%2===0?1:.82;
+          const x=cx+Math.cos(angle)*(i%2===0?outerX:innerX)*spike;
+          const y=cy+Math.sin(angle)*(i%2===0?outerY:innerY)*spike;
+          if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+        }
+        ctx.closePath();
+      }else ctx.roundRect(width/2-78*pulse,centerY-25*pulse,156*pulse,50*pulse,14*pulse);
       ctx.fill();
       ctx.restore();
     }
@@ -1076,7 +1091,9 @@
     ctx.fillStyle="#a9c9ff"; ctx.font="700 14px Segoe UI, sans-serif";
     ctx.fillText("COMBO "+combo,width/2,centerY-35);
     ctx.fillStyle=latestGrade.color; ctx.font="800 25px Segoe UI, sans-serif";
-    ctx.fillText(latestGrade.label,width/2,centerY);
+    if(latestGrade.label==="CRIT"){
+      ctx.save();ctx.shadowColor=latestGrade.color;ctx.shadowBlur=14;ctx.fillText(latestGrade.label,width/2,centerY);ctx.restore();
+    }else ctx.fillText(latestGrade.label,width/2,centerY);
     if (latestTiming && timingAge>=0 && timingAge<.65) {
       ctx.globalAlpha=Math.max(0,1-timingAge/.65)*.72;
       ctx.fillStyle=latestTiming.color; ctx.font="700 12px Segoe UI, sans-serif";
