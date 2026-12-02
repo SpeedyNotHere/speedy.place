@@ -602,6 +602,7 @@
   let pausedTotal = 0;
   let elapsed = 0;
   let lastFrameAt = 0, lastRenderAt = 0;
+  let fpsFrames=0,fpsValue=0,fpsWindowStart=0,lastHudUpdate=0;
   let notes = buildChart();
   let pressedKeys = new Set();
   let activeHolds = new Map();
@@ -622,7 +623,7 @@
     const rect = canvas.getBoundingClientRect();
     width = Math.max(320, rect.width);
     height = Math.max(430, rect.height);
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dpr = 1; // Keep canvas rendering at CSS resolution on low-end integrated GPUs.
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -931,6 +932,9 @@
     statusEl.textContent="complete · press R to restart";
   }
   function updateHud() {
+    const hudNow=performance.now();
+    if(hudNow-lastHudUpdate<100)return;
+    lastHudUpdate=hudNow;
     scoreEl.textContent=score.toLocaleString();
     comboEl.textContent=String(combo);
     const total=Math.max(1,totalJudged);
@@ -979,16 +983,20 @@
     const path=note.path;
     const routeHeight=slideOffsets(path.length-1,note);
     const headY=judgeY-routeHeight-(note.hitTime-elapsed)*NOTE_SPEED;
-    const points=path.map((entry,i)=>[slideLaneX(entry[1]),headY+slideOffsets(i,note)]);
-    ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-    ctx.lineCap="round"; ctx.lineJoin="round";
-    ctx.strokeStyle=active?"#342b18":"#24201a"; ctx.lineWidth=active?12:9; ctx.stroke();
-    ctx.strokeStyle=active?"#ffe17a":"#c6a64e"; ctx.lineWidth=active?8:5; ctx.stroke();
-    for (const [x,y] of points) {
-      ctx.beginPath(); ctx.arc(x,y,active?6:4,0,Math.PI*2);
-      ctx.fillStyle=active?"#ffe17a":"#c6a64e"; ctx.fill();
+    ctx.beginPath();
+    for(let i=0;i<path.length;i++){
+      const x=slideLaneX(path[i][1]),y=headY+slideOffsets(i,note);
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
     }
-    if (!active && points.length) drawStar(points[points.length-1][0],points[points.length-1][1],17,YELLOW);
+    ctx.lineCap="round";ctx.lineJoin="round";
+    ctx.strokeStyle=active?"#342b18":"#24201a";ctx.lineWidth=active?12:9;ctx.stroke();
+    ctx.strokeStyle=active?"#ffe17a":"#c6a64e";ctx.lineWidth=active?8:5;ctx.stroke();
+    ctx.fillStyle=active?"#ffe17a":"#c6a64e";
+    for(let i=0;i<path.length;i+=3){
+      const x=slideLaneX(path[i][1]),y=headY+slideOffsets(i,note);
+      ctx.beginPath();ctx.arc(x,y,active?6:4,0,Math.PI*2);ctx.fill();
+    }
+    if(path.length){const i=path.length-1;drawStar(slideLaneX(path[i][1]),headY+slideOffsets(i,note),17,YELLOW);}
   }
   function noteRange(fromTime,toTime) {
     let lo=0,hi=notes.length;
@@ -1138,20 +1146,14 @@
     ctx.globalAlpha=1;
   }
   function drawEdgeTriangles() {
-    for (const t of edgeTriangles) {
-      const age=elapsed-t.born, fade=Math.max(0,1-age/t.life);
-      ctx.save();
-      ctx.translate(t.x,t.y);
-      ctx.rotate(t.angle);
-      ctx.globalAlpha=fade*.38;
-      ctx.fillStyle=t.color;
-      ctx.beginPath();
-      ctx.moveTo(-t.w/2,-t.h/2);
-      ctx.lineTo(t.w/2,-t.h/2);
-      ctx.lineTo((Math.random()-.5)*2,t.h/2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+    for(const t of edgeTriangles){
+      const fade=Math.max(0,1-(elapsed-t.born)/t.life),c=Math.cos(t.angle),sn=Math.sin(t.angle);
+      const ax=-t.w/2,ay=-t.h/2,bx=t.w/2,by=-t.h/2,cx=0,cy=t.h/2;
+      ctx.globalAlpha=fade*.38;ctx.fillStyle=t.color;ctx.beginPath();
+      ctx.moveTo(t.x+ax*c-ay*sn,t.y+ax*sn+ay*c);
+      ctx.lineTo(t.x+bx*c-by*sn,t.y+bx*sn+by*c);
+      ctx.lineTo(t.x+cx*c-cy*sn,t.y+cx*sn+cy*c);
+      ctx.closePath();ctx.fill();
     }
     ctx.globalAlpha=1;
   }
@@ -1179,6 +1181,8 @@
     ctx.strokeStyle="#27344c"; ctx.lineWidth=1; ctx.strokeRect(18,14,width-36,54);
     ctx.fillStyle=TEXT; ctx.textAlign="left"; ctx.font="700 15px Segoe UI, sans-serif";
     ctx.fillText("THREE KEY RHYTHM",34,47);
+    ctx.fillStyle="#71809c";ctx.textAlign="left";ctx.font="600 9px Segoe UI, sans-serif";
+    ctx.fillText("FPS "+fpsValue,34,60);
     ctx.fillStyle="#a9c9ff"; ctx.textAlign="right"; ctx.font="700 12px Segoe UI, sans-serif";
     ctx.fillText(`COMBO  ${combo}`,width-34,39);
     drawField(); drawNotes(); drawEffects();
@@ -1186,6 +1190,9 @@
 
   function frame(now) {
     requestAnimationFrame(frame);
+    fpsFrames++;
+    if(!fpsWindowStart)fpsWindowStart=now;
+    if(now-fpsWindowStart>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsWindowStart));fpsFrames=0;fpsWindowStart=now;}
     if(document.hidden){lastFrameAt=now;lastRenderAt=now;return;}
     // Keep gameplay rendering synced to the display refresh rate; only throttle idle screens.
     if(state!=="playing"&&state!=="countdown"&&now-lastRenderAt<1000/20)return;
