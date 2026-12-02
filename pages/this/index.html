@@ -1354,26 +1354,74 @@
     if(!document.getElementById("chart-snapshots").hidden)editorRenderSnapshots();
     return true;
   }
-  function editorSaveLocal(){
-    const doc=editorDocument();
-    let saved=false,audioStored=!!doc.audio?.data;
-    try{
-      const payload=JSON.stringify(doc);
-      if(doc.audio?.data&&doc.audio.data.length>1500000)throw new Error("audio exceeds local autosave size");
-      localStorage.setItem(EDITOR_AUTOSAVE_KEY,payload);saved=true;
-    }catch(_){
-      const fallback={...doc,audio:{name:editorAudioName,data:null}};
-      try{localStorage.setItem(EDITOR_AUTOSAVE_KEY,JSON.stringify(fallback));saved=true;audioStored=false;}
-      catch(__){editorSetStatus("autosave failed: browser storage is full or unavailable.");}
-    }
-    if(saved){
-      try{editorStoreSnapshot(editorSnapshotChart(doc),doc);}
-      catch(_){editorSetStatus("chart autosaved, but snapshot storage is full; remove older snapshots to make room.");}
-      if(!audioStored&&doc.audio?.data)editorSetStatus("chart autosaved; music is too large for local storage. export .spd3 to keep the audio bundled.");
-    }
-    return saved;
+  const EDITOR_AUDIO_DB="speedyRhythmAudio";
+  let editorAudioPersistedData=null,editorAudioSavePromise=null;
+  function editorOpenAudioDb(){
+    return new Promise((resolve,reject)=>{
+      if(!("indexedDB" in window)){reject(new Error("IndexedDB is unavailable"));return;}
+      const request=indexedDB.open(EDITOR_AUDIO_DB,1);
+      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("audio"))db.createObjectStore("audio");};
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error("could not open audio storage"));
+    });
   }
-  function editorRestoreLocal(){
+  async function editorStoreAudio(data,name){
+    const blob=await (await fetch(data)).blob();
+    const db=await editorOpenAudioDb();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction("audio","readwrite");
+      tx.objectStore("audio").put({blob,name:name||"music",type:blob.type||"audio/mpeg",savedAt:Date.now()},"autosave");
+      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("could not save audio"));tx.onabort=()=>reject(tx.error||new Error("audio save aborted"));
+    });
+    db.close();
+  }
+  async function editorLoadAudio(){
+    const db=await editorOpenAudioDb();
+    const record=await new Promise((resolve,reject)=>{
+      const tx=db.transaction("audio","readonly"),request=tx.objectStore("audio").get("autosave");
+      request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error("could not read saved audio"));
+    });
+    db.close();
+    if(!record?.blob)return null;
+    const data=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error("could not restore audio"));reader.readAsDataURL(record.blob);
+    });
+    return {data,name:record.name||"music"};
+  }
+  async function editorSaveLocal(){
+    const doc=editorDocument();
+    const audioData=doc.audio?.data||null;
+    let audioStored=!audioData;
+    try{
+      if(audioData){
+        if(editorAudioPersistedData!==audioData){
+          if(editorAudioSavePromise)await editorAudioSavePromise;
+          if(editorAudioPersistedData!==audioData){
+            const saving=editorStoreAudio(audioData,doc.audio.name);
+            editorAudioSavePromise=saving;
+            try{await saving;editorAudioPersistedData=audioData;}
+            finally{if(editorAudioSavePromise===saving)editorAudioSavePromise=null;}
+          }
+        }
+        audioStored=true;
+      }
+      const payloadDoc={...doc,audio:audioData?{name:doc.audio.name,data:null,storage:"indexeddb"}:doc.audio};
+      localStorage.setItem(EDITOR_AUTOSAVE_KEY,JSON.stringify(payloadDoc));
+    }catch(error){
+      try{
+        const fallback={...doc,audio:{name:doc.audio?.name||editorAudioName,data:null}};
+        localStorage.setItem(EDITOR_AUTOSAVE_KEY,JSON.stringify(fallback));
+      }catch(_){editorSetStatus("autosave failed: browser storage is full or unavailable.");return false;}
+      if(audioData&&!audioStored)editorSetStatus("chart autosaved, but music could not be stored: "+(error.message||"browser audio storage unavailable")+". export .spd3 to keep the music.");
+      else editorSetStatus("chart autosaved, but audio storage could not be updated.");
+      try{editorStoreSnapshot(editorSnapshotChart(doc),doc);}catch(_){}
+      return true;
+    }
+    try{editorStoreSnapshot(editorSnapshotChart(doc),doc);}
+    catch(_){editorSetStatus("chart autosaved, but snapshot storage is full; remove older snapshots to make room.");}
+    return true;
+  }
+  async function editorRestoreLocal(){
     try{
       const raw=localStorage.getItem(EDITOR_AUTOSAVE_KEY);if(!raw)return false;
       const doc=JSON.parse(raw);if(doc.format!=="spd3"||!Array.isArray(doc.notes))return false;
@@ -1383,8 +1431,13 @@
         durationBeats:(n.type==="tap"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
         ...(n.type==="slide"?{pathPositions:Array.isArray(n.pathPositions)?n.pathPositions.slice(0,13):Array(13).fill(Number(n.lane)||0)}:{})}));
       editorAudioName=doc.audio?.name||"";editorAudioData=doc.audio?.data||null;editorSongDuration=Number(doc.duration)||0;
+      if(!editorAudioData&&doc.audio?.storage==="indexeddb"){
+        const saved=await editorLoadAudio();
+        if(saved){editorAudioData=saved.data;editorAudioName=doc.audio.name||saved.name;editorAudioPersistedData=editorAudioData;}
+        else editorSetStatus("chart restored, but its saved music file is missing from browser storage.");
+      }else if(editorAudioData){editorAudioPersistedData=editorAudioData;}
       editorSort();return true;
-    }catch(_){return false;}
+    }catch(error){editorSetStatus("could not fully restore autosave: "+(error.message||"browser storage error"));return false;}
   }
   function editorRenderSnapshots(){
     const list=document.getElementById("chart-snapshot-list");
@@ -1734,7 +1787,7 @@
       const probe=new Audio();probe.src=editorAudioData;
       probe.onloadedmetadata=()=>{editorSongDuration=Number.isFinite(probe.duration)?probe.duration:0;editorDraw();editorSaveLocal();editor.scroll.scrollTop=editor.scroll.scrollHeight;};
       probe.onerror=()=>{editorSetStatus("audio loaded, but its duration could not be read.");editorDraw();};
-      editorSaveLocal();editorSetStatus("reading music duration…");
+      await editorSaveLocal();editorSetStatus("music loaded and saved with the chart.");
     }catch(error){editorSetStatus("could not load music: "+error.message);}
   });
   function editorDocument(){
@@ -1779,7 +1832,7 @@
         const probe=new Audio();probe.src=editorAudioData;
         probe.onloadedmetadata=()=>{if(Number.isFinite(probe.duration))editorSongDuration=probe.duration;editorDraw();editorSaveLocal();};
       }
-      editorSelected=-1;editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;editorSaveLocal();
+      editorSelected=-1;editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;await editorSaveLocal();
       editorSetStatus("opened "+file.name+" · "+editorNotes.length+" notes"+(editorAudioData?" · embedded audio restored":" · no embedded audio"));
     }catch(error){editorSetStatus("could not open file: "+error.message);}
     editor.file.value="";
@@ -1845,9 +1898,12 @@
     document.querySelector('[data-version="stable"]').click();startCountdown();editorSetStatus("loaded chart into the stable player.");
      requestAnimationFrame(()=>document.getElementById("stage").scrollIntoView({behavior:"smooth",block:"center"}));
   });
-  const restoredAutosave=editorRestoreLocal();
   editorDraw();
-  if(restoredAutosave)editorSetStatus("restored your last autosaved chart from this browser.");
+  editorRestoreLocal().then(restoredAutosave=>{
+    editorDraw();
+    if(restoredAutosave&&editorAudioData)editorSetStatus("restored your last autosaved chart and music from this browser.");
+    else if(restoredAutosave)editorSetStatus("restored your last autosaved chart. no music was attached to this autosave.");
+  });
   // Audio requires a user gesture, so the first click starts the count-in.
   overlay.addEventListener("click", () => {
     if (state === "ready") startCountdown();
