@@ -70,7 +70,7 @@
     .hud-label { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; }
     .hud-value { margin-top: 2px; font-variant-numeric: tabular-nums; font-weight: 750; font-size: 18px; }
     #score { color: var(--text); }
-    #combo { color: #a9c9ff; }
+    #combo { color: #a9c9ff; font-size: 21px; }
     .progress-wrap { padding: 0 18px 10px; background: #141a28; }
     .progress-track { height: 4px; overflow: hidden; border-radius: 10px; background: #2b354b; }
     #progress { width: 0%; height: 100%; background: #82baff; transition: width 80ms linear; }
@@ -144,6 +144,18 @@
     .chart-playhead{position:absolute;left:0;right:0;height:2px;background:#fff;box-shadow:0 0 8px #91baff;z-index:20;pointer-events:none}
     .editor-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#8292ad;font-size:10px;margin-top:8px}
     .editor-note{color:#a9c9ff}#editor-toggle{margin-top:5px;background:#1b2c44;border-color:#47658c}
+    .snapshot-panel{margin:8px 0 12px;padding:10px;border:1px solid #34435e;border-radius:9px;background:#0c1320}
+    .snapshot-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;color:#dbe8ff;font-size:12px}
+    .snapshot-head button,.snapshot-row button{background:#17243a;color:#e8efff;border:1px solid #34435e;border-radius:6px;padding:5px 9px;font:11px "Segoe UI",system-ui;cursor:pointer}
+    .snapshot-list{display:grid;gap:7px;max-height:260px;overflow:auto}
+    .snapshot-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 9px;border:1px solid #283650;border-radius:7px;background:#111a2a}
+    .snapshot-info{min-width:0;display:grid;gap:2px}
+    .snapshot-name{font-weight:700;color:#e8efff;font-size:12px;overflow-wrap:anywhere}
+    .snapshot-meta{color:#93a4c1;font-size:10px}
+    .snapshot-actions{display:flex;gap:5px;flex-shrink:0}
+    .snapshot-row button.restore{border-color:#5279a8;background:#203958}
+    .snapshot-empty{padding:12px;color:#93a4c1;font-size:11px;text-align:center}
+    @media (max-width:650px){.snapshot-row{align-items:flex-start;flex-direction:column}.snapshot-actions{width:100%}.snapshot-actions button{flex:1}}
     @media (max-width:650px){.editor-shell{padding:10px}.editor-tools{gap:6px}.editor-tools label{font-size:9px}.chart-scroll{height:62vh;min-height:380px}.editor-actions button{padding:8px;font-size:11px}.editor-zoom-tools input{width:140px}}
 
 
@@ -203,10 +215,14 @@
       <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
       <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button></div>
       <div class="editor-actions">
-        <button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-clear">clear chart</button><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button>
+        <button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-clear">clear chart</button><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button>
         <button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">load built-in chart</button>
         <button type="button" class="primary" id="chart-export">export .spd3</button><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" class="primary" id="chart-play">play this chart</button>
         <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
+      </div>
+      <div class="snapshot-panel" id="chart-snapshots" hidden>
+        <div class="snapshot-head"><strong>saved chart snapshots</strong><button type="button" id="chart-snapshots-close">close</button></div>
+        <div class="snapshot-list" id="chart-snapshot-list"></div>
       </div>
       <div class="chart-scroll" id="chart-scroll" tabindex="0" aria-label="full song beat chart editor">
         <div class="chart-zoom-content" id="chart-zoom-content">
@@ -214,7 +230,7 @@
           <div class="chart-timeline" id="chart-timeline"></div>
         </div>
       </div>
-      <div class="editor-footer"><span id="chart-editor-status">load a song, then click in the z / x / c columns to place notes.</span><span class="editor-note">cursor: drag notes · Delete removes selected · draw and erase have separate modes</span></div>
+      <div class="editor-footer"><span id="chart-editor-status">load a song, then click in the z / x / c columns to place notes.</span><span class="editor-note">1 select · 2 draw · 3 erase · Backspace delete · arrows move note · Ctrl+Enter play</span></div>
     </section>
     <section class="beta-panel" id="beta-panel" aria-label="beta rhythm game">
       <div class="beta-toolbar">
@@ -626,11 +642,12 @@
     if (state === "playing") return audio.currentTime;
     return elapsed;
   }
-  function timingGrade(delta) {
+  function timingGrade(delta,kind="tap") {
     const ad = Math.abs(delta);
-    if (ad <= .065) return "PERFECT";
-    if (ad <= .082) return "GREAT";
-    if (ad <= .105) return "GOOD";
+    const margin = kind === "hold" ? 1 : 1.1;
+    if (ad <= .065 * margin) return "PERFECT";
+    if (ad <= .082 * margin) return "GREAT";
+    if (ad <= .105 * margin) return "GOOD";
     return "MISS";
   }
   function completionGrade(progress) {
@@ -701,7 +718,7 @@
     const note = candidates.sort((a,b) => Math.abs(a.hitTime-elapsed)-Math.abs(b.hitTime-elapsed) ||
       (a.kind==="tap"?-1:b.kind==="tap"?1:0))[0];
     const delta = elapsed - note.hitTime;
-    const grade = timingGrade(delta);
+    const grade = timingGrade(delta,note.kind);
     if (grade === "MISS") return;
     if (Math.abs(delta) >= .008) {
       const timingLabel = delta < 0 ? "FAST" : "LATE";
@@ -816,6 +833,7 @@
     const lower = Math.floor(position), upper = Math.min(2,lower+1);
     return laneX[lower] + (laneX[upper]-laneX[lower])*(position-lower);
   }
+  const SLIDE_TRACE_RADIUS = 45 * .85;
   function updateSlideProgress(x,y) {
     if (!activeSlide) return;
     const note = activeSlide;
@@ -835,8 +853,8 @@
         bestDistance=dist; bestIndex=routeProgress;
       }
     }
-    if (bestDistance<=45 && bestIndex>slideProgress) slideProgress=bestIndex;
-    if (bestDistance>45) {
+    if (bestDistance<=SLIDE_TRACE_RADIUS && bestIndex>slideProgress) slideProgress=bestIndex;
+    if (bestDistance>SLIDE_TRACE_RADIUS) {
       if (slideOffPathSince===null) slideOffPathSince=elapsed;
       slideFailed=(elapsed-slideOffPathSince)>.55;
     } else {
@@ -850,7 +868,7 @@
       if(note.kind!=="tap"||note.judged||note.state!=="waiting")continue;
       const key=LANE_KEYS[note.lane],hold=activeHolds.get(note.lane),delta=elapsed-note.hitTime;
       if(hold&&!hold.judged&&hold.state==="holding"&&pressedKeys.has(key)&&Math.abs(delta)<=.12){
-        const grade=timingGrade(delta);if(grade!=="MISS")finishNote(note,grade,"tap");
+        const grade=timingGrade(delta,"tap");if(grade!=="MISS")finishNote(note,grade,"tap");
       }
     }
     for (const note of notes) {
@@ -1052,7 +1070,7 @@
       ctx.restore();
     }
     ctx.globalAlpha=Math.max(0,1-gradeAge/.65)*.78;
-    ctx.fillStyle="#a9c9ff"; ctx.font="700 12px Segoe UI, sans-serif";
+    ctx.fillStyle="#a9c9ff"; ctx.font="700 14px Segoe UI, sans-serif";
     ctx.fillText("COMBO "+combo,width/2,centerY-35);
     ctx.fillStyle=latestGrade.color; ctx.font="800 25px Segoe UI, sans-serif";
     ctx.fillText(latestGrade.label,width/2,centerY);
@@ -1092,7 +1110,7 @@
     ctx.strokeStyle="#27344c"; ctx.lineWidth=1; ctx.strokeRect(18,14,width-36,54);
     ctx.fillStyle=TEXT; ctx.textAlign="left"; ctx.font="700 15px Segoe UI, sans-serif";
     ctx.fillText("THREE KEY RHYTHM",34,47);
-    ctx.fillStyle="#a9c9ff"; ctx.textAlign="right"; ctx.font="700 10px Segoe UI, sans-serif";
+    ctx.fillStyle="#a9c9ff"; ctx.textAlign="right"; ctx.font="700 12px Segoe UI, sans-serif";
     ctx.fillText(`COMBO  ${combo}`,width-34,39);
     drawField(); drawNotes(); drawEffects();
   }
@@ -1194,16 +1212,57 @@
   const editorSvgPoint=(position,index)=>({x:((position+1.5)/5)*1000,y:index/(EDITOR_PATH_POINTS-1)*1200});
   const editorSnapSlidePosition=position=>Math.round(clampEditor(position,-1,3)*2)/2;
   function editorSort(){editorNotes.sort((a,b)=>a.beat-b.beat||a.lane-b.lane);}
-  function editorSaveLocal(){
-    try{localStorage.setItem("speedyRhythmChartAutosave",JSON.stringify(editorDocument()));}
-    catch(error){
-      try{const doc=editorDocument();doc.audio={name:editorAudioName,data:null};localStorage.setItem("speedyRhythmChartAutosave",JSON.stringify(doc));editor.status.textContent="autosaved chart; audio was too large for browser storage, export .spd3 to keep it.";}
-      catch(_){editor.status.textContent="autosave failed: browser storage is full or unavailable.";}
+  const EDITOR_AUTOSAVE_KEY="speedyRhythmChartAutosave";
+  const EDITOR_SNAPSHOT_KEY="speedyRhythmChartSnapshots";
+  const EDITOR_SNAPSHOT_LIMIT=12;
+  function editorSnapshotChart(doc){
+    return {format:"spd3",version:2,name:doc.name,bpm:doc.bpm,offset:doc.offset,duration:doc.duration,
+      notes:doc.notes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}))};
+  }
+  function editorReadSnapshots(){
+    try{const value=JSON.parse(localStorage.getItem(EDITOR_SNAPSHOT_KEY)||"[]");return Array.isArray(value)?value:[];}
+    catch(_){return [];}
+  }
+  function editorStoreSnapshot(chart,doc){
+    let snapshots=editorReadSnapshots();
+    if(snapshots[0]&&JSON.stringify(snapshots[0].chart)===JSON.stringify(chart)&&
+       snapshots[0].audioName===(doc.audio?.name||"")&&snapshots[0].hasAudio===!!doc.audio?.data)return false;
+    const savedAt=Date.now();
+    snapshots.unshift({id:String(savedAt)+"-"+Math.random().toString(36).slice(2,7),savedAt,
+      name:chart.name,bpm:chart.bpm,noteCount:chart.notes.length,audioName:doc.audio?.name||"",
+      hasAudio:!!doc.audio?.data,chart});
+    snapshots=snapshots.slice(0,EDITOR_SNAPSHOT_LIMIT);
+    let stored=false;
+    while(snapshots.length){
+      try{localStorage.setItem(EDITOR_SNAPSHOT_KEY,JSON.stringify(snapshots));stored=true;break;}
+      catch(_){snapshots.pop();}
     }
+    if(!stored)throw new Error("snapshot storage is full");
+    if(!document.getElementById("chart-snapshots").hidden)editorRenderSnapshots();
+    return true;
+  }
+  function editorSaveLocal(){
+    const doc=editorDocument();
+    let saved=false,audioStored=!!doc.audio?.data;
+    try{
+      const payload=JSON.stringify(doc);
+      if(doc.audio?.data&&doc.audio.data.length>1500000)throw new Error("audio exceeds local autosave size");
+      localStorage.setItem(EDITOR_AUTOSAVE_KEY,payload);saved=true;
+    }catch(_){
+      const fallback={...doc,audio:{name:editorAudioName,data:null}};
+      try{localStorage.setItem(EDITOR_AUTOSAVE_KEY,JSON.stringify(fallback));saved=true;audioStored=false;}
+      catch(__){editorSetStatus("autosave failed: browser storage is full or unavailable.");}
+    }
+    if(saved){
+      try{editorStoreSnapshot(editorSnapshotChart(doc),doc);}
+      catch(_){editorSetStatus("chart autosaved, but snapshot storage is full; remove older snapshots to make room.");}
+      if(!audioStored&&doc.audio?.data)editorSetStatus("chart autosaved; music is too large for local storage. export .spd3 to keep the audio bundled.");
+    }
+    return saved;
   }
   function editorRestoreLocal(){
     try{
-      const raw=localStorage.getItem("speedyRhythmChartAutosave");if(!raw)return false;
+      const raw=localStorage.getItem(EDITOR_AUTOSAVE_KEY);if(!raw)return false;
       const doc=JSON.parse(raw);if(doc.format!=="spd3"||!Array.isArray(doc.notes))return false;
       editor.name.value=doc.name||"untitled chart";editor.bpm.value=doc.bpm||120;editor.offset.value=doc.offset||0;
       editorNotes=doc.notes.map(n=>({beat:Math.max(0,Number(n.beat)||0),lane:clampEditor(Number(n.lane)||0,0,2),
@@ -1213,6 +1272,52 @@
       editorAudioName=doc.audio?.name||"";editorAudioData=doc.audio?.data||null;editorSongDuration=Number(doc.duration)||0;
       editorSort();return true;
     }catch(_){return false;}
+  }
+  function editorRenderSnapshots(){
+    const list=document.getElementById("chart-snapshot-list");
+    if(!list)return;
+    list.replaceChildren();
+    const snapshots=editorReadSnapshots();
+    if(!snapshots.length){
+      const empty=document.createElement("div");empty.className="snapshot-empty";
+      empty.textContent="no snapshots yet · edits are saved here automatically.";
+      list.appendChild(empty);return;
+    }
+    snapshots.forEach(snapshot=>{
+      const row=document.createElement("div");row.className="snapshot-row";
+      const info=document.createElement("div");info.className="snapshot-info";
+      const name=document.createElement("div");name.className="snapshot-name";name.textContent=snapshot.name||"untitled chart";
+      const date=new Date(Number(snapshot.savedAt)||0);
+      const meta=document.createElement("div");meta.className="snapshot-meta";
+      const dateText=Number.isFinite(date.getTime())?date.toLocaleDateString()+" · "+date.toLocaleTimeString():"unknown date";
+      const audioText=snapshot.audioName?(snapshot.hasAudio?"music: "+snapshot.audioName+" (not copied into snapshot)":"music reference: "+snapshot.audioName):"no music attached";
+      meta.textContent=dateText+" · "+(snapshot.noteCount??snapshot.chart?.notes?.length??0)+" notes · "+(snapshot.bpm||"?")+" BPM · "+audioText;
+      info.append(name,meta);
+      const actions=document.createElement("div");actions.className="snapshot-actions";
+      const restore=document.createElement("button");restore.type="button";restore.className="restore";restore.textContent="restore";
+      restore.addEventListener("click",()=>editorRestoreSnapshot(snapshot.id));
+      const remove=document.createElement("button");remove.type="button";remove.textContent="delete";
+      remove.addEventListener("click",()=>{
+        const remaining=editorReadSnapshots().filter(item=>item.id!==snapshot.id);
+        try{localStorage.setItem(EDITOR_SNAPSHOT_KEY,JSON.stringify(remaining));editorRenderSnapshots();editorSetStatus("snapshot deleted.");}
+        catch(_){editorSetStatus("could not update snapshot storage.");}
+      });
+      actions.append(restore,remove);row.append(info,actions);list.appendChild(row);
+    });
+  }
+  function editorRestoreSnapshot(id){
+    const snapshot=editorReadSnapshots().find(item=>item.id===id);
+    if(!snapshot?.chart)return;
+    editorHistoryPush();
+    const chart=snapshot.chart;
+    editor.name.value=chart.name||"untitled chart";editor.bpm.value=chart.bpm||120;editor.offset.value=chart.offset||0;
+    editorSongDuration=Math.max(0,Number(chart.duration)||0);
+    editorNotes=(Array.isArray(chart.notes)?chart.notes:[]).map(n=>({beat:Math.max(0,Number(n.beat)||0),
+      lane:clampEditor(Number(n.lane)||0,0,2),type:["tap","hold","slide","start"].includes(n.type)?n.type:"tap",
+      durationBeats:(n.type==="tap"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
+      ...(n.type==="slide"?{pathPositions:Array.isArray(n.pathPositions)?n.pathPositions.slice(0,13):Array(13).fill(Number(n.lane)||0)}:{})}));
+    editorSelected=-1;editorSort();editorDraw();editorSaveLocal();
+    editorSetStatus("restored snapshot from "+new Date(snapshot.savedAt).toLocaleString()+" · currently loaded audio was left unchanged.");
   }
   function editorSetStatus(message){editor.status.textContent=message;}
   function editorBeatFromY(contentY){return clampEditor((editorTimelineHeight()-12-contentY)/editorBeatPx(),0,editorSongBeats());}
@@ -1332,12 +1437,12 @@
     if(type==="slide")note.pathPositions=Array(EDITOR_PATH_POINTS).fill(lane);
     const existing=editorNotes.findIndex(n=>Math.abs(n.beat-beat)<.0001&&n.lane===lane);
     if(existing>=0){editorSelected=existing;editorDraw();editorSetStatus("note already exists here · selected it.");return;}
-    editorHistoryPush();editorNotes.push(note);editorSort();editorSelected=editorNotes.indexOf(note);editorDraw();
+    editorHistoryPush();editorNotes.push(note);editorSort();editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();
     editorSetStatus(type+" placed · beat "+(beat+1).toFixed(2));
   }
   function editorRemoveSelected(){
     if(editorSelected<0){editorSetStatus("select a note first.");return;}
-    editorHistoryPush();editorNotes.splice(editorSelected,1);editorSelected=-1;editorDraw();editorSetStatus("note removed.");
+    editorHistoryPush();editorNotes.splice(editorSelected,1);editorSelected=-1;editorDraw();editorSaveLocal();editorSetStatus("note removed.");
   }
   function editorStartDrag(event,target,index){
     const note=editorNotes[index];if(!note)return;
@@ -1407,7 +1512,7 @@
     const selectedNote=editorDrag.note;editorDrag=null;editorSort();
     if(selectedNote)editorSelected=editorNotes.indexOf(selectedNote);
     try{if(editor.timeline.hasPointerCapture(event.pointerId))editor.timeline.releasePointerCapture(event.pointerId);}catch(_){}
-    editorDraw();editorSetStatus("note updated.");
+    editorDraw();editorSaveLocal();editorSetStatus("note updated.");
   });
   document.addEventListener("pointercancel",event=>{
     if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
@@ -1416,6 +1521,11 @@
   document.querySelectorAll("[data-editor-mode]").forEach(button=>button.addEventListener("click",()=>editorSetMode(button.dataset.editorMode)));
   document.getElementById("chart-undo").addEventListener("click",editorUndo);
   document.getElementById("chart-redo").addEventListener("click",editorRedo);
+  document.getElementById("chart-snapshots-toggle").addEventListener("click",()=>{
+    const panel=document.getElementById("chart-snapshots");panel.hidden=!panel.hidden;
+    if(!panel.hidden)editorRenderSnapshots();
+  });
+  document.getElementById("chart-snapshots-close").addEventListener("click",()=>{document.getElementById("chart-snapshots").hidden=true;});
   document.getElementById("editor-toggle").addEventListener("click",()=>{
     const shell=document.getElementById("chart-editor");shell.hidden=!shell.hidden;
     document.getElementById("editor-toggle").textContent=shell.hidden?"open chart studio":"hide chart studio";
@@ -1430,17 +1540,17 @@
   document.getElementById("chart-delete").addEventListener("click",editorRemoveSelected);
   document.getElementById("chart-clear").addEventListener("click",()=>{
     if(editorNotes.length>10&&!confirm("this chart has "+editorNotes.length+" notes. clear the entire chart? this cannot be undone."))return;
-    editorHistoryPush();editorNotes=[];editorSelected=-1;editorDraw();editorSetStatus("chart cleared.");
+    editorHistoryPush();editorNotes=[];editorSelected=-1;editorDraw();editorSaveLocal();editorSetStatus("chart cleared.");
   });
   document.getElementById("chart-zigzag").addEventListener("click",()=>{
     const note=editorNotes[editorSelected];if(!note||note.type!=="slide"){editorSetStatus("select a slide note first.");return;}
     editorHistoryPush();const left=Math.max(-1,note.lane-1),right=Math.min(3,note.lane+1);
     note.pathPositions=Array.from({length:13},(_,i)=>i===12?note.lane:(i%2===0?left:right));
-    editorDraw();editorSetStatus("zigzag pattern applied · drag the four control points to customize it.");
+    editorDraw();editorSaveLocal();editorSetStatus("zigzag pattern applied · drag the four control points to customize it.");
   });
   document.getElementById("chart-straight").addEventListener("click",()=>{
     const note=editorNotes[editorSelected];if(!note||note.type!=="slide"){editorSetStatus("select a slide note first.");return;}
-    editorHistoryPush();note.pathPositions=Array(13).fill(note.lane);editorDraw();editorSetStatus("slide straightened.");
+    editorHistoryPush();note.pathPositions=Array(13).fill(note.lane);editorDraw();editorSaveLocal();editorSetStatus("slide straightened.");
   });
   document.getElementById("chart-zoom").addEventListener("input",()=>{
     const wasAtBottom=editor.scroll.scrollTop>=editor.scroll.scrollHeight-editor.scroll.clientHeight-4;
@@ -1453,18 +1563,47 @@
   });
   editor.scroll.addEventListener("wheel",()=>{editorPreviewHoldScrollUntil=performance.now()+1500;},{passive:true});
   editor.snap.addEventListener("change",editorDraw);
-  editor.bpm.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();});
-  editor.offset.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();});
+  editor.name.addEventListener("change",editorSaveLocal);
+  editor.bpm.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();editorSaveLocal();});
+  editor.offset.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();editorSaveLocal();});
   editor.duration.addEventListener("change",()=>{
     if(editorSelected>=0&&editorNotes[editorSelected].type!=="tap"){
-      editorNotes[editorSelected].durationBeats=Math.max(editorSnap(),Number(editor.duration.value)||2);editorDraw();
+      editorHistoryPush();editorNotes[editorSelected].durationBeats=Math.max(editorSnap(),Number(editor.duration.value)||2);editorDraw();editorSaveLocal();
     }
   });
   document.addEventListener("keydown",event=>{
-    if(event.target.matches("input,select,textarea"))return;
-    if((event.key==="Delete"||event.key==="Backspace")&&!document.getElementById("chart-editor").hidden&&editorMode==="cursor"&&editorSelected>=0){
-      event.preventDefault();editorRemoveSelected();
+    if(document.getElementById("chart-editor").hidden)return;
+    if(event.ctrlKey&&!event.altKey&&!event.metaKey&&event.key==="Enter"){
+      event.preventDefault();document.getElementById("chart-play").click();return;
     }
+    if(event.ctrlKey||event.altKey||event.metaKey)return;
+    const target=event.target;
+    if(target instanceof HTMLElement&&(target.isContentEditable||target.matches("input,select,textarea")))return;
+    if(event.key==="1"||event.key==="2"||event.key==="3"){
+      event.preventDefault();editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);return;
+    }
+    if((event.key==="Backspace"||event.key==="Delete")&&editorSelected>=0){
+      event.preventDefault();editorRemoveSelected();return;
+    }
+    if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)||editorMode!=="cursor"||editorSelected<0)return;
+    const note=editorNotes[editorSelected];if(!note)return;
+    if(note.type==="start"&&(event.key==="ArrowLeft"||event.key==="ArrowRight"))return;
+    if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
+      const nextLane=clampEditor(note.lane+(event.key==="ArrowRight"?1:-1),0,2);
+      if(nextLane===note.lane)return;
+    }
+    event.preventDefault();editorHistoryPush();
+    if(event.key==="ArrowUp")note.beat=Math.max(0,Number((note.beat+editorSnap()).toFixed(4)));
+    else if(event.key==="ArrowDown")note.beat=Math.max(0,Number((note.beat-editorSnap()).toFixed(4)));
+    else{
+      const nextLane=clampEditor(note.lane+(event.key==="ArrowRight"?1:-1),0,2),delta=nextLane-note.lane;
+      if(note.type==="slide"){
+        note.pathPositions=note.pathPositions.map(p=>editorSnapSlidePosition(p+delta));note.pathPositions[12]=nextLane;
+      }
+      note.lane=nextLane;
+    }
+    editorSort();editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();
+    editorSetStatus("note moved · beat "+(note.beat+1).toFixed(2)+" · lane "+(note.lane+1)+".");
   });
   editor.audioFile.addEventListener("change",async()=>{
     const file=editor.audioFile.files[0];if(!file)return;
@@ -1475,9 +1614,9 @@
         const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);
       });
       const probe=new Audio();probe.src=editorAudioData;
-      probe.onloadedmetadata=()=>{editorSongDuration=Number.isFinite(probe.duration)?probe.duration:0;editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;};
+      probe.onloadedmetadata=()=>{editorSongDuration=Number.isFinite(probe.duration)?probe.duration:0;editorDraw();editorSaveLocal();editor.scroll.scrollTop=editor.scroll.scrollHeight;};
       probe.onerror=()=>{editorSetStatus("audio loaded, but its duration could not be read.");editorDraw();};
-      editorSetStatus("reading music duration…");
+      editorSaveLocal();editorSetStatus("reading music duration…");
     }catch(error){editorSetStatus("could not load music: "+error.message);}
   });
   function editorDocument(){
@@ -1487,12 +1626,11 @@
       notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}))};
   }
   document.getElementById("chart-export").addEventListener("click",()=>{
-    const doc=editorDocument();if(!doc.audio.data){editorSetStatus("choose a music file before exporting so the .spd3 carries its song.");return;}
-    const blob=new Blob([JSON.stringify(doc)],{type:"application/vnd.speedy.spd3+json"});
+    const doc=editorDocument();const blob=new Blob([JSON.stringify(doc)],{type:"application/vnd.speedy.spd3+json"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;
     a.download=(doc.name.replace(/[^a-z0-9_-]+/gi,"_")||"chart")+".spd3";
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-    editorSetStatus("exported "+a.download+" · music is embedded in the file.");
+    editorSetStatus(doc.audio.data?"exported "+a.download+" · music is embedded in the .spd3 file.":"exported "+a.download+" · no audio was loaded, so this file contains chart data only.");
   });
   document.getElementById("chart-import").addEventListener("click",()=>editor.file.click());
   editor.file.addEventListener("change",async()=>{
@@ -1501,7 +1639,7 @@
     try{
       const doc=JSON.parse(await file.text());
       if(doc.format!=="spd3"||![1,2].includes(doc.version)||!Array.isArray(doc.notes)||!Number.isFinite(Number(doc.bpm)))throw new Error("not a supported .spd3 chart");
-      editor.name.value=doc.name||"imported chart";editor.bpm.value=doc.bpm;editor.offset.value=doc.offset||0;
+      editorHistoryPush();editor.name.value=doc.name||"imported chart";editor.bpm.value=doc.bpm;editor.offset.value=doc.offset||0;
       editorNotes=doc.notes.map(n=>{
         const lane=clampEditor(Number(n.lane)||0,0,2),type=["tap","hold","slide","start"].includes(n.type)?n.type:"tap";
         let pathPositions;
@@ -1521,10 +1659,10 @@
       editorSongDuration=Math.max(0,Number(doc.duration)||0);
       if(editorAudioData){
         const probe=new Audio();probe.src=editorAudioData;
-        probe.onloadedmetadata=()=>{if(Number.isFinite(probe.duration))editorSongDuration=probe.duration;editorDraw();};
+        probe.onloadedmetadata=()=>{if(Number.isFinite(probe.duration))editorSongDuration=probe.duration;editorDraw();editorSaveLocal();};
       }
-      editorSelected=-1;editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;
-      editorSetStatus("opened "+file.name+" · "+editorNotes.length+" notes");
+      editorSelected=-1;editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;editorSaveLocal();
+      editorSetStatus("opened "+file.name+" · "+editorNotes.length+" notes"+(editorAudioData?" · embedded audio restored":" · no embedded audio"));
     }catch(error){editorSetStatus("could not open file: "+error.message);}
     editor.file.value="";
   });
@@ -1542,7 +1680,7 @@
       if(!response.ok)throw new Error("could not fetch built-in audio");
       const blob=await response.blob();
       editorAudioData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
-      editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;editorSetStatus("built-in chart loaded · exact game timing and slide paths.");
+      editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;editorSaveLocal();editorSetStatus("built-in chart loaded · exact game timing and slide paths.");
     }catch(error){editorSetStatus("could not load built-in chart: "+error.message);}
   });
   function editorPreviewRender(){
@@ -1587,6 +1725,7 @@
     audio.pause();audio=new Audio(editorAudioData);audio.preload="auto";audio.volume=.85;
     audio.addEventListener("ended",()=>{if(state==="playing")showResults();});
     document.querySelector('[data-version="stable"]').click();startCountdown();editorSetStatus("loaded chart into the stable player.");
+     requestAnimationFrame(()=>document.getElementById("stage").scrollIntoView({behavior:"smooth",block:"center"}));
   });
   const restoredAutosave=editorRestoreLocal();
   editorDraw();
