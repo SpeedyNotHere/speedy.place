@@ -799,6 +799,26 @@
   function updateMobileButtons() {
     mobileButtons.forEach(button => button.classList.toggle("active", pressedKeys.has(LANE_KEYS[Number(button.dataset.lane)])));
   }
+  function startSyncedAudio() {
+    audio.addEventListener("playing", () => {
+      if (state !== "starting-audio") return;
+      songStartedAt = performance.now() - audio.currentTime * 1000;
+      pausedTotal = 0;
+      state = "playing";
+      overlay.hidden = true;
+      statusEl.textContent = "playing";
+    }, { once:true });
+    audio.play().catch(() => {
+      if (state !== "starting-audio") return;
+      state = "paused";
+      overlay.hidden = false;
+      overlayNumber.hidden = true;
+      overlayTitle.textContent = "audio could not start";
+      overlayCopy.textContent = "press R to retry";
+      overlaySmall.textContent = "check browser playback permissions";
+      statusEl.textContent = "audio playback blocked";
+    });
+  }
   function startCountdown(startAt = null) {
     const marker=customChart?.notes?.filter(n=>n.type==="start").sort((a,b)=>a.beat-b.beat)[0];
     const markerTime=marker?SONG_START_OFFSET+Number(marker.beat)*BEAT:0;
@@ -845,13 +865,9 @@
       overlaySmall.textContent = "your combo is waiting. your holds were not.";
       statusEl.textContent = "paused";
     } else if (state === "paused") {
-      pausedTotal += performance.now() - pauseStartedAt;
-      songStartedAt = performance.now() - elapsed*1000;
-      state = "playing";
       audio.muted = false;
-      audio.play().catch(() => { statusEl.textContent = "audio playback blocked"; });
-      overlay.hidden = true;
-      statusEl.textContent = "playing";
+      state = "starting-audio";
+      startSyncedAudio();
     }
   }
   function slideOffsets(index,note=null) {
@@ -1251,22 +1267,9 @@
       const remaining=Math.max(1,3-Math.floor(passed));
       overlayNumber.textContent=String(remaining);
       if (passed>=3) {
-        audio.currentTime = elapsed;
         audio.muted = false;
         state="starting-audio";
-        const startPromise=audio.play();
-        Promise.resolve(startPromise).then(()=>{
-          if(state!=="starting-audio")return;
-          songStartedAt=performance.now()-audio.currentTime*1000;
-          pausedTotal=0; state="playing"; overlay.hidden=true; statusEl.textContent="playing";
-        }).catch(()=>{
-          if(state!=="starting-audio")return;
-          state="paused"; overlay.hidden=false; overlayNumber.hidden=true;
-          overlayTitle.textContent="audio could not start";
-          overlayCopy.textContent="press R to retry";
-          overlaySmall.textContent="check browser playback permissions";
-          statusEl.textContent="audio playback blocked";
-        });
+        startSyncedAudio();
       }
     } else if (state==="playing") {
       updateGame(deltaSeconds);
