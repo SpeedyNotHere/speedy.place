@@ -92,6 +92,9 @@
     .result-stats { color: #b8c5dc; font-size: 12px; line-height: 1.9; }
     .bottomline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11px; padding: 11px 16px; border-top: 1px solid #263249; }
     .keys { color: #c8d8f1; }
+    .debug-start { display:flex; align-items:center; gap:7px; color:#91baff; }
+    .debug-start input { width:76px; padding:5px 6px; border:1px solid #35425c; border-radius:6px; background:#111827; color:#eef4ff; font:inherit; }
+    .debug-start button { padding:5px 9px; border:1px solid #49658c; border-radius:6px; background:#1a2b43; color:#eef4ff; font:inherit; cursor:pointer; }
     .mobile-keys { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 9px; background: #111827; }
     .mobile-keys button {
       min-height: 45px; border: 1px solid #35425c; border-radius: 8px; background: #1a263b;
@@ -256,6 +259,10 @@
       </div>
       <div class="bottomline">
         <span class="keys">Z / X / C · ESC pause · R restart after results</span>
+        <label class="debug-start" for="debug-start-time">debug start (seconds)
+          <input id="debug-start-time" type="number" min="0" max="220.15" step="0.1" value="0">
+          <button type="button" id="debug-start-button">start here</button>
+        </label>
         <span id="status">countdown starting…</span>
       </div>
     </section>
@@ -746,16 +753,17 @@
   function updateMobileButtons() {
     mobileButtons.forEach(button => button.classList.toggle("active", pressedKeys.has(LANE_KEYS[Number(button.dataset.lane)])));
   }
-  function startCountdown() {
-    notes = buildChart();
-    elapsed = 0; songStartedAt = 0; pausedTotal = 0;
+  function startCountdown(startAt = 0) {
+    const startTime = Math.max(0,Math.min(SONG_LENGTH,Number(startAt)||0));
+    notes = buildChart().filter(note => note.hitTime >= startTime);
+    elapsed = startTime; songStartedAt = 0; pausedTotal = 0;
     pressedKeys.clear(); activeHolds.clear(); activeSlide = null;
     slideProgress = 0; slideFailed = false; slideOffPathSince = null;
     score = 0; combo = 0; maxCombo = 0; totalJudged = 0;
     judgements = {PERFECT:0,GREAT:0,GOOD:0,MISS:0};
     effects = []; sparks = []; lastSparkAt = -1;
     audio.pause();
-    audio.currentTime = 0;
+    audio.currentTime = startTime;
     audio.muted = true;
     audio.play().catch(() => { statusEl.textContent = "audio could not start · check browser playback permissions"; });
     state = "countdown"; countdownStartedAt = performance.now();
@@ -1093,9 +1101,9 @@
       const remaining=Math.max(1,3-Math.floor(passed));
       overlayNumber.textContent=String(remaining);
       if (passed>=3) {
-        audio.currentTime = 0;
+        audio.currentTime = elapsed;
         audio.muted = false;
-        state="playing"; songStartedAt=performance.now(); pausedTotal=0;
+        state="playing"; songStartedAt=performance.now()-elapsed*1000; pausedTotal=0;
         overlay.hidden=true; statusEl.textContent="playing";
       }
     } else if (state==="playing") {
@@ -1112,6 +1120,13 @@
     if (activeSlide && state==="playing") updateSlideProgress(mouseX,mouseY);
   }
   window.addEventListener("pointermove",pointerPosition,{passive:true});
+  const debugStartInput = document.getElementById("debug-start-time");
+  document.getElementById("debug-start-button").addEventListener("click", () => {
+    const target = Math.max(0,Math.min(SONG_LENGTH,Number(debugStartInput.value)||0));
+    debugStartInput.value = target.toFixed(1);
+    startCountdown(target);
+  });
+  debugStartInput.addEventListener("keydown",event=>{if(event.key==="Enter")document.getElementById("debug-start-button").click();});
   window.addEventListener("keydown",event => {
     const key=event.key.toLowerCase();
     if (["z","x","c"," "].includes(key)) event.preventDefault();
