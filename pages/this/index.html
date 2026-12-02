@@ -1122,8 +1122,8 @@
   function frame(now) {
     requestAnimationFrame(frame);
     if(document.hidden){lastFrameAt=now;lastRenderAt=now;return;}
-    const frameInterval=state==="playing"||state==="countdown"?1000/50:1000/20;
-    if(now-lastRenderAt<frameInterval)return;
+    // Keep gameplay rendering synced to the display refresh rate; only throttle idle screens.
+    if(state!=="playing"&&state!=="countdown"&&now-lastRenderAt<1000/20)return;
     const deltaSeconds = lastFrameAt ? Math.min((now-lastFrameAt)/1000, .05) : 0;
     lastFrameAt=now;lastRenderAt=now;
     if (state==="countdown") {
