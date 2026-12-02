@@ -486,6 +486,22 @@
   audio.preload = "auto";
   audio.volume = 0.85;
   audio.addEventListener("ended", () => { if (state === "playing") showResults(); });
+  let gameAudioClock = null;
+  let songClockMode = "performance";
+  function ensureGameAudioClock() {
+    if (!gameAudioClock) {
+      const AudioClock = window.AudioContext || window.webkitAudioContext;
+      if (AudioClock) {
+        try { gameAudioClock = new AudioClock({ latencyHint: "interactive" }); } catch (_) {}
+      }
+    }
+    if (gameAudioClock && gameAudioClock.state === "suspended") gameAudioClock.resume().catch(() => {});
+  }
+  function gameplayClockNow() {
+    return songClockMode === "audio" && gameAudioClock && gameAudioClock.state === "running"
+      ? gameAudioClock.currentTime
+      : performance.now() / 1000;
+  }
 
   let BPM = 162;
   let BEAT = 60 / BPM;
@@ -673,7 +689,7 @@ const blockGameContextMenu = event => {
   resize();
 
   function gameTime() {
-    if (state === "playing" && songStartedAt) return Math.max(0,(performance.now()-songStartedAt)/1000);
+    if (state === "playing" && songStartedAt) return Math.max(0,gameplayClockNow()-songStartedAt);
     return elapsed;
   }
   function timingGrade(delta,kind="tap") {
@@ -811,7 +827,8 @@ const blockGameContextMenu = event => {
   function startSyncedAudio() {
     audio.addEventListener("playing", () => {
       if (state !== "starting-audio") return;
-      songStartedAt = performance.now() - audio.currentTime * 1000;
+      songClockMode = gameAudioClock && gameAudioClock.state === "running" ? "audio" : "performance";
+      songStartedAt = gameplayClockNow() - elapsed;
       pausedTotal = 0;
       state = "playing";
       overlay.hidden = true;
@@ -829,6 +846,7 @@ const blockGameContextMenu = event => {
     });
   }
   function startCountdown(startAt = null) {
+    ensureGameAudioClock();
     const marker=customChart?.notes?.filter(n=>n.type==="start").sort((a,b)=>a.beat-b.beat)[0];
     const markerTime=marker?SONG_START_OFFSET+Number(marker.beat)*BEAT:0;
     const startTime = Math.max(0,Math.min(SONG_LENGTH,Number(startAt??markerTime)||0));
