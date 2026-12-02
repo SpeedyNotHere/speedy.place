@@ -957,7 +957,9 @@
       if (note.judged || note.kind!=="slide" || note.state==="sliding") continue;
       const headY=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
       const routeTop=headY-slideOffsets(note.path.length-1,note);
-      if (routeTop>=fieldTop-900 && routeTop<=fieldBottom+30) drawSlideRoute(note,false);
+      // Draw whenever any part of the full route intersects the playfield.
+      // A fixed look-ahead cutoff made long slides stay invisible until late.
+      if (headY>=fieldTop-30 && routeTop<=fieldBottom+30) drawSlideRoute(note,false);
     }
     for (const note of notes) {
       if (note.judged) continue;
