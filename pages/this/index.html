@@ -1497,7 +1497,7 @@
     const beat=Math.max(0,(editorPreviewAudio.currentTime-(Number(editor.offset.value)||0))/editorBeatSeconds());
     const contentY=editorTimelineHeight()-12-beat*editorBeatPx();
     if(editorPreviewPlayhead)editorPreviewPlayhead.style.top=contentY+"px";
-    if(performance.now()<editorPreviewHoldScrollUntil)return;
+    if(editorDrag||performance.now()<editorPreviewHoldScrollUntil)return;
     const targetY=Math.max(70,editor.scroll.clientHeight-110);
     const timelineY=editor.timeline.offsetTop+contentY;
     editor.scroll.scrollTop=clampEditor(timelineY-targetY,0,Math.max(0,editor.scroll.scrollHeight-editor.scroll.clientHeight));
