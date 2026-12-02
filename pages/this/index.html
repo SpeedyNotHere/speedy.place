@@ -90,6 +90,20 @@
     .result-rank { color: #e8f2ff; font-size: 58px; line-height: 1; font-weight: 900; letter-spacing: 2px; text-shadow: 0 0 24px #91baff70; margin: 8px 0; }
     .result-score { color: var(--accent); font-size: 38px; font-weight: 800; margin: 8px 0; }
     .result-stats { color: #b8c5dc; font-size: 12px; line-height: 1.9; }
+    .result-accuracy{color:#cbd9f1;font-size:14px;font-weight:700;margin:0 0 14px}
+    .result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px auto 16px;max-width:390px}
+    .result-grid>div{background:#141e30;border:1px solid #2b3b56;border-radius:9px;padding:9px 12px;display:grid;gap:2px}
+    .result-grid b{font-size:18px;color:#f0f5ff;font-variant-numeric:tabular-nums}
+    .result-grid span{font-size:10px;color:#8fa2c0;text-transform:uppercase;letter-spacing:.7px}
+    .result-breakdown{max-width:390px;margin:auto;text-align:left;border-top:1px solid #2b3850;padding-top:8px}
+    .result-breakdown>div{display:grid;grid-template-columns:10px 1fr 42px 48px;gap:8px;align-items:center;padding:4px 2px;font-size:11px;color:#b8c5dc}
+    .result-breakdown b{text-align:right;color:#f0f5ff;font-variant-numeric:tabular-nums}
+    .result-breakdown small{text-align:right;color:#8496b2}
+    .result-breakdown i{width:8px;height:8px;border-radius:50%}
+    .crit-dot{background:#ff5353}.perfect-dot{background:#9de6ff}.great-dot{background:#b9a2ff}.good-dot{background:#a5e9c5}.miss-dot{background:#ff819e}
+    .achievement-banner{padding:17px 22px;border-radius:12px;border:1px solid #e2c66e;background:linear-gradient(120deg,#3b2d16,#715426,#3b2d16);color:#ffe7a0;font-size:clamp(24px,6vw,42px);font-weight:950;letter-spacing:2px;text-shadow:0 0 22px #ffd45e88;box-shadow:0 0 34px #ffd45e30;animation:achievement-pop .55s cubic-bezier(.2,.8,.2,1) both}
+    .achievement-banner.all-perfect{border-color:#9de6ff;background:linear-gradient(120deg,#18324c,#345b78,#18324c);color:#e2f7ff;text-shadow:0 0 22px #9de6ffb0;box-shadow:0 0 34px #9de6ff35}
+    @keyframes achievement-pop{from{opacity:0;transform:translateY(12px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
     .bottomline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11px; padding: 11px 16px; border-top: 1px solid #263249; }
     .keys { color: #c8d8f1; }
     .mobile-keys { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 9px; background: #111827; }
@@ -115,7 +129,7 @@
     .editor-shell button,#editor-toggle{position:relative;z-index:8;cursor:pointer;pointer-events:auto;touch-action:manipulation}
     .editor-shell button:hover,#editor-toggle:hover{border-color:#91baff;background:#1c2b43}
     .editor-mode button.active{background:#29466b;border-color:#91baff;color:#fff;box-shadow:inset 0 0 0 1px #91baff55}
-    .chart-scroll{height:min(68vh,640px);min-height:400px;overflow:auto;overscroll-behavior:contain;border:1px solid #34435e;border-radius:8px;background:#0b111d;position:relative;touch-action:pan-y}
+    .chart-scroll{height:min(82vh,900px);min-height:500px;overflow:auto;overscroll-behavior:contain;border:1px solid #34435e;border-radius:8px;background:#0b111d;position:relative;touch-action:pan-y}
     .chart-zoom-content{width:100%;min-width:0}
     .chart-lanes-header{position:sticky;top:0;z-index:15;background:#101827;box-shadow:0 2px 5px #0008;}
     .chart-lanes-header{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:32px;border-bottom:1px solid #34435e;overflow:hidden;background:#101827}
@@ -679,8 +693,8 @@
     if (note.kind === "slide" && activeSlide === note) activeSlide = null;
     totalJudged++;
     judgements[grade]++;
-    if (grade === "CRIT") { critStreak++; critHue = (critHue + 47) % 360; }
-    else critStreak = 0;
+    if (grade === "CRIT") { critHue = critStreak===0 ? 0 : (critHue + 47) % 360; critStreak++; }
+    else { critStreak = 0; critHue = 0; }
     if (grade === "MISS") {
       combo = 0;
       spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
@@ -918,17 +932,37 @@
     if (elapsed>=SONG_LENGTH) showResults();
   }
   function showResults() {
-    state="results";
+    if (state==="results" || state==="achievement") return;
     audio.pause();
     pressedKeys.clear(); activeHolds.clear(); activeSlide=null;
     overlay.hidden=false; overlayNumber.hidden=true;
+    const allPerfect=totalJudged>0 && judgements.CRIT+judgements.PERFECT===totalJudged;
+    const fullCombo=totalJudged>0 && judgements.MISS===0;
+    const achievement=allPerfect ? "ALL PERFECT" : fullCombo ? "FULL COMBO" : "";
+    if (achievement) {
+      state="achievement";
+      overlayTitle.textContent=achievement;
+      overlayCopy.innerHTML='<div class="achievement-banner '+(allPerfect?'all-perfect':'full-combo')+'">'+(allPerfect?'ALL PERFECT':'FULL COMBO')+'</div>';
+      overlaySmall.textContent=allPerfect ? "every note hit with perfect timing" : "zero misses · results incoming";
+      statusEl.textContent=achievement.toLowerCase();
+      setTimeout(renderResults,1900);
+      return;
+    }
+    renderResults();
+  }
+  function renderResults() {
+    if (state==="results") return;
+    state="results";
     const total=Math.max(1,totalJudged);
     const accuracy=(judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
     const rank = accuracy >= 100 ? "SSS" : accuracy >= 97 ? "SS" : accuracy >= 95 ? "S" :
       accuracy >= 90 ? "A" : accuracy >= 80 ? "B" : accuracy >= 70 ? "C" : accuracy >= 60 ? "D" : "F";
+    const perfectCount=judgements.CRIT+judgements.PERFECT;
+    const hitCount=totalJudged-judgements.MISS;
+    const pct=n=>(n/total*100).toFixed(1)+"%";
     overlayTitle.textContent="chart complete";
-    overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div>${accuracy.toFixed(2)}% accuracy</div>`;
-    overlaySmall.innerHTML=`max combo ${maxCombo} · ${totalJudged} notes judged<br>crit perfect ${judgements.CRIT} · perfect ${judgements.PERFECT} · great ${judgements.GREAT} · good ${judgements.GOOD} · miss ${judgements.MISS}<br><br>press R to play again`;
+    overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div class="result-accuracy">${accuracy.toFixed(2)}% accuracy</div><div class="result-stats result-grid"><div><b>${maxCombo.toLocaleString()}</b><span>max combo</span></div><div><b>${hitCount.toLocaleString()} / ${totalJudged.toLocaleString()}</b><span>notes cleared</span></div><div><b>${pct(perfectCount)}</b><span>perfect rate</span></div><div><b>${judgements.MISS}</b><span>misses</span></div></div><div class="result-breakdown"><div><i class="crit-dot"></i><span>crit perfect</span><b>${judgements.CRIT}</b><small>${pct(judgements.CRIT)}</small></div><div><i class="perfect-dot"></i><span>perfect</span><b>${judgements.PERFECT}</b><small>${pct(judgements.PERFECT)}</small></div><div><i class="great-dot"></i><span>great</span><b>${judgements.GREAT}</b><small>${pct(judgements.GREAT)}</small></div><div><i class="good-dot"></i><span>good</span><b>${judgements.GOOD}</b><small>${pct(judgements.GOOD)}</small></div><div><i class="miss-dot"></i><span>miss</span><b>${judgements.MISS}</b><small>${pct(judgements.MISS)}</small></div></div>`;
+    overlaySmall.textContent="press R to play again";
     statusEl.textContent="complete · press R to restart";
   }
   function updateHud() {
@@ -1006,7 +1040,7 @@
     return [start,lo];
   }
   function drawNotes() {
-    const [start,end]=noteRange(elapsed-.75,elapsed+.85);
+    const [start,end]=noteRange(elapsed-1.35,elapsed+.85);
     for (let ni=start;ni<end;ni++) {
       const note=notes[ni];
       if (note.judged || note.kind!=="slide" || note.state==="sliding") continue;
@@ -1014,14 +1048,14 @@
       const routeTop=headY-slideOffsets(note.path.length-1,note);
       // Draw whenever any part of the full route intersects the playfield.
       // A fixed look-ahead cutoff made long slides stay invisible until late.
-      if (headY>=fieldTop-30 && routeTop<=fieldBottom+30) drawSlideRoute(note,false);
+      if (headY>=fieldTop-250 && routeTop<=fieldBottom+30) drawSlideRoute(note,false);
     }
     for (let ni=start;ni<end;ni++) {
       const note=notes[ni];
       if (note.judged || (note.kind==="hold" && (note.state==="holding" || note.state==="released"))) continue;
       let y=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
       if (note.kind==="hold" && (note.state==="holding" || note.state==="released")) y=judgeY;
-      else if (y<fieldTop-70 || y>fieldBottom+70) continue;
+      else if (y<fieldTop-250 || y>fieldBottom+70) continue;
       const x=laneX[note.lane], color=COLORS[note.lane];
       if (note.kind==="tap") {
         roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
