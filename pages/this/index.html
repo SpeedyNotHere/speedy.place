@@ -854,7 +854,7 @@
     const lower = Math.floor(position), upper = Math.min(2,lower+1);
     return laneX[lower] + (laneX[upper]-laneX[lower])*(position-lower);
   }
-  const SLIDE_TRACE_RADIUS = 45 * .85;
+  const SLIDE_TRACE_RADIUS = 14;
   function updateSlideProgress(x,y) {
     if (!activeSlide) return;
     const note = activeSlide;
@@ -1023,8 +1023,8 @@
       if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
     }
     ctx.lineCap="round";ctx.lineJoin="round";
-    ctx.strokeStyle=active?"#342b18":"#24201a";ctx.lineWidth=active?12:9;ctx.stroke();
-    ctx.strokeStyle=active?"#ffe17a":"#c6a64e";ctx.lineWidth=active?8:5;ctx.stroke();
+    ctx.strokeStyle=active?"#342b18":"#24201a";ctx.lineWidth=active?32:28;ctx.stroke();
+    ctx.strokeStyle=active?"#ffe17a":"#c6a64e";ctx.lineWidth=active?28:24;ctx.stroke();
     ctx.fillStyle=active?"#ffe17a":"#c6a64e";
     for(let i=0;i<path.length;i+=3){
       const x=slideLaneX(path[i][1]),y=headY+slideOffsets(i,note);
@@ -1040,7 +1040,7 @@
     return [start,lo];
   }
   function drawNotes() {
-    const [start,end]=noteRange(elapsed-1.35,elapsed+.85);
+    const [start,end]=noteRange(elapsed-1.35,elapsed+2.6);
     for (let ni=start;ni<end;ni++) {
       const note=notes[ni];
       if (note.judged || note.kind!=="slide" || note.state==="sliding") continue;
@@ -1048,14 +1048,14 @@
       const routeTop=headY-slideOffsets(note.path.length-1,note);
       // Draw whenever any part of the full route intersects the playfield.
       // A fixed look-ahead cutoff made long slides stay invisible until late.
-      if (headY>=fieldTop-250 && routeTop<=fieldBottom+30) drawSlideRoute(note,false);
+      if (headY>=fieldTop-700 && routeTop<=fieldBottom+30) drawSlideRoute(note,false);
     }
     for (let ni=start;ni<end;ni++) {
       const note=notes[ni];
       if (note.judged || (note.kind==="hold" && (note.state==="holding" || note.state==="released"))) continue;
       let y=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
       if (note.kind==="hold" && (note.state==="holding" || note.state==="released")) y=judgeY;
-      else if (y<fieldTop-250 || y>fieldBottom+70) continue;
+      else if (y<fieldTop-700 || y>fieldBottom+70) continue;
       const x=laneX[note.lane], color=COLORS[note.lane];
       if (note.kind==="tap") {
         roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
@@ -1090,7 +1090,8 @@
           }
           ctx.strokeStyle=outline; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(x-half+2,tailY); ctx.lineTo(x+half-2,tailY); ctx.stroke();
         }
-        ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x-laneWidth*.28,y); ctx.lineTo(x+laneWidth*.28,y); ctx.stroke();
+        roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
+        ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-laneWidth*.22,y);ctx.lineTo(x+laneWidth*.22,y);ctx.stroke();
       } else {
         const routeStartY=y-slideOffsets(note.path.length-1);
         ctx.fillStyle=YELLOW; ctx.textAlign="center"; ctx.font="700 9px Segoe UI, sans-serif";
@@ -1118,7 +1119,8 @@
         }
         ctx.strokeStyle=outline;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-half+2,tailY);ctx.lineTo(x+half-2,tailY);ctx.stroke();
       }
-      ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-laneWidth*.28,y);ctx.lineTo(x+laneWidth*.28,y);ctx.stroke();
+      roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
+      ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-laneWidth*.22,y);ctx.lineTo(x+laneWidth*.22,y);ctx.stroke();
     }
     if (activeSlide) {
       drawSlideRoute(activeSlide,true);
