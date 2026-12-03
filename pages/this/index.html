@@ -982,15 +982,14 @@ const blockGameContextMenu = event => {
       if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
     }
     ctx.lineCap="round";ctx.lineJoin="round";
-    ctx.strokeStyle=active?(slideFailed?"#54203b":"#54203b"):"#54203b";ctx.lineWidth=active?34:30;ctx.stroke();
-    ctx.strokeStyle=active?(slideFailed?"#a83c70":(tracingCorrectly?"#fff0f7":"#ff9bc8")):"#ff78b5";ctx.lineWidth=active?27:23;ctx.stroke();
-    ctx.strokeStyle=active?(tracingCorrectly?"#fff0f7":"#ffd0e4"):"#ffd0e4";ctx.lineWidth=active?3:2;ctx.stroke();
-    ctx.fillStyle=active?(slideFailed?"#d34b8d":(tracingCorrectly?"#fff0f7":"#ffb6d6")):"#ff9bc8";
+    ctx.strokeStyle=active?(slideFailed?"#572307":"#342b18"):"#24201a";ctx.lineWidth=active?32:28;ctx.stroke();
+    ctx.strokeStyle=active?(slideFailed?"#b84b0b":(tracingCorrectly?"#fff0a6":"#ffe17a")):"#c6a64e";ctx.lineWidth=active?28:24;ctx.stroke();
+    ctx.fillStyle=active?(slideFailed?"#c45a12":(tracingCorrectly?"#fff0a6":"#ffe17a")):"#c6a64e";
     for(let i=0;i<path.length;i+=3){
       const x=slideLaneX(path[i][1]),y=headY+slideOffsets(i,note);
       ctx.beginPath();ctx.arc(x,y,active?6:4,0,Math.PI*2);ctx.fill();
     }
-    if(path.length){const i=path.length-1;drawStar(slideLaneX(path[i][1]),headY+slideOffsets(i,note),17,"#ff69a9");}
+    if(path.length){const i=path.length-1;drawStar(slideLaneX(path[i][1]),headY+slideOffsets(i,note),17,YELLOW);}
     ctx.globalAlpha=previousAlpha;
   }
   function noteRange(fromTime,toTime) {
