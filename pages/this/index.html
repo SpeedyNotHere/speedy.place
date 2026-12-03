@@ -1814,6 +1814,15 @@ const blockGameContextMenu = event => {
     editorHistoryPush();editorNotes.push(note);editorSort();editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();
     editorSetStatus(type+" placed · beat "+(beat+1).toFixed(2));
   }
+  document.getElementById("flick-direction").addEventListener("change",()=>{
+    const note=editorNotes[editorSelected];
+    if(!note||note.type!=="flick")return;
+    const value=document.getElementById("flick-direction").value;
+    const direction=value==="any"?0:Number(value);
+    if(note.direction===direction)return;
+    editorHistoryPush();note.direction=direction;editorDraw();editorSaveLocal();
+    editorSetStatus("flick direction updated.");
+  });
   function editorDuplicateSelected(){
     const indexes=editorSelection.size?Array.from(editorSelection):editorSelected>=0?[editorSelected]:[];
     const originals=indexes.map(i=>editorNotes[i]).filter(Boolean);
