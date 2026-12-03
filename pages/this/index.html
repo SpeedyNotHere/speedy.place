@@ -158,7 +158,7 @@
     .chart-slide.selected .slide-line{stroke:#ffe17a;stroke-width:7}
     .slide-editor-point{position:absolute;width:13px;height:13px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff0be;background:#a9c9ff;z-index:6;cursor:ew-resize;touch-action:none;box-shadow:0 0 5px #0009}
     .slide-editor-point.duration{width:16px;height:16px;background:#91baff;border-color:#fff;cursor:ns-resize}
-    .slide-editor-point.star{width:19px;height:19px;background:#ffd45e;border-color:#fff4bf;cursor:grab;pointer-events:auto;z-index:12;box-shadow:0 0 0 3px #ffd45e30,0 0 9px #ffd45eaa}
+    .slide-editor-point.star{width:25px;height:25px;background:#ffd45e;border-color:#fff4bf;cursor:grab;pointer-events:auto;z-index:20;touch-action:none;box-shadow:0 0 0 5px #ffd45e30,0 0 12px #ffd45eaa}
     .editor-marquee{position:absolute;border:1px solid #91baff;background:#91baff22;z-index:30;pointer-events:none;box-shadow:0 0 0 1px #91baff44}
     .chart-playhead{position:absolute;left:0;right:0;height:2px;background:#fff;box-shadow:0 0 8px #91baff;z-index:20;pointer-events:none}
     .editor-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#8292ad;font-size:10px;margin-top:8px}
@@ -228,7 +228,7 @@
       <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
       <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button></div>
       <div class="editor-actions">
-        <button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button><button type="button" id="chart-retime">retime to BPM</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-clear">clear chart</button><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button>
+        <button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button><button type="button" id="chart-retime">retime to BPM</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-duplicate">duplicate selected</button><button type="button" id="chart-quantize">quantize selected</button><button type="button" id="chart-clear">clear chart</button><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button>
         <button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">load built-in chart</button>
         <button type="button" class="primary" id="chart-export">export .spd3</button><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" class="primary" id="chart-play">play this chart</button><button type="button" id="chart-select-song">use as selected song</button>
         <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
@@ -1571,7 +1571,7 @@ const blockGameContextMenu = event => {
           start.style.top="0%";start.title="drag to change slide duration";slide.appendChild(start);
           const star=document.createElement("div");star.className="slide-editor-point star";
           star.dataset.pathPoint=String(note.pathPositions.length-1);
-          star.style.left=editorLanePercent(note.pathPositions[note.pathPositions.length-1])+"%";star.style.top="100%";star.title="drag to change ending dot";slide.appendChild(star);
+          star.style.left=editorLanePercent(note.pathPositions[note.pathPositions.length-1])+"%";star.style.top="calc(100% - 13px)";star.title="drag to change ending dot";slide.appendChild(star);
         }else{
           const star=document.createElement("div");star.className="slide-editor-point star";
           star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="slide hit lane";slide.appendChild(star);
@@ -1603,6 +1603,32 @@ const blockGameContextMenu = event => {
     editorHistoryPush();editorNotes.push(note);editorSort();editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();
     editorSetStatus(type+" placed · beat "+(beat+1).toFixed(2));
   }
+  function editorDuplicateSelected(){
+    const indexes=editorSelection.size?Array.from(editorSelection):editorSelected>=0?[editorSelected]:[];
+    const originals=indexes.map(i=>editorNotes[i]).filter(Boolean);
+    if(!originals.length){editorSetStatus("select one or more notes to duplicate.");return;}
+    editorHistoryPush();
+    const shift=editorSnap(),copies=originals.map(note=>({...note,beat:Number((note.beat+shift).toFixed(4)),pathPositions:note.type==="slide"?note.pathPositions.slice():undefined}));
+    editorNotes.push(...copies);editorSort();
+    editorSelection=new Set(copies.map(note=>editorNotes.indexOf(note)));
+    editorSelected=copies.length?Math.min(...editorSelection):-1;
+    editorDraw();editorSaveLocal();editorSetStatus("duplicated "+copies.length+" note"+(copies.length===1?"":"s")+".");
+  }
+  function editorQuantizeSelected(){
+    const indexes=editorSelection.size?Array.from(editorSelection):editorSelected>=0?[editorSelected]:[];
+    const notes=indexes.map(i=>editorNotes[i]).filter(Boolean);
+    if(!notes.length){editorSetStatus("select one or more notes to quantize.");return;}
+    editorHistoryPush();
+    notes.forEach(note=>{
+      note.beat=editorSnapBeat(note.beat);
+      if(note.type==="hold"||note.type==="slide")note.durationBeats=Math.max(editorSnap(),editorSnapBeat(note.durationBeats));
+    });
+    editorSort();editorSelection=new Set(notes.map(note=>editorNotes.indexOf(note)));
+    editorSelected=notes.length?Math.min(...editorSelection):-1;
+    editorDraw();editorSaveLocal();editorSetStatus("quantized "+notes.length+" selected note"+(notes.length===1?"":"s")+" to the current snap.");
+  }
+  document.getElementById("chart-duplicate").addEventListener("click",editorDuplicateSelected);
+  document.getElementById("chart-quantize").addEventListener("click",editorQuantizeSelected);
   function editorRemoveSelected(){
     if(editorSelected<0){editorSetStatus("select a note first.");return;}
     editorHistoryPush();editorNotes.splice(editorSelected,1);editorSelected=-1;editorDraw();editorSaveLocal();editorSetStatus("note removed.");
@@ -1645,6 +1671,19 @@ const blockGameContextMenu = event => {
     event.preventDefault();editorHistoryPush();note.pathPositions.splice(insertAt,0,editorSnapSlidePosition(x));
     editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();editorSetStatus("slide dot added. drag it to shape the path.");
   });
+  editor.timeline.addEventListener("pointerdown",event=>{
+    const endpoint=event.target.closest(".slide-editor-point.star");
+    if(!endpoint)return;
+    const slide=endpoint.closest(".chart-slide"),index=slide?Number(slide.dataset.noteIndex):-1,note=editorNotes[index];
+    if(!note||note.type!=="slide")return;
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    editorHistoryPush();editorSelected=index;editorSelection=new Set([index]);editor.kind.value="slide";
+    const pointIndex=note.pathPositions.length-1;
+    editorDrag={type:"path",note,pointIndex,pointerId:event.pointerId,beatOffset:0};
+    editorPreviewHoldScrollUntil=performance.now()+1400;
+    try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
+    editorSetStatus("dragging slide endpoint · release to finish.");
+  },true);
   editor.timeline.addEventListener("pointerdown",event=>{
     editorPreviewHoldScrollUntil=performance.now()+1200;
     const target=event.target.closest("[data-note-index]");
@@ -1691,6 +1730,7 @@ const blockGameContextMenu = event => {
     if(editorDrag.type==="path"){
       const raw=point.x/Math.max(1,rect.width)*5-1.5;
       note.pathPositions[editorDrag.pointIndex]=editorSnapSlidePosition(raw);
+      if(editorDrag.pointIndex===note.pathPositions.length-1)document.getElementById("slide-endpoint").value=String(note.pathPositions[editorDrag.pointIndex]);
 
     }else if(editorDrag.type==="hold-duration"){
       note.durationBeats=Math.max(snap,beat-note.beat);
@@ -1827,6 +1867,7 @@ const blockGameContextMenu = event => {
         if(key==="z")editorUndo();else editorRedo();
         return;
       }
+      if(!typing&&key==="d"){event.preventDefault();editorDuplicateSelected();return;}
       if(key==="enter"&&!typing){event.preventDefault();document.getElementById("chart-play").click();return;}
       return;
     }
