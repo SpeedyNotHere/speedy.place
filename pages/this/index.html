@@ -442,6 +442,7 @@ const blockGameContextMenu = event => {
   let mouseX = -1000, mouseY = -1000;
   let slideOffPathSince = null;
   let score = 0, combo = 0, maxCombo = 0, totalJudged = 0;
+  let comboPulseAt = -Infinity;
   let judgements = { CRIT:0, PERFECT:0, GREAT:0, GOOD:0, MISS:0 };
   let critStreak = 0, critHue = 0;
   let effects = [];
@@ -522,6 +523,7 @@ const blockGameContextMenu = event => {
     const points = { CRIT:1100, PERFECT:1000, GREAT:800, GOOD:500 }[grade];
     score += points + (note.kind === "slide" ? 500 : 0) + Math.min(combo,100)*3;
     combo++;
+    comboPulseAt = performance.now();
     maxCombo = Math.max(maxCombo, combo);
     if (grade === "PERFECT" || grade === "CRIT") {
       const count = Math.min(6, 1 + Math.floor(combo / 20));
@@ -636,7 +638,7 @@ const blockGameContextMenu = event => {
     elapsed = startTime; songStartedAt = 0; pausedTotal = 0; autoRestartRequested = false;
     pressedKeys.clear(); activeHolds.clear(); activeSlide = null;
     slideProgress = 0; slideFailed = false; slideOffPathSince = null;
-    score = 0; combo = 0; maxCombo = 0; totalJudged = 0;
+    score = 0; combo = 0; maxCombo = 0; totalJudged = 0; comboPulseAt = -Infinity;
     judgements = {CRIT:0,PERFECT:0,GREAT:0,GOOD:0,MISS:0};
     effects = []; sparks = []; lastSparkAt = -1;
     audio.pause();
@@ -1037,6 +1039,29 @@ const blockGameContextMenu = event => {
     }
     ctx.globalAlpha=1;
   }
+  function drawLiveStats() {
+    if(state!=="playing" && state!=="paused") return;
+    const total=totalJudged;
+    const accuracy=total ? (judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100 : 100;
+    const centerX=width/2, centerY=height*.49;
+    ctx.save();
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    ctx.globalAlpha=.19;
+    ctx.fillStyle="#dceaff";
+    ctx.font="800 "+Math.round(Math.min(72,width*.105))+"px Segoe UI, sans-serif";
+    ctx.fillText(accuracy.toFixed(2)+"%",centerX,centerY);
+    const age=performance.now()-comboPulseAt;
+    const pulse=age<240?Math.exp(-age/58):0;
+    const scaleX=1+pulse*.48, scaleY=1-pulse*.24;
+    ctx.translate(centerX,centerY+48);
+    ctx.scale(scaleX,scaleY);
+    ctx.globalAlpha=.28;
+    ctx.fillStyle="#a9c9ff";
+    ctx.font="750 25px Segoe UI, sans-serif";
+    ctx.fillText(String(combo),0,0);
+    ctx.restore();
+  }
   function draw() {
     ctx.fillStyle=BG; ctx.fillRect(0,0,width,height);
     if(state==="playing" && BEAT>0 && notes.length) {
@@ -1065,7 +1090,7 @@ const blockGameContextMenu = event => {
     ctx.fillText("FPS "+fpsValue,34,60);
     ctx.fillStyle="#a9c9ff"; ctx.textAlign="right"; ctx.font="700 12px Segoe UI, sans-serif";
     ctx.fillText(`COMBO  ${combo}`,width-34,39);
-    drawField(); drawNotes(); drawEffects();
+    drawField(); drawLiveStats(); drawNotes(); drawEffects();
   }
 
   function frame(now) {
