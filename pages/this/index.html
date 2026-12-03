@@ -1193,7 +1193,7 @@ const blockGameContextMenu = event => {
   function editorUndo(){if(!editorUndoStack.length)return;editorRedoStack.push(editorHistoryState());editorHistoryRestore(editorUndoStack.pop());editorSetStatus("undid last chart edit.");}
   function editorRedo(){if(!editorRedoStack.length)return;editorUndoStack.push(editorHistoryState());editorHistoryRestore(editorRedoStack.pop());editorSetStatus("redid chart edit.");}
   let editorPreviewAudio=null,editorPreviewing=false,editorPreviewFrameId=0,editorPreviewPlayhead=null,editorPreviewHoldScrollUntil=0;
-  const EDITOR_BEAT_PX=32,EDITOR_PATH_POINTS=13,EDITOR_EDITABLE_PATH_POINTS=[2,5,8,10];
+  const EDITOR_BEAT_PX=32,EDITOR_PATH_POINTS=13;
   const clampEditor=(v,min,max)=>Math.max(min,Math.min(max,v));
   const editorBeatPx=()=>EDITOR_BEAT_PX*editorZoom;
   const editorBeatSeconds=()=>60/clampEditor(Number(editor.bpm.value)||120,30,300);
@@ -1313,7 +1313,7 @@ const blockGameContextMenu = event => {
       editorNotes=doc.notes.map(n=>({beat:Math.max(0,Number(n.beat)||0),lane:clampEditor(Number(n.lane)||0,0,2),
         type:["tap","hold","slide","start"].includes(n.type)?n.type:"tap",
         durationBeats:(n.type==="tap"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
-        ...(n.type==="slide"?{pathPositions:Array.isArray(n.pathPositions)?n.pathPositions.slice(0,13):Array(13).fill(Number(n.lane)||0)}:{})}));
+        ...(n.type==="slide"?{pathPositions:Array.isArray(n.pathPositions)?n.pathPositions.slice(0,64):Array(13).fill(Number(n.lane)||0)}:{})}));
       editorAudioName=doc.audio?.name||"";editorAudioData=doc.audio?.data||null;editorSongDuration=Number(doc.duration)||0;
       if(!editorAudioData&&doc.audio?.storage==="indexeddb"){
         const saved=await editorLoadAudio();
@@ -1379,11 +1379,12 @@ const blockGameContextMenu = event => {
   function editorUpdateSvg(slide){
     const note=editorNotes[Number(slide.dataset.noteIndex)];if(!note)return;
     const poly=slide.querySelector(".slide-line");
-    poly.setAttribute("points",note.pathPositions.map((p,i)=>{const q=editorSvgPoint(p,i);return q.x+","+q.y;}).join(" "));
+    poly.setAttribute("points",note.pathPositions.map((p,i)=>{const q={x:editorLanePercent(p)*10,y:i/Math.max(1,note.pathPositions.length-1)*1200};return q.x+","+q.y;}).join(" "));
     slide.querySelectorAll("[data-path-point]").forEach(handle=>{
       const i=Number(handle.dataset.pathPoint);
+      if(note.pathPositions[i]===undefined)return;
       handle.style.left=editorLanePercent(note.pathPositions[i])+"%";
-      handle.style.top=(i/(EDITOR_PATH_POINTS-1)*100)+"%";
+      handle.style.top=(i/Math.max(1,note.pathPositions.length-1)*100)+"%";
     });
     const start=slide.querySelector("[data-slide-duration]");
     if(start)start.style.left=editorLanePercent(note.pathPositions[0])+"%";
@@ -1443,20 +1444,23 @@ const blockGameContextMenu = event => {
         svg.setAttribute("viewBox","0 0 1000 1200");svg.setAttribute("preserveAspectRatio","none");
         const poly=document.createElementNS("http://www.w3.org/2000/svg","polyline");
         poly.setAttribute("class","slide-line");
-        poly.setAttribute("points",note.pathPositions.map((p,i)=>{const q=editorSvgPoint(p,i);return q.x+","+q.y;}).join(" "));
+        poly.setAttribute("points",note.pathPositions.map((p,i)=>{const q={x:((p+1.5)/5)*1000,y:i/Math.max(1,note.pathPositions.length-1)*1200};return q.x+","+q.y;}).join(" "));
         svg.appendChild(poly);slide.appendChild(svg);
         if(selected){
-          EDITOR_EDITABLE_PATH_POINTS.forEach(i=>{
+          note.pathPositions.forEach((position,i)=>{
+            if(i===0)return;
             const handle=document.createElement("div");handle.className="slide-editor-point";
-            handle.dataset.pathPoint=String(i);handle.style.left=editorLanePercent(note.pathPositions[i])+"%";
-            handle.style.top=(i/(EDITOR_PATH_POINTS-1)*100)+"%";handle.title="drag to lane or halfway position";
+            handle.dataset.pathPoint=String(i);handle.style.left=editorLanePercent(position)+"%";
+            handle.style.top=(i/Math.max(1,note.pathPositions.length-1)*100)+"%";
+            handle.title=i===note.pathPositions.length-1?"drag to change ending dot":"drag to move · right-click to remove";
             slide.appendChild(handle);
           });
           const start=document.createElement("div");start.className="slide-editor-point duration";
           start.dataset.slideDuration="true";start.style.left=editorLanePercent(note.pathPositions[0])+"%";
           start.style.top="0%";start.title="drag to change slide duration";slide.appendChild(start);
           const star=document.createElement("div");star.className="slide-editor-point star";
-          star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="slide hit lane";slide.appendChild(star);
+          star.dataset.pathPoint=String(note.pathPositions.length-1);
+          star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="drag to change ending dot";slide.appendChild(star);
         }else{
           const star=document.createElement("div");star.className="slide-editor-point star";
           star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="slide hit lane";slide.appendChild(star);
@@ -1509,6 +1513,25 @@ const blockGameContextMenu = event => {
     try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
     editorDraw();
   }
+  editor.timeline.addEventListener("contextmenu",event=>{
+    const handle=event.target.closest("[data-path-point]");
+    if(!handle)return;
+    const slide=handle.closest("[data-note-index]");if(!slide)return;
+    const note=editorNotes[Number(slide.dataset.noteIndex)];if(!note||note.type!=="slide")return;
+    const index=Number(handle.dataset.pathPoint);
+    if(index<=0||index>=note.pathPositions.length-1){event.preventDefault();editorSetStatus("the start and ending dots cannot be removed.");return;}
+    event.preventDefault();editorHistoryPush();note.pathPositions.splice(index,1);
+    editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();editorSetStatus("slide dot removed.");
+  });
+  editor.timeline.addEventListener("dblclick",event=>{
+    const slide=event.target.closest(".chart-slide");if(!slide)return;
+    const note=editorNotes[Number(slide.dataset.noteIndex)];if(!note||note.type!=="slide"||note.pathPositions.length>=64)return;
+    const rect=slide.getBoundingClientRect(),x=clampEditor((event.clientX-rect.left)/Math.max(1,rect.width)*5-1.5,-1,3);
+    const y=clampEditor((event.clientY-rect.top)/Math.max(1,rect.height),0,1);
+    const insertAt=clampEditor(Math.round(y*(note.pathPositions.length-1)),1,note.pathPositions.length-1);
+    event.preventDefault();editorHistoryPush();note.pathPositions.splice(insertAt,0,editorSnapSlidePosition(x));
+    editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();editorSetStatus("slide dot added. drag it to shape the path.");
+  });
   editor.timeline.addEventListener("pointerdown",event=>{
     editorPreviewHoldScrollUntil=performance.now()+1200;
     const target=event.target.closest("[data-note-index]");
@@ -1538,6 +1561,7 @@ const blockGameContextMenu = event => {
     if(editorDrag.type==="path"){
       const raw=point.x/Math.max(1,rect.width)*5-1.5;
       note.pathPositions[editorDrag.pointIndex]=editorSnapSlidePosition(raw);
+      if(editorDrag.pointIndex===note.pathPositions.length-1)note.lane=clampEditor(Math.round(note.pathPositions[editorDrag.pointIndex]),0,2);
     }else if(editorDrag.type==="hold-duration"){
       note.durationBeats=Math.max(snap,beat-note.beat);
       editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
@@ -1549,7 +1573,7 @@ const blockGameContextMenu = event => {
       const col=clampEditor(Math.floor(point.x/Math.max(1,rect.width)*5),1,3);
       const lane=col-1,delta=lane-note.lane;
       if(delta&&note.type==="slide"){
-        note.pathPositions=note.pathPositions.map(p=>editorSnapSlidePosition(p+delta));note.pathPositions[12]=lane;
+        note.pathPositions=note.pathPositions.map(p=>editorSnapSlidePosition(p+delta));note.pathPositions[note.pathPositions.length-1]=lane;
       }
       note.lane=lane;
     }
@@ -1653,7 +1677,7 @@ const blockGameContextMenu = event => {
     else{
       const nextLane=clampEditor(note.lane+(event.key==="ArrowRight"?1:-1),0,2),delta=nextLane-note.lane;
       if(note.type==="slide"){
-        note.pathPositions=note.pathPositions.map(p=>editorSnapSlidePosition(p+delta));note.pathPositions[12]=nextLane;
+        note.pathPositions=note.pathPositions.map(p=>editorSnapSlidePosition(p+delta));note.pathPositions[note.pathPositions.length-1]=nextLane;
       }
       note.lane=nextLane;
     }
