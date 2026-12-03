@@ -125,7 +125,12 @@
     .editor-shell[hidden]{display:none}
     .editor-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
     .editor-head h2{font-size:17px;margin:0}.editor-head p{font-size:11px;color:var(--muted);margin:2px 0 0}
+    .editor-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+    .editor-section{min-width:0;padding:11px 12px;border:1px solid #2d3b54;border-radius:9px;background:#0e1624}
+    .editor-section h3{margin:0 0 9px;color:#dce8ff;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
     .editor-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.editor-tools label{display:grid;gap:4px;color:#9eacc5;font-size:10px}
+    .editor-view-section{margin:0 0 10px}.editor-view-section .editor-zoom-tools{margin:0}
+    @media(max-width:700px){.editor-settings-grid{grid-template-columns:1fr}.editor-section{padding:10px}}
     .editor-tools input,.editor-tools select,.editor-actions button,.editor-head button,#editor-toggle,.editor-mode button{background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:7px;padding:7px 9px;font:12px "Segoe UI",system-ui}
     .editor-tools input[type=number]{width:78px}.editor-tools input[type=file]{max-width:190px}
     .editor-zoom-tools{align-items:center;margin-top:8px;color:#9eacc5;font-size:11px}.editor-zoom-tools input{width:180px;vertical-align:middle;accent-color:#91baff}
@@ -216,17 +221,31 @@
 
     <section class="editor-shell" id="chart-editor" hidden>
       <div class="editor-head"><div><h2>chart studio · .spd3</h2><p>beat 1 starts at the bottom. drag slide points to one of the lanes or halfway positions. preview scrolls with the song.</p></div><button type="button" id="editor-close">close editor</button></div>
-      <div class="editor-tools">
-        <label>music file<input id="chart-audio" type="file" accept="audio/*"></label>
-        <label>chart name<input id="chart-name" type="text" value="untitled chart" maxlength="64"></label>
-        <label>BPM<input id="chart-bpm" type="number" min="30" max="300" value="120"></label>
-        <label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
-        <label>snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
-        <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="flick">flick</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select></label>
-        <label>flick direction<select id="flick-direction"><option value="1">right →</option><option value="-1">left ←</option><option value="any">any direction ↗</option></select></label><label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
-        <label>slide beginning<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
+      <div class="editor-settings-grid">
+        <section class="editor-section">
+          <h3>song settings</h3>
+          <div class="editor-tools">
+            <label>music file<input id="chart-audio" type="file" accept="audio/*"></label>
+            <label>chart name<input id="chart-name" type="text" value="untitled chart" maxlength="64"></label>
+            <label>BPM<input id="chart-bpm" type="number" min="30" max="300" value="120"></label>
+            <label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
+            <label>snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
+          </div>
+        </section>
+        <section class="editor-section">
+          <h3>note settings</h3>
+          <div class="editor-tools">
+            <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="flick">flick</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select></label>
+            <label>flick direction<select id="flick-direction"><option value="1">right →</option><option value="-1">left ←</option><option value="any">any direction ↗</option></select></label>
+            <label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
+            <label>slide beginning<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
+          </div>
+        </section>
       </div>
-      <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
+      <section class="editor-section editor-view-section">
+        <h3>timeline view</h3>
+        <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
+      </section>
       <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button></div>
       <div class="editor-actions">
         <button type="button" id="chart-record" class="primary">record chart</button><button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button><button type="button" id="chart-retime">retime to BPM</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-duplicate">duplicate selected</button><button type="button" id="chart-quantize">quantize selected</button><button type="button" id="chart-clear">clear chart</button><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button>
