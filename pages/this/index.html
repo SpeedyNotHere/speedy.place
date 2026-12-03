@@ -492,10 +492,10 @@ const blockGameContextMenu = event => {
   }
   function slideCompletionGrade(progress) {
     const p = Math.max(0, Math.min(1, progress));
-    if (p >= .985) return "CRIT";
-    if (p >= .97) return "PERFECT";
-    if (p >= .85) return "GREAT";
-    if (p >= .70) return "GOOD";
+    if (p >= .995) return "CRIT";
+    if (p >= .985) return "PERFECT";
+    if (p >= .92) return "GREAT";
+    if (p >= .80) return "GOOD";
     return "MISS";
   }
   function spawnEffect(x,y,label,color) {
@@ -855,7 +855,7 @@ const blockGameContextMenu = event => {
     const previousAlpha=ctx.globalAlpha;
     const tracingCorrectly=active && !slideFailed && slideOffPathSince===null;
     if(tracingCorrectly) {
-      const flicker=.78+.22*(.5+.5*Math.sin(elapsed*Math.PI*2*13));
+      const flicker=.94+.06*(.5+.5*Math.sin(elapsed*Math.PI*2*13));
       ctx.globalAlpha=previousAlpha*flicker;
     }
     const routeHeight=slideOffsets(path.length-1,note);
@@ -867,8 +867,8 @@ const blockGameContextMenu = event => {
     }
     ctx.lineCap="round";ctx.lineJoin="round";
     ctx.strokeStyle=active?"#342b18":"#24201a";ctx.lineWidth=active?32:28;ctx.stroke();
-    ctx.strokeStyle=active?"#ffe17a":"#c6a64e";ctx.lineWidth=active?28:24;ctx.stroke();
-    ctx.fillStyle=active?"#ffe17a":"#c6a64e";
+    ctx.strokeStyle=active?(tracingCorrectly?"#fff0a6":"#ffe17a"):"#c6a64e";ctx.lineWidth=active?28:24;ctx.stroke();
+    ctx.fillStyle=active?(tracingCorrectly?"#fff0a6":"#ffe17a"):"#c6a64e";
     for(let i=0;i<path.length;i+=3){
       const x=slideLaneX(path[i][1]),y=headY+slideOffsets(i,note);
       ctx.beginPath();ctx.arc(x,y,active?6:4,0,Math.PI*2);ctx.fill();
