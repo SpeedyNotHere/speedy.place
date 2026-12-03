@@ -155,11 +155,11 @@
     .hold-length-handle{position:absolute;left:50%;top:0;width:18px;height:8px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:7px;background:#91baff;cursor:ns-resize;z-index:7;touch-action:none}
     .chart-slide{position:absolute;left:0;right:0;z-index:4;overflow:visible;touch-action:none}
     .chart-slide svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;touch-action:none}
-    .chart-slide .slide-line{fill:none;stroke:#ff78b5;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:stroke;filter:drop-shadow(0 0 2px #ff5ca888)}
-    .chart-slide.selected .slide-line{stroke:#ffb6d6;stroke-width:9;filter:drop-shadow(0 0 5px #ff4f9c)}
-    .slide-editor-point{position:absolute;width:14px;height:14px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff;background:#ff83ba;z-index:6;cursor:ew-resize;touch-action:none;box-shadow:0 0 0 2px #6e2448,0 0 8px #ff5caa99}
-    .slide-editor-point.duration{width:16px;height:16px;background:#ffd3e5;border-color:#fff;cursor:ns-resize;box-shadow:0 0 0 2px #a33c70}
-    .slide-editor-point.star{width:18px;height:18px;background:#ffb8d5;border-color:#fff;cursor:grab;pointer-events:auto;z-index:20;touch-action:none;box-shadow:0 0 0 2px #8d315c,0 0 8px #ff5caa}.slide-editor-point.end{width:20px;height:20px;background:#ff4f9c;border-color:#fff;cursor:grab;pointer-events:auto;z-index:22;touch-action:none;box-shadow:0 0 0 2px #6e2448,0 0 10px #ff4f9c}
+    .chart-slide .slide-line{fill:none;stroke:#c6a64e;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:stroke}
+    .chart-slide.selected .slide-line{stroke:#ffe17a;stroke-width:7}
+    .slide-editor-point{position:absolute;width:13px;height:13px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff0be;background:#c6a64e;z-index:6;cursor:ew-resize;touch-action:none;box-shadow:0 0 5px #0009}
+    .slide-editor-point.duration{width:16px;height:16px;background:#ffe17a;border-color:#fff;cursor:ns-resize}
+    .slide-editor-point.star{width:18px;height:18px;background:#ffe17a;border-color:#fff;cursor:grab;pointer-events:auto;z-index:20;touch-action:none;box-shadow:0 0 5px #0009}.slide-editor-point.end{width:20px;height:20px;background:#c6a64e;border-color:#fff3c4;cursor:grab;pointer-events:auto;z-index:22;touch-action:none;box-shadow:0 0 5px #0009}
     .editor-marquee{position:absolute;border:1px solid #91baff;background:#91baff22;z-index:30;pointer-events:none;box-shadow:0 0 0 1px #91baff44}
     .chart-playhead{position:absolute;left:0;right:0;height:2px;background:#fff;box-shadow:0 0 8px #91baff;z-index:20;pointer-events:none}
     .editor-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#8292ad;font-size:10px;margin-top:8px}
@@ -1268,7 +1268,7 @@ const blockGameContextMenu = event => {
     mouseX=event.clientX-rect.left;
     mouseY=event.clientY-rect.top;
     if (activeSlide && state==="playing") updateSlideProgress(mouseX,mouseY);
-    if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){const dx=mouseX-activeFlick.pointerOriginX;if(Math.abs(dx)>=42&&gameTime()-activeFlick.activatedAt<=.18){const direction=dx<0?-1:1;const grade=timingGrade(gameTime()-activeFlick.hitTime);finishNote(activeFlick,direction===activeFlick.direction?(grade==="MISS"?"GOOD":grade):"MISS","flick");}}
+    if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){const dx=mouseX-activeFlick.pointerOriginX;if(Math.abs(dx)>=90&&gameTime()-activeFlick.activatedAt<=.18){const direction=dx<0?-1:1;const grade=timingGrade(gameTime()-activeFlick.hitTime);finishNote(activeFlick,direction===activeFlick.direction?(grade==="MISS"?"GOOD":grade):"MISS","flick");}}
   }
   window.addEventListener("pointermove",pointerPosition,{passive:true});
   canvas.addEventListener("pointermove",event=>{if(chartRecording&&recordingSlide)recorderSampleSlide(event);},{passive:false});
