@@ -1070,6 +1070,12 @@ const blockGameContextMenu = event => {
   }
   function drawSlideRoute(note, active) {
     const path=note.path;
+    const previousAlpha=ctx.globalAlpha;
+    const tracingCorrectly=active && !slideFailed && slideOffPathSince===null;
+    if(tracingCorrectly) {
+      const flicker=.78+.22*(.5+.5*Math.sin(elapsed*Math.PI*2*13));
+      ctx.globalAlpha=previousAlpha*flicker;
+    }
     const routeHeight=slideOffsets(path.length-1,note);
     const headY=judgeY-routeHeight-(note.hitTime-elapsed)*NOTE_SPEED;
     ctx.beginPath();
@@ -1086,6 +1092,7 @@ const blockGameContextMenu = event => {
       ctx.beginPath();ctx.arc(x,y,active?6:4,0,Math.PI*2);ctx.fill();
     }
     if(path.length){const i=path.length-1;drawStar(slideLaneX(path[i][1]),headY+slideOffsets(i,note),17,YELLOW);}
+    ctx.globalAlpha=previousAlpha;
   }
   function noteRange(fromTime,toTime) {
     let lo=0,hi=notes.length;
