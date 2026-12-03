@@ -625,7 +625,7 @@ const blockGameContextMenu = event => {
     // A nearby hold must not steal a tap that is closer to the press time.
     const note = candidates.sort((a,b) => Math.abs(a.hitTime-elapsed)-Math.abs(b.hitTime-elapsed) ||
       (a.kind==="tap"?-1:b.kind==="tap"?1:0))[0];
-    if(note.kind==="flick" && mouseLane()!==lane) return;
+    
     const delta = elapsed - note.hitTime;
     const grade = timingGrade(delta,note.kind);
     if (grade === "MISS") return;
@@ -1318,7 +1318,7 @@ const blockGameContextMenu = event => {
         flick.swipeFurthest=Math.max(flick.swipeFurthest,progress);
         if(flick.swipeFurthest-progress>=20){
           flick.pointerOriginX=mouseX;flick.swipeStartX=null;flick.swipeStartedAt=null;flick.swipeFurthest=0;
-        }else if(progress>=90){
+        }else if(progress>=100){
           const grade=timingGrade(flick.swipeStartedAt-flick.hitTime,"flick"),direction=flick.direction,born=now;
           flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction,born},{full:true,y:judgeY-7,direction,born});
           finishNote(flick,grade,"flick");
