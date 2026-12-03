@@ -1570,7 +1570,7 @@ const blockGameContextMenu = event => {
     recorderFinishKeyInputs(gameTime());if(recordingSlide)recorderFinishSlide(gameTime());
     chartRecording=false;recordingKeys.clear();recordingSlide=null;document.getElementById("record-stop").hidden=true;
     audio.pause();state="ready";pressedKeys.clear();activeHolds.clear();activeSlide=null;updateMobileButtons();
-    editorNotes.push(...recordedChartNotes);recordedChartNotes=[];editorSort();editorDraw();editorSaveLocal();
+    editorNotes.push(...recordedChartNotes);if(customChart)customChart.notes=editorNotes.map(n=>({...n,pathPositions:n.pathPositions?[...n.pathPositions]:undefined}));recordedChartNotes=[];editorSort();if(customChart)customChart.notes=editorNotes.map(n=>({...n,pathPositions:n.pathPositions?[...n.pathPositions]:undefined}));editorDraw();editorSaveLocal();
     document.getElementById("chart-record").textContent="record chart";
     document.getElementById("chart-editor").hidden=false;
     document.getElementById("editor-toggle").textContent="hide chart studio";
