@@ -142,6 +142,7 @@
     .slide-editor-point{position:absolute;width:13px;height:13px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff0be;background:#a9c9ff;z-index:6;cursor:ew-resize;touch-action:none;box-shadow:0 0 5px #0009}
     .slide-editor-point.duration{width:16px;height:16px;background:#91baff;border-color:#fff;cursor:ns-resize}
     .slide-editor-point.star{width:17px;height:17px;background:#ffd45e;border-color:#fff4bf;cursor:default;pointer-events:none}
+    .editor-marquee{position:absolute;border:1px solid #91baff;background:#91baff22;z-index:30;pointer-events:none;box-shadow:0 0 0 1px #91baff44}
     .chart-playhead{position:absolute;left:0;right:0;height:2px;background:#fff;box-shadow:0 0 8px #91baff;z-index:20;pointer-events:none}
     .editor-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#8292ad;font-size:10px;margin-top:8px}
     .editor-note{color:#a9c9ff}#editor-toggle{margin-top:5px;background:#1b2c44;border-color:#47658c}
@@ -1183,6 +1184,7 @@ const blockGameContextMenu = event => {
     preview:document.getElementById("chart-preview")
   };
   let editorNotes=[],editorAudioData=null,editorAudioName="",editorSelected=-1,editorMode="cursor";
+  let editorSelection=new Set(),editorMarquee=null;
   let editorSongDuration=0,editorDrag=null,editorZoom=1;
   const editorUndoStack=[],editorRedoStack=[];
   const EDITOR_HISTORY_LIMIT=100;
@@ -1412,7 +1414,7 @@ const blockGameContextMenu = event => {
     timeline.style.backgroundImage="repeating-linear-gradient(to top, transparent 0px, transparent "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+beatLine+"px)";
     timeline.style.backgroundPosition="left bottom";
     editorNotes.forEach((note,index)=>{
-      const selected=index===editorSelected,beat=Math.max(0,Number(note.beat)||0);
+      const selected=index===editorSelected||editorSelection.has(index),beat=Math.max(0,Number(note.beat)||0);
       if(note.type==="start"){
         const el=document.createElement("div");el.className="chart-note chart-start"+(selected?" selected":"");
         el.dataset.noteIndex=index;el.style.left="4%";el.style.width="92%";
@@ -1507,6 +1509,7 @@ const blockGameContextMenu = event => {
       type="path";pointIndex=Number(target.dataset.pathPoint);
     }else if(target?.dataset.slideDuration&&note.type==="slide")type="slide-duration";
     else if(target?.dataset.holdLength&&note.type==="hold")type="hold-duration";
+    editorSelection=new Set([index]);
     editorDrag={type,note,pointIndex,pointerId:event.pointerId,beatOffset:note.beat-editorBeatFromY(point.y)};
     editorPreviewHoldScrollUntil=performance.now()+1400;
     event.preventDefault();
@@ -1542,7 +1545,18 @@ const blockGameContextMenu = event => {
       const handle=event.target.closest("[data-path-point],[data-slide-duration],[data-hold-length]");
       editorStartDrag(event,handle,index);return;
     }
-    if(editorMode==="cursor"){editorSelected=-1;editorDraw();return;}
+    if(editorMode==="cursor"){
+      event.preventDefault();
+      const point=editorEventPoint(event);
+      editorSelection.clear();editorSelected=-1;
+      editorMarquee={pointerId:event.pointerId,startX:point.x,startY:point.y,x:point.x,y:point.y};
+      const box=document.createElement("div");box.className="editor-marquee";box.id="editor-marquee";
+      box.style.left=point.x+"px";box.style.top=point.y+"px";box.style.width="0px";box.style.height="0px";
+      editor.timeline.appendChild(box);
+      try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
+      editorDraw();
+      return;
+    }
     if(editorMode!=="draw")return;
     event.preventDefault();
     const point=editorEventPoint(event),rect=editor.timeline.getBoundingClientRect();
@@ -1551,6 +1565,13 @@ const blockGameContextMenu = event => {
     editorAddNote(editorBeatFromY(point.y),col-1);
   });
   document.addEventListener("pointermove",event=>{
+    if(editorMarquee&&editorMarquee.pointerId===event.pointerId){
+      const point=editorEventPoint(event),m=editorMarquee;
+      m.x=point.x;m.y=point.y;
+      const box=editor.timeline.querySelector("#editor-marquee");
+      if(box){box.style.left=Math.min(m.startX,m.x)+"px";box.style.top=Math.min(m.startY,m.y)+"px";box.style.width=Math.abs(m.x-m.startX)+"px";box.style.height=Math.abs(m.y-m.startY)+"px";}
+      return;
+    }
     if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
     const note=editorDrag.note,index=editorNotes.indexOf(note);
     if(index<0){editorDrag=null;return;}
@@ -1583,6 +1604,28 @@ const blockGameContextMenu = event => {
     editorSelected=index;editorDraw();
   });
   document.addEventListener("pointerup",event=>{
+    if(editorMarquee&&editorMarquee.pointerId===event.pointerId){
+      const m=editorMarquee;editorMarquee=null;
+      const left=Math.min(m.startX,m.x),right=Math.max(m.startX,m.x),top=Math.min(m.startY,m.y),bottom=Math.max(m.startY,m.y);
+      const beatAt=y=>(editor.timeline.clientHeight-12-y)/editorBeatPx();
+      editorSelection.clear();
+      if(Math.abs(m.x-m.startX)>4||Math.abs(m.y-m.startY)>4){
+        editorNotes.forEach((note,index)=>{
+          const beat=Number(note.beat)||0,lane=Number(note.lane)||0;
+          let points=[];
+          if(note.type==="slide"){
+            points=note.pathPositions.map((p,i)=>({x:editorLanePercent(p)/100*editor.timeline.clientWidth,y:editor.timeline.clientHeight-12-(beat+note.durationBeats*(i/Math.max(1,note.pathPositions.length-1)))*editorBeatPx()}));
+          }else{
+            points=[{x:editorLanePercent(lane)/100*editor.timeline.clientWidth,y:editor.timeline.clientHeight-12-beat*editorBeatPx()}];
+            if(note.type==="hold")points.push({x:points[0].x,y:editor.timeline.clientHeight-12-(beat+note.durationBeats)*editorBeatPx()});
+          }
+          if(points.some(p=>p.x>=left&&p.x<=right&&p.y>=top&&p.y<=bottom))editorSelection.add(index);
+        });
+      }
+      editorSelected=editorSelection.size?Math.min(...editorSelection):-1;
+      try{if(editor.timeline.hasPointerCapture(event.pointerId))editor.timeline.releasePointerCapture(event.pointerId);}catch(_){}
+      editorDraw();editorSetStatus(editorSelection.size+" note"+(editorSelection.size===1?"":"s")+" selected.");return;
+    }
     if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
     const selectedNote=editorDrag.note;editorDrag=null;editorSort();
     if(selectedNote)editorSelected=editorNotes.indexOf(selectedNote);
@@ -1590,6 +1633,7 @@ const blockGameContextMenu = event => {
     editorDraw();editorSaveLocal();editorSetStatus("note updated.");
   });
   document.addEventListener("pointercancel",event=>{
+    if(editorMarquee&&editorMarquee.pointerId===event.pointerId){editorMarquee=null;editorDraw();return;}
     if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
     editorDrag=null;editorDraw();
   });
