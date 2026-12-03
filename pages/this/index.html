@@ -715,7 +715,7 @@ const blockGameContextMenu = event => {
     if (bestDistance<=SLIDE_TRACE_RADIUS && bestIndex>slideProgress) slideProgress=bestIndex;
     if (bestDistance>SLIDE_TRACE_RADIUS) {
       if (slideOffPathSince===null) slideOffPathSince=elapsed;
-      slideFailed=(elapsed-slideOffPathSince)>.55;
+      slideFailed=(elapsed-slideOffPathSince)>(.55/3);
     } else {
       slideOffPathSince=null;
       slideFailed=false;
