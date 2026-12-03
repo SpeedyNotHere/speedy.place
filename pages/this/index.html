@@ -618,8 +618,13 @@ const blockGameContextMenu = event => {
       releasedHold.lastHeldAt = elapsed;
       return;
     }
-    const candidates = notes.filter(note => note.lane === lane && !note.judged && note.state === "waiting" &&
-      Math.abs(note.hitTime-elapsed) <= (note.kind === "hold" ? .28 : .12));
+    const candidates = notes.filter(note => {
+      const slideHeadLane = note.kind === "slide" && note.path?.length
+        ? Math.max(0, Math.min(2, Math.round(note.path[note.path.length-1][1])))
+        : note.lane;
+      return slideHeadLane === lane && !note.judged && note.state === "waiting" &&
+        Math.abs(note.hitTime-elapsed) <= (note.kind === "hold" ? .28 : .12);
+    });
     if (!candidates.length) return;
     // Resolve overlapping tap/hold windows by nearest scheduled hit time.
     // A nearby hold must not steal a tap that is closer to the press time.
