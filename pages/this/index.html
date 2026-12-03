@@ -1099,15 +1099,18 @@ const blockGameContextMenu = event => {
   function drawEffects() {
     for(const sweep of flickSweeps){
       const age=Math.max(0,elapsed-sweep.born),duration=sweep.full?.36:.24,progress=Math.min(1,age/duration),fade=1-progress;
-      ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fade*(sweep.full?.13:.22);ctx.lineCap="round";
+      ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fade*(sweep.full?.055:.22);ctx.lineCap="round";
       if(sweep.full){
         const span=width*.72;
         const center=(sweep.direction>0?-span:width+span)+sweep.direction*progress*(width+span*2);
-        for(let i=0;i<9;i++){
-          const y=sweep.y+(i-4)*9,tail=center-sweep.direction*span*.5;
-          ctx.strokeStyle=i%2?"#f08bb8":"#ffd0e4";ctx.lineWidth=i===3||i===4||i===5?2.8:1.5;
-          ctx.beginPath();ctx.moveTo(tail,y+8);
-          ctx.quadraticCurveTo(center,y-9+(i%3)*5,center+sweep.direction*span*.5,y);
+        for(let i=0;i<29;i++){
+          const y=(i/28)*height;
+          const wave=Math.sin(i*1.73)*height*.018;
+          const tail=center-sweep.direction*span*.5;
+          ctx.strokeStyle=i%3===0?"#ffd0e4":"#f08bb8";
+          ctx.lineWidth=i%5===0?2.2:1.15;
+          ctx.beginPath();ctx.moveTo(tail,y+wave+height*.025);
+          ctx.quadraticCurveTo(center,y-wave-height*.018,center+sweep.direction*span*.5,y+wave);
           ctx.stroke();
         }
       }else{
