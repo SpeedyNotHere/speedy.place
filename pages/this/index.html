@@ -1102,9 +1102,10 @@ const blockGameContextMenu = event => {
       ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fade*(sweep.full?.055:.22);ctx.lineCap="round";
       if(sweep.full){
         const bandWidth=width*.32;
-        const left=sweep.direction>0
-          ? -bandWidth+progress*(width+bandWidth)
-          : width-progress*(width+bandWidth);
+        const startLeft=sweep.direction>0?width*.2:width*.8-bandWidth;
+        const endLeft=sweep.direction>0?width: -bandWidth;
+        const left=startLeft+(endLeft-startLeft)*progress;
+        const edgeFade=Math.min(1,progress/.15,(1-progress)/.15);
         const gradient=ctx.createLinearGradient(left,0,left+bandWidth,0);
         if(sweep.direction>0){
           gradient.addColorStop(0,"rgba(240,139,184,0)");
@@ -1113,7 +1114,7 @@ const blockGameContextMenu = event => {
           gradient.addColorStop(0,"rgba(240,139,184,0.075)");
           gradient.addColorStop(1,"rgba(240,139,184,0)");
         }
-        ctx.globalAlpha=fade;
+        ctx.globalAlpha=edgeFade;
         ctx.fillStyle=gradient;
         ctx.fillRect(left,0,bandWidth,height);
       }else{
