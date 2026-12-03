@@ -856,9 +856,9 @@ const blockGameContextMenu = event => {
     const path=note.path;
     const previousAlpha=ctx.globalAlpha;
     const tracingCorrectly=active && !slideFailed && slideOffPathSince===null;
-    if(tracingCorrectly) {
-      const flicker=.94+.06*(.5+.5*Math.sin(elapsed*Math.PI*2*13));
-      ctx.globalAlpha=previousAlpha*flicker;
+    if(active) {
+      const flicker=.68+.32*(.5+.5*Math.sin(elapsed*Math.PI*2*16));
+      ctx.globalAlpha=previousAlpha*(slideFailed?Math.max(.78,flicker):flicker);
     }
     const routeHeight=slideOffsets(path.length-1,note);
     const headY=judgeY-routeHeight-(note.hitTime-elapsed)*NOTE_SPEED;
@@ -868,9 +868,9 @@ const blockGameContextMenu = event => {
       if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
     }
     ctx.lineCap="round";ctx.lineJoin="round";
-    ctx.strokeStyle=active?"#342b18":"#24201a";ctx.lineWidth=active?32:28;ctx.stroke();
-    ctx.strokeStyle=active?(tracingCorrectly?"#fff0a6":"#ffe17a"):"#c6a64e";ctx.lineWidth=active?28:24;ctx.stroke();
-    ctx.fillStyle=active?(tracingCorrectly?"#fff0a6":"#ffe17a"):"#c6a64e";
+    ctx.strokeStyle=active?(slideFailed?"#572307":"#342b18"):"#24201a";ctx.lineWidth=active?32:28;ctx.stroke();
+    ctx.strokeStyle=active?(slideFailed?"#b84b0b":(tracingCorrectly?"#fff0a6":"#ffe17a")):"#c6a64e";ctx.lineWidth=active?28:24;ctx.stroke();
+    ctx.fillStyle=active?(slideFailed?"#c45a12":(tracingCorrectly?"#fff0a6":"#ffe17a")):"#c6a64e";
     for(let i=0;i<path.length;i+=3){
       const x=slideLaneX(path[i][1]),y=headY+slideOffsets(i,note);
       ctx.beginPath();ctx.arc(x,y,active?6:4,0,Math.PI*2);ctx.fill();
@@ -1047,18 +1047,17 @@ const blockGameContextMenu = event => {
     ctx.save();
     ctx.textAlign="center";
     ctx.textBaseline="middle";
-    ctx.globalAlpha=.19;
+    ctx.globalAlpha=.16;
     ctx.fillStyle="#dceaff";
-    ctx.font="800 "+Math.round(Math.min(56,width*.082))+"px Segoe UI, sans-serif";
+    ctx.font="800 "+Math.round(Math.min(51,width*.075))+"px Segoe UI, sans-serif";
     ctx.fillText(accuracy.toFixed(2)+"%",centerX,centerY);
     const age=performance.now()-comboPulseAt;
     const pulse=age<340?Math.exp(-age/92):0;
-    const scaleX=1+pulse*1.15, scaleY=1-pulse*.32;
-    ctx.translate(centerX,centerY+52);
-    ctx.scale(scaleX,scaleY);
-    ctx.globalAlpha=.28;
+    ctx.translate(centerX,centerY+49);
+    ctx.scale(1,1+pulse*1.05);
+    ctx.globalAlpha=.23;
     ctx.fillStyle="#a9c9ff";
-    ctx.font="750 31px Segoe UI, sans-serif";
+    ctx.font="750 29px Segoe UI, sans-serif";
     ctx.fillText(String(combo),0,0);
     ctx.restore();
   }
