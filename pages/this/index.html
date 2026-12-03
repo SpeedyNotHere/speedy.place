@@ -1493,8 +1493,9 @@ const blockGameContextMenu = event => {
       const doc=JSON.parse(raw);if(doc.format!=="spd3"||!Array.isArray(doc.notes))return false;
       editor.name.value=doc.name||"untitled chart";editor.bpm.value=doc.bpm||120;editorTimingBpm=Number(doc.bpm)||120;editor.offset.value=doc.offset||0;
       editorNotes=doc.notes.map(n=>({beat:Math.max(0,Number(n.beat)||0),lane:clampEditor(Number(n.lane)||0,0,2),
-        type:["tap","hold","slide","start"].includes(n.type)?n.type:"tap",
-        durationBeats:(n.type==="tap"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
+        type:["tap","flick","hold","slide","start"].includes(n.type)?n.type:"tap",
+        direction:Number(n.direction)<0?-1:1,
+        durationBeats:(n.type==="tap"||n.type==="flick"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
         ...(n.type==="slide"?{pathPositions:Array.isArray(n.pathPositions)?n.pathPositions.slice(0,64):Array(13).fill(Number(n.lane)||0)}:{})}));
       editorAudioName=doc.audio?.name||"";editorAudioData=doc.audio?.data||null;editorSongDuration=Number(doc.duration)||0;
       if(!editorAudioData&&doc.audio?.storage==="indexeddb"){
