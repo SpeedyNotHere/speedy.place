@@ -739,7 +739,19 @@ const blockGameContextMenu = event => {
       if(!note.judged&&note.state==="waiting"&&elapsed>note.hitTime+(note.kind==="hold"?.28:.12))finishNote(note,"MISS","late");
     }
     for(const note of activeHolds.values()){
-      if(note.judged||elapsed<note.hitTime+note.duration)continue;
+      if(note.judged)continue;
+      if(note.state==="holding"&&pressedKeys.has(LANE_KEYS[note.lane])&&elapsed-(note.lastSparkAt??-Infinity)>=.04){
+        for(let i=0;i<7;i++){
+          const angle=-Math.PI/2+(Math.random()-.5)*1.5;
+          const speed=150+Math.random()*250;
+          const life=.24+Math.random()*.28;
+          sparks.push({x:laneX[note.lane]+(Math.random()-.5)*8,y:judgeY+(Math.random()-.5)*3,
+            vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+            life,maxLife:life,size:2+Math.random()*2.4,color:"#48aaff",coreColor:"#d9f3ff"});
+        }
+        note.lastSparkAt=elapsed;
+      }
+      if(elapsed<note.hitTime+note.duration)continue;
       if(note.state==="holding")note.heldDuration=(note.heldDuration||0)+Math.max(0,elapsed-(note.lastHeldAt??elapsed));
       finishNote(note,completionGrade((note.heldDuration||0)/Math.max(.001,note.duration)),"hold");
     }
@@ -986,20 +998,20 @@ const blockGameContextMenu = event => {
       ctx.globalCompositeOperation="lighter";
       ctx.globalAlpha=alpha;
       ctx.lineCap="round";
-      ctx.strokeStyle="#ff781c";
+      ctx.strokeStyle=spark.color||"#ff781c";
       ctx.lineWidth=(spark.size||2)*1.8;
       ctx.beginPath();
       ctx.moveTo(spark.x,spark.y);
       ctx.lineTo(tailX,tailY);
       ctx.stroke();
       ctx.globalAlpha=alpha*.95;
-      ctx.strokeStyle="#fff2b8";
+      ctx.strokeStyle=spark.coreColor||"#fff2b8";
       ctx.lineWidth=Math.max(1,(spark.size||2)*.65);
       ctx.beginPath();
       ctx.moveTo(spark.x,spark.y);
       ctx.lineTo(spark.x-(spark.x-tailX)*.48,spark.y-(spark.y-tailY)*.48);
       ctx.stroke();
-      ctx.fillStyle="#fff8d8";
+      ctx.fillStyle=spark.coreColor||"#fff8d8";
       ctx.beginPath();
       ctx.arc(spark.x,spark.y,Math.max(1,(spark.size||2)*.65),0,Math.PI*2);
       ctx.fill();
