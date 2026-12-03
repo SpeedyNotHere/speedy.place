@@ -89,7 +89,7 @@
     @keyframes achievement-pop{from{opacity:0;transform:translateY(12px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
     @keyframes countdown-pop{0%{opacity:0;transform:scale(.48) rotate(-8deg);filter:blur(8px)}55%{opacity:1;transform:scale(1.16) rotate(2deg);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
     .count-number.pop{animation:countdown-pop .48s cubic-bezier(.18,.82,.25,1) both}
-    .home-menu,.home-submenu{display:grid;gap:11px;justify-items:center}
+    .home-menu,.home-submenu{display:grid;gap:11px;justify-items:center}.home-menu[hidden],.home-submenu[hidden]{display:none}
     .home-menu h2,.home-submenu h2{font-size:clamp(27px,6vw,42px);letter-spacing:-1.5px;margin:0;color:#e8efff}
     .home-menu p,.home-submenu p{margin:0 0 8px;color:#9eacc5;font-size:12px}
     .home-menu button,.home-submenu button,.overlay-home{min-width:210px;padding:11px 18px;border:1px solid #405779;border-radius:9px;background:#192a43;color:#edf5ff;font:700 13px "Segoe UI",system-ui;cursor:pointer;transition:transform .16s,background .16s,border-color .16s}
@@ -230,7 +230,7 @@
       <div class="editor-actions">
         <button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button><button type="button" id="chart-retime">retime to BPM</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-clear">clear chart</button><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button>
         <button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">load built-in chart</button>
-        <button type="button" class="primary" id="chart-export">export .spd3</button><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" class="primary" id="chart-play">play this chart</button>
+        <button type="button" class="primary" id="chart-export">export .spd3</button><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" class="primary" id="chart-play">play this chart</button><button type="button" id="chart-select-song">use as selected song</button>
         <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
       </div>
       <div class="snapshot-panel" id="chart-snapshots" hidden>
@@ -1296,10 +1296,10 @@ const blockGameContextMenu = event => {
   let editorSongDuration=0,editorDrag=null,editorZoom=1;
   const editorUndoStack=[],editorRedoStack=[];
   const EDITOR_HISTORY_LIMIT=100;
-  function editorHistoryState(){return {notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),selected:editorSelected,name:editor.name.value,bpm:editor.bpm.value,offset:editor.offset.value,duration:editor.duration.value};}
+  function editorHistoryState(){return {notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),selected:editorSelected,name:editor.name.value,bpm:editor.bpm.value,offset:editor.offset.value,duration:editor.duration.value,timingBpm:editorTimingBpm};}
   function editorHistoryButtons(){document.getElementById("chart-undo").disabled=!editorUndoStack.length;document.getElementById("chart-redo").disabled=!editorRedoStack.length;}
   function editorHistoryPush(){editorUndoStack.push(editorHistoryState());if(editorUndoStack.length>EDITOR_HISTORY_LIMIT)editorUndoStack.shift();editorRedoStack.length=0;editorHistoryButtons();}
-  function editorHistoryRestore(state){editorNotes=state.notes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}));editorSelected=state.selected;editor.name.value=state.name;editor.bpm.value=state.bpm;editor.offset.value=state.offset;editor.duration.value=state.duration;editorSort();editorDraw();editorSaveLocal();editorHistoryButtons();}
+  function editorHistoryRestore(state){editorNotes=state.notes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}));editorSelected=state.selected;editor.name.value=state.name;editor.bpm.value=state.bpm;editorTimingBpm=Number(state.timingBpm)||Number(state.bpm)||120;editor.offset.value=state.offset;editor.duration.value=state.duration;editorSort();editorDraw();editorSaveLocal();editorHistoryButtons();}
   function editorUndo(){if(!editorUndoStack.length)return;editorRedoStack.push(editorHistoryState());editorHistoryRestore(editorUndoStack.pop());editorSetStatus("undid last chart edit.");}
   function editorRedo(){if(!editorRedoStack.length)return;editorUndoStack.push(editorHistoryState());editorHistoryRestore(editorRedoStack.pop());editorSetStatus("redid chart edit.");}
   let editorPreviewAudio=null,editorPreviewing=false,editorPreviewFrameId=0,editorPreviewPlayhead=null,editorPreviewHoldScrollUntil=0;
@@ -1754,12 +1754,14 @@ const blockGameContextMenu = event => {
     const shell=document.getElementById("chart-editor");shell.hidden=!shell.hidden;
     document.getElementById("editor-toggle").textContent=shell.hidden?"open chart studio":"hide chart studio";
     document.getElementById("editor-toggle").setAttribute("aria-expanded",String(!shell.hidden));
-    if(!shell.hidden){editorDraw();requestAnimationFrame(()=>{editor.scroll.scrollTop=editor.scroll.scrollHeight;});}
+    if(!shell.hidden){overlay.hidden=true;editorDraw();requestAnimationFrame(()=>{editor.scroll.scrollTop=editor.scroll.scrollHeight;});}
+    else if(state==="ready")showHomeMenu();
   });
   document.getElementById("editor-close").addEventListener("click",()=>{
     document.getElementById("chart-editor").hidden=true;
     document.getElementById("editor-toggle").textContent="open chart studio";
     document.getElementById("editor-toggle").setAttribute("aria-expanded","false");
+    if(state==="ready")showHomeMenu();
   });
   document.getElementById("chart-delete").addEventListener("click",editorRemoveSelected);
   document.getElementById("chart-clear").addEventListener("click",()=>{
@@ -1967,6 +1969,17 @@ const blockGameContextMenu = event => {
       editorStopPreview();editorSetStatus("music could not play: "+error.message);
     });
   });
+  document.getElementById("chart-select-song").addEventListener("click",()=>{
+    if(editorRestorePending){editorSetStatus("restoring your saved chart and music…");return;}
+    if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 first.");return;}
+    const doc=editorDocument();customChart={...doc,notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}))};
+    audio.pause();audio=new Audio(editorAudioData);audio.preload="auto";audio.volume=Number(playerVolumeEl.value)/100;
+    audio.addEventListener("ended",()=>{if(state==="playing")showResults();});
+    selectedSong="custom";document.getElementById("chart-editor").hidden=true;
+    document.getElementById("editor-toggle").textContent="open chart studio";
+    document.getElementById("editor-toggle").setAttribute("aria-expanded","false");
+    showHomeMenu();editorSetStatus("custom chart saved as the selected song.");
+  });
   document.getElementById("chart-play").addEventListener("click",()=>{
     if(editorRestorePending){editorSetStatus("restoring your saved chart and music…");return;}
     if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 first.");return;}
@@ -2014,7 +2027,7 @@ const blockGameContextMenu = event => {
   });
   document.getElementById("song-open-editor").addEventListener("click",()=>document.getElementById("home-editor").click());
   songBuiltInEl.addEventListener("click",()=>{
-    selectedSong="builtin";customChart=null;audio.pause();audio=new Audio(BUILTIN_AUDIO_URL);audio.preload="auto";audio.volume=Number(playerVolumeEl.value)/100;
+    selectedSong="builtin";audio.pause();audio=new Audio(BUILTIN_AUDIO_URL);audio.preload="auto";audio.volume=Number(playerVolumeEl.value)/100;
     songCurrentLabelEl.textContent="selected: beethoven virus";songBuiltInEl.setAttribute("aria-pressed","true");songCustomEl.setAttribute("aria-pressed","false");
     statusEl.textContent="beethoven virus selected";
   });
