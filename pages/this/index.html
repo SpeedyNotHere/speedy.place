@@ -148,7 +148,7 @@
     .chart-note:active{cursor:grabbing}.chart-note.selected{filter:brightness(1.3);outline:2px solid #fff;outline-offset:2px;z-index:5}
     .chart-start{position:absolute;height:18px;transform:translateY(-50%);border:1px dashed #9ce6b0;border-radius:5px;background:#234a3888;color:#baffce;font:700 10px/16px system-ui;text-align:center;z-index:3;cursor:pointer;box-sizing:border-box}
     .chart-start.selected{outline:2px solid #baffce}
-    .chart-tap{height:calc(14px * var(--editor-zoom,1));width:11.2%;border-radius:5px;border:1px solid #e9f5ff;background:#63b9ff;transform:translate(-50%,-50%);box-shadow:0 0 8px #63b9ff66}
+    .chart-tap{height:calc(14px * var(--editor-zoom,1));width:11.2%;border-radius:5px;border:1px solid #e9f5ff;background:#63b9ff;transform:translate(-50%,-50%);box-shadow:0 0 8px #63b9ff66}.chart-flick{width:15%;height:calc(24px * var(--editor-zoom,1));transform:translate(-50%,-50%);border:2px solid #171018;border-radius:7px;background:#f7a9c6;color:#171018;font:900 18px/1 system-ui;text-align:center;padding-top:1px}
     .chart-hold{width:7.6%;min-height:8px;border:2px solid #63b9ff;border-radius:5px;background:#245c7add;box-shadow:inset 4px 0 #9bdcff;transform:translateX(-50%)}
     .chart-hold:before,.chart-hold:after{content:"";position:absolute;left:-2px;right:-2px;height:4px;background:#9bdcff;border-radius:4px}
     .chart-hold:before{top:0}.chart-hold:after{bottom:0}
@@ -222,8 +222,8 @@
         <label>BPM<input id="chart-bpm" type="number" min="30" max="300" value="120"></label>
         <label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
         <label>snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
-        <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select></label>
-        <label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
+        <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="flick">flick</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select></label>
+        <label>flick direction<select id="flick-direction"><option value="1">right →</option><option value="-1">left ←</option></select></label><label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
         <label>slide beginning<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
       </div>
       <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
@@ -489,6 +489,7 @@ const blockGameContextMenu = event => {
   let chartRecording=false,recordingKeys=new Map(),recordingSlide=null,recordedChartNotes=[];
   let activeHolds = new Map();
   let activeSlide = null;
+  let activeFlick=null;
   let slideProgress = 0;
   let slideFailed = false;
   let mouseX = -1000, mouseY = -1000;
@@ -559,6 +560,7 @@ const blockGameContextMenu = event => {
     note.judged = true;
     note.state = "done";
     if (note.kind === "hold") activeHolds.delete(note.lane);
+    if(note.kind==="flick"&&activeFlick===note)activeFlick=null;
     if (note.kind === "slide" && activeSlide === note) activeSlide = null;
     totalJudged++;
     judgements[grade]++;
@@ -572,8 +574,8 @@ const blockGameContextMenu = event => {
       spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
       return;
     }
-    if(note.kind==="tap"){
-      for(let i=0;i<3;i++){
+    if(note.kind==="tap"||note.kind==="flick"){
+      for(let i=0;i<(note.kind==="flick"?7:3);i++){
         const angle=Math.PI/2+(Math.random()-.5)*2.4;
         const speed=150+Math.random()*250;
         const life=.24+Math.random()*.28;
@@ -583,7 +585,7 @@ const blockGameContextMenu = event => {
       }
     }
     const points = { CRIT:1100, PERFECT:1000, GREAT:800, GOOD:500 }[grade];
-    score += points + (note.kind === "slide" ? 500 : 0) + Math.min(combo,100)*3;
+    score += points + (note.kind === "slide" ? 500 : note.kind==="flick"?250:0) + Math.min(combo,100)*3;
     combo++;
     comboPulseAt = performance.now();
     maxCombo = Math.max(maxCombo, combo);
@@ -630,6 +632,7 @@ const blockGameContextMenu = event => {
     }
     note.grade = grade;
     if (note.kind === "tap") finishNote(note, grade, "tap");
+    else if(note.kind==="flick"){note.state="flicking";note.activatedAt=elapsed;note.pointerOriginX=mouseX;note.keyHeld=true;activeFlick=note;spawnEffect(laneX[note.lane],judgeY-34,note.direction<0?"FLICK ←":"FLICK →","#f7a9c6");}
     else if (note.kind === "hold") {
       note.state = "holding";
       note.heldDuration = 0;
@@ -660,6 +663,7 @@ const blockGameContextMenu = event => {
     if (lane < 0) return;
     elapsed = gameTime();
     if(chartRecording&&state==="playing")recorderKeyUp(key);
+    if(activeFlick&&activeFlick.lane===lane&&activeFlick.state==="flicking")activeFlick.keyHeld=false;
     const hold = activeHolds.get(lane);
     if (hold && state === "playing" && !hold.judged && hold.state === "holding") {
       hold.heldDuration = (hold.heldDuration || 0) + Math.max(0, elapsed - (hold.lastHeldAt ?? hold.hitTime));
@@ -829,6 +833,7 @@ const blockGameContextMenu = event => {
       if(note.state==="holding")note.heldDuration=(note.heldDuration||0)+Math.max(0,elapsed-(note.lastHeldAt??elapsed));
       finishNote(note,completionGrade((note.heldDuration||0)/Math.max(.001,note.duration)),"hold");
     }
+    if(activeFlick&&!activeFlick.judged&&elapsed-activeFlick.activatedAt>.18)finishNote(activeFlick,"MISS","flick timeout");
     if (activeSlide) {
       updateSlideProgress(mouseX,mouseY);
       if (!slideFailed && slideOffPathSince===null && elapsed-lastSparkAt>=.04) {
@@ -1011,7 +1016,8 @@ const blockGameContextMenu = event => {
       if (note.kind==="hold" && (note.state==="holding" || note.state==="released")) y=judgeY;
       else if (y<fieldTop-700 || y>fieldBottom+70) continue;
       const x=laneX[note.lane], color=COLORS[note.lane];
-      if (note.kind==="tap") {
+      if(note.kind==="flick"){const fw=laneWidth*.88,fh=34,dir=Number(note.direction)<0?-1:1;roundedRect(x-fw/2,y-fh/2,fw,fh,9,"#f7a9c6","#171018",2.5);ctx.strokeStyle="#171018";ctx.lineWidth=3.5;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-15*dir,y-10);ctx.lineTo(x+12*dir,y);ctx.lineTo(x-15*dir,y+10);ctx.moveTo(x-22*dir,y-15);ctx.lineTo(x+20*dir,y);ctx.lineTo(x-22*dir,y+15);ctx.stroke();ctx.fillStyle="#171018";ctx.beginPath();ctx.arc(x+fw*.34*dir,y,2.8,0,Math.PI*2);ctx.fill();}
+      else if (note.kind==="tap") {
         roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
         ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-laneWidth*.22,y); ctx.lineTo(x+laneWidth*.22,y); ctx.stroke();
       } else if (note.kind==="hold") {
@@ -1261,6 +1267,7 @@ const blockGameContextMenu = event => {
     mouseX=event.clientX-rect.left;
     mouseY=event.clientY-rect.top;
     if (activeSlide && state==="playing") updateSlideProgress(mouseX,mouseY);
+    if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){const dx=mouseX-activeFlick.pointerOriginX;if(Math.abs(dx)>=42&&gameTime()-activeFlick.activatedAt<=.18){const direction=dx<0?-1:1;const grade=timingGrade(gameTime()-activeFlick.hitTime);finishNote(activeFlick,direction===activeFlick.direction?(grade==="MISS"?"GOOD":grade):"MISS","flick");}}
   }
   window.addEventListener("pointermove",pointerPosition,{passive:true});
   canvas.addEventListener("pointermove",event=>{if(chartRecording&&recordingSlide)recorderSampleSlide(event);},{passive:false});
@@ -1654,6 +1661,7 @@ const blockGameContextMenu = event => {
         el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";
         el.style.top=(height-12-beat*beatPx)+"px";el.title="tap · quarter note "+(beat+1).toFixed(2);
         timeline.appendChild(el);
+      }else if(note.type==="flick"){const el=document.createElement("div");el.className="chart-note chart-flick"+(selected?" selected":"");el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";el.style.top=(height-12-beat*beatPx())+"px";el.textContent=Number(note.direction)<0?"≪":"≫";el.title="flick "+(Number(note.direction)<0?"left":"right");timeline.appendChild(el);
       }else if(note.type==="hold"){
         const duration=Math.max(.25,Number(note.durationBeats)||2);
         const el=document.createElement("div");el.className="chart-note chart-hold"+(selected?" selected":"");
@@ -1717,7 +1725,7 @@ const blockGameContextMenu = event => {
   }
   function editorAddNote(beat,lane){
     beat=editorSnapBeat(beat);
-    const type=editor.kind.value,note={beat,lane,type,durationBeats:(type==="tap"||type==="start")?0:Math.max(editorSnap(),Number(editor.duration.value)||2)};
+    const type=editor.kind.value,note={beat,lane,type,durationBeats:(type==="tap"||type==="flick"||type==="start")?0:Math.max(editorSnap(),Number(editor.duration.value)||2)};if(type==="flick")note.direction=Number(document.getElementById("flick-direction").value)||1;
     if(type==="slide")note.pathPositions=Array(EDITOR_PATH_POINTS).fill(lane);
     const existing=editorNotes.findIndex(n=>Math.abs(n.beat-beat)<.0001&&n.lane===lane);
     if(existing>=0){editorSelected=existing;editorDraw();editorSetStatus("note already exists here · selected it.");return;}
@@ -2055,7 +2063,7 @@ const blockGameContextMenu = event => {
       if(doc.format!=="spd3"||![1,2].includes(doc.version)||!Array.isArray(doc.notes)||!Number.isFinite(Number(doc.bpm)))throw new Error("not a supported .spd3 chart");
       editorHistoryPush();editor.name.value=doc.name||"imported chart";editor.bpm.value=doc.bpm;editorTimingBpm=Number(doc.bpm)||120;editor.offset.value=doc.offset||0;
       editorNotes=doc.notes.map(n=>{
-        const lane=clampEditor(Number(n.lane)||0,0,2),type=["tap","hold","slide","start"].includes(n.type)?n.type:"tap";
+        const lane=clampEditor(Number(n.lane)||0,0,2),type=["tap","flick","hold","slide","start"].includes(n.type)?n.type:"tap";
         let pathPositions;
         if(type==="slide"){
           if(Array.isArray(n.pathPositions)&&n.pathPositions.length>=2){
@@ -2066,7 +2074,7 @@ const blockGameContextMenu = event => {
           }else if(n.endLane!==undefined)pathPositions=Array.from({length:13},(_,i)=>clampEditor(Number(n.endLane)+(lane-Number(n.endLane))*i/12,-1,3));
           else pathPositions=Array(13).fill(lane);
         }
-        return {beat:Math.max(0,Number(n.beat)||0),lane,type,durationBeats:(type==="tap"||type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),...(type==="slide"?{pathPositions}:{})};
+        return {beat:Math.max(0,Number(n.beat)||0),lane,type,direction:Number(n.direction)<0?-1:1,durationBeats:(type==="tap"||type==="flick"||type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),...(type==="slide"?{pathPositions}:{})};
       });
       editorAudioData=doc.audio?.data||null;editorAudioName=doc.audio?.name||"";
       editorSongDuration=Math.max(0,Number(doc.duration)||0);
