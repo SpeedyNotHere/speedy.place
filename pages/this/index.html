@@ -694,10 +694,10 @@ const blockGameContextMenu = event => {
   }
   function timingGrade(delta,kind="tap") {
     const ad = Math.abs(delta);
-    if (ad <= .017) return "CRIT";
-    if (ad <= .030) return "PERFECT";
-    if (ad <= .060) return "GREAT";
-    if (ad <= .105) return "GOOD";
+    if (ad <= .020) return "CRIT";
+    if (ad <= .038) return "PERFECT";
+    if (ad <= .075) return "GREAT";
+    if (ad <= .120) return "GOOD";
     return "MISS";
   }
   function completionGrade(progress) {
