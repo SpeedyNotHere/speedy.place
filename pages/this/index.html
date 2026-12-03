@@ -1448,7 +1448,7 @@ const blockGameContextMenu = event => {
         svg.appendChild(poly);slide.appendChild(svg);
         if(selected){
           note.pathPositions.forEach((position,i)=>{
-            if(i===0)return;
+            if(i===0||i===note.pathPositions.length-1)return;
             const handle=document.createElement("div");handle.className="slide-editor-point";
             handle.dataset.pathPoint=String(i);handle.style.left=editorLanePercent(position)+"%";
             handle.style.top=(i/Math.max(1,note.pathPositions.length-1)*100)+"%";
@@ -1561,7 +1561,10 @@ const blockGameContextMenu = event => {
     if(editorDrag.type==="path"){
       const raw=point.x/Math.max(1,rect.width)*5-1.5;
       note.pathPositions[editorDrag.pointIndex]=editorSnapSlidePosition(raw);
-      if(editorDrag.pointIndex===note.pathPositions.length-1)note.lane=clampEditor(Math.round(note.pathPositions[editorDrag.pointIndex]),0,2);
+      if(editorDrag.pointIndex===note.pathPositions.length-1){
+        note.lane=clampEditor(Math.round(note.pathPositions[editorDrag.pointIndex]),0,2);
+        note.pathPositions[editorDrag.pointIndex]=note.lane;
+      }
     }else if(editorDrag.type==="hold-duration"){
       note.durationBeats=Math.max(snap,beat-note.beat);
       editor.duration.value=String(Number(note.durationBeats.toFixed(3)));
