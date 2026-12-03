@@ -635,7 +635,7 @@ const blockGameContextMenu = event => {
     }
     note.grade = grade;
     if (note.kind === "tap") finishNote(note, grade, "tap");
-    else if(note.kind==="flick"){note.state="flicking";note.activatedAt=elapsed;note.pointerOriginX=mouseX;note.keyHeld=true;activeFlick=note;spawnEffect(laneX[note.lane],judgeY-34,note.direction<0?"FLICK ←":"FLICK →","#f7a9c6");}
+    else if(note.kind==="flick"){note.state="flicking";note.activatedAt=elapsed;note.pointerOriginX=mouseX;note.swipeStartX=null;note.swipeStartedAt=null;note.swipeFurthest=0;note.keyHeld=true;activeFlick=note;spawnEffect(laneX[note.lane],judgeY-34,note.direction<0?"FLICK ←":"FLICK →","#f7a9c6");}
     else if (note.kind === "hold") {
       note.state = "holding";
       note.heldDuration = 0;
@@ -1308,7 +1308,23 @@ const blockGameContextMenu = event => {
     mouseX=event.clientX-rect.left;
     mouseY=event.clientY-rect.top;
     if (activeSlide && state==="playing") updateSlideProgress(mouseX,mouseY);
-    if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){const dx=mouseX-activeFlick.pointerOriginX;if(Math.abs(dx)>=90&&gameTime()-activeFlick.activatedAt<=.18){const direction=dx<0?-1:1;const grade=timingGrade(gameTime()-activeFlick.hitTime,"flick");if(direction===activeFlick.direction){const born=gameTime();flickSweeps.push({x:laneX[activeFlick.lane],y:judgeY-7,direction,born},{full:true,y:judgeY-7,direction,born});}finishNote(activeFlick,direction===activeFlick.direction?(grade==="MISS"?"GOOD":grade):"MISS","flick");}}
+    if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){
+      const flick=activeFlick,now=gameTime(),oriented=(mouseX-flick.pointerOriginX)*flick.direction;
+      if(flick.swipeStartedAt===null){
+        if(oriented<=-20){flick.pointerOriginX=mouseX;flick.swipeFurthest=0;}
+        else if(oriented>=2){flick.swipeStartX=flick.pointerOriginX;flick.swipeStartedAt=now;flick.swipeFurthest=oriented;}
+      }else{
+        const progress=(mouseX-flick.swipeStartX)*flick.direction;
+        flick.swipeFurthest=Math.max(flick.swipeFurthest,progress);
+        if(flick.swipeFurthest-progress>=20){
+          flick.pointerOriginX=mouseX;flick.swipeStartX=null;flick.swipeStartedAt=null;flick.swipeFurthest=0;
+        }else if(progress>=90){
+          const grade=timingGrade(flick.swipeStartedAt-flick.hitTime,"flick"),direction=flick.direction,born=now;
+          flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction,born},{full:true,y:judgeY-7,direction,born});
+          finishNote(flick,grade,"flick");
+        }
+      }
+    }
   }
   window.addEventListener("pointermove",pointerPosition,{passive:true});
   canvas.addEventListener("pointermove",event=>{if(chartRecording&&recordingSlide)recorderSampleSlide(event);},{passive:false});
