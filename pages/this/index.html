@@ -1043,22 +1043,22 @@ const blockGameContextMenu = event => {
     if(state!=="playing" && state!=="paused") return;
     const total=totalJudged;
     const accuracy=total ? (judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100 : 100;
-    const centerX=width/2, centerY=height*.49;
+    const centerX=width/2, centerY=height*.57;
     ctx.save();
     ctx.textAlign="center";
     ctx.textBaseline="middle";
     ctx.globalAlpha=.19;
     ctx.fillStyle="#dceaff";
-    ctx.font="800 "+Math.round(Math.min(72,width*.105))+"px Segoe UI, sans-serif";
+    ctx.font="800 "+Math.round(Math.min(56,width*.082))+"px Segoe UI, sans-serif";
     ctx.fillText(accuracy.toFixed(2)+"%",centerX,centerY);
     const age=performance.now()-comboPulseAt;
-    const pulse=age<240?Math.exp(-age/58):0;
-    const scaleX=1+pulse*.48, scaleY=1-pulse*.24;
-    ctx.translate(centerX,centerY+48);
+    const pulse=age<340?Math.exp(-age/92):0;
+    const scaleX=1+pulse*1.15, scaleY=1-pulse*.32;
+    ctx.translate(centerX,centerY+52);
     ctx.scale(scaleX,scaleY);
     ctx.globalAlpha=.28;
     ctx.fillStyle="#a9c9ff";
-    ctx.font="750 25px Segoe UI, sans-serif";
+    ctx.font="750 31px Segoe UI, sans-serif";
     ctx.fillText(String(combo),0,0);
     ctx.restore();
   }
