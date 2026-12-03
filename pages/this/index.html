@@ -159,7 +159,7 @@
     .chart-slide.selected .slide-line{stroke:#ffe17a;stroke-width:7}
     .slide-editor-point{position:absolute;width:13px;height:13px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff0be;background:#a9c9ff;z-index:6;cursor:ew-resize;touch-action:none;box-shadow:0 0 5px #0009}
     .slide-editor-point.duration{width:16px;height:16px;background:#91baff;border-color:#fff;cursor:ns-resize}
-    .slide-editor-point.star{width:25px;height:25px;background:#ffd45e;border-color:#fff4bf;cursor:grab;pointer-events:auto;z-index:20;touch-action:none;box-shadow:0 0 0 5px #ffd45e30,0 0 12px #ffd45eaa}
+    .slide-editor-point.star{width:17px;height:17px;background:#a9c9ff;border-color:#e8f2ff;cursor:grab;pointer-events:auto;z-index:20;touch-action:none;box-shadow:0 0 2px #0009}
     .editor-marquee{position:absolute;border:1px solid #91baff;background:#91baff22;z-index:30;pointer-events:none;box-shadow:0 0 0 1px #91baff44}
     .chart-playhead{position:absolute;left:0;right:0;height:2px;background:#fff;box-shadow:0 0 8px #91baff;z-index:20;pointer-events:none}
     .editor-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#8292ad;font-size:10px;margin-top:8px}
@@ -224,7 +224,7 @@
         <label>snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
         <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select></label>
         <label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
-        <label>slide endpoint<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
+        <label>slide beginning<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
       </div>
       <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
       <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button></div>
@@ -1669,7 +1669,7 @@ const blockGameContextMenu = event => {
             const handle=document.createElement("div");handle.className="slide-editor-point";
             handle.dataset.pathPoint=String(i);handle.style.left=editorLanePercent(position)+"%";
             handle.style.top=(i/Math.max(1,note.pathPositions.length-1)*100)+"%";
-            handle.title=i===note.pathPositions.length-1?"drag to change ending dot":"drag to move · right-click to remove";
+            handle.title=i===note.pathPositions.length-1?"drag to change beginning dot":"drag to move · right-click to remove";
             slide.appendChild(handle);
           });
           const start=document.createElement("div");start.className="slide-editor-point duration";
@@ -1680,7 +1680,7 @@ const blockGameContextMenu = event => {
           star.style.left=editorLanePercent(note.pathPositions[note.pathPositions.length-1])+"%";star.style.top="calc(100% - 13px)";star.title="drag to change ending dot";slide.appendChild(star);
         }else{
           const star=document.createElement("div");star.className="slide-editor-point star";
-          star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="slide hit lane";slide.appendChild(star);
+          star.style.left=editorLanePercent(note.lane)+"%";star.style.top="100%";star.title="slide beginning lane";slide.appendChild(star);
         }
         timeline.appendChild(slide);
       }
@@ -1788,7 +1788,7 @@ const blockGameContextMenu = event => {
     editorDrag={type:"path",note,pointIndex,pointerId:event.pointerId,beatOffset:0};
     editorPreviewHoldScrollUntil=performance.now()+1400;
     try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
-    editorSetStatus("dragging slide endpoint · release to finish.");
+    editorSetStatus("dragging slide beginning · release to finish.");
   },true);
   editor.timeline.addEventListener("pointerdown",event=>{
     editorPreviewHoldScrollUntil=performance.now()+1200;
@@ -1948,7 +1948,7 @@ const blockGameContextMenu = event => {
   slideEndpointEl.addEventListener("change",()=>{
     const note=editorNotes[editorSelected];if(!note||note.type!=="slide")return;
     editorHistoryPush();note.pathPositions[note.pathPositions.length-1]=Number(slideEndpointEl.value);
-    editorDraw();editorSaveLocal();editorSetStatus("slide endpoint moved to "+slideEndpointEl.options[slideEndpointEl.selectedIndex].text+".");
+    editorDraw();editorSaveLocal();editorSetStatus("slide beginning moved to "+slideEndpointEl.options[slideEndpointEl.selectedIndex].text+".");
   });
   let editorTimingBpm=120;
   document.getElementById("chart-retime").addEventListener("click",()=>{
