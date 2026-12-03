@@ -1548,13 +1548,12 @@ const blockGameContextMenu = event => {
     if(editorMode==="cursor"){
       event.preventDefault();
       const point=editorEventPoint(event);
-      editorSelection.clear();editorSelected=-1;
+      editorSelection.clear();editorSelected=-1;editorDraw();
       editorMarquee={pointerId:event.pointerId,startX:point.x,startY:point.y,x:point.x,y:point.y};
       const box=document.createElement("div");box.className="editor-marquee";box.id="editor-marquee";
       box.style.left=point.x+"px";box.style.top=point.y+"px";box.style.width="0px";box.style.height="0px";
       editor.timeline.appendChild(box);
       try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
-      editorDraw();
       return;
     }
     if(editorMode!=="draw")return;
