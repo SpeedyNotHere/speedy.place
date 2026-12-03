@@ -388,7 +388,7 @@
           } else positions=Array(13).fill(lane);
           return makeNote(Number(hitTime.toFixed(4)),lane,"slide",duration,positions.map((position,i)=>[i/12,position]));
         }
-        return makeNote(Number(hitTime.toFixed(4)),lane,n.type==="hold"?"hold":"tap",n.type==="hold"?duration:0,[]);
+        const kind=n.type==="hold"?"hold":n.type==="flick"?"flick":"tap";const built=makeNote(Number(hitTime.toFixed(4)),lane,kind,kind==="hold"?duration:0,[]);if(kind==="flick")built.direction=Number(n.direction)<0?-1:1;return built;
       }).sort((a,b)=>a.hitTime-b.hitTime);
     }
     BPM=162;BEAT=60/BPM;SONG_START_OFFSET=.604;BAR_SECONDS=BEAT*4;BAR_COUNT=149;SONG_LENGTH=220.15;
@@ -833,6 +833,7 @@ const blockGameContextMenu = event => {
       if(note.state==="holding")note.heldDuration=(note.heldDuration||0)+Math.max(0,elapsed-(note.lastHeldAt??elapsed));
       finishNote(note,completionGrade((note.heldDuration||0)/Math.max(.001,note.duration)),"hold");
     }
+    if(activeFlick&&!activeFlick.judged&&elapsed-activeFlick.activatedAt>.18)finishNote(activeFlick,"MISS","flick timeout");
     if(activeFlick&&!activeFlick.judged&&elapsed-activeFlick.activatedAt>.18)finishNote(activeFlick,"MISS","flick timeout");
     if (activeSlide) {
       updateSlideProgress(mouseX,mouseY);
