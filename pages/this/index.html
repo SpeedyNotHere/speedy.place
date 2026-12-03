@@ -499,6 +499,7 @@ const blockGameContextMenu = event => {
   let judgements = { CRIT:0, PERFECT:0, GREAT:0, GOOD:0, MISS:0 };
   let critStreak = 0, critHue = 0;
   let effects = [];
+  let flickSweeps = [];
   let sparks = [];
   let edgeTriangles = [];
   let lastSparkAt = -1;
@@ -623,6 +624,7 @@ const blockGameContextMenu = event => {
     // A nearby hold must not steal a tap that is closer to the press time.
     const note = candidates.sort((a,b) => Math.abs(a.hitTime-elapsed)-Math.abs(b.hitTime-elapsed) ||
       (a.kind==="tap"?-1:b.kind==="tap"?1:0))[0];
+    if(note.kind==="flick" && mouseLane()!==lane) return;
     const delta = elapsed - note.hitTime;
     const grade = timingGrade(delta,note.kind);
     if (grade === "MISS") return;
@@ -857,6 +859,7 @@ const blockGameContextMenu = event => {
     }
     for (const spark of sparks) { spark.x+=spark.vx*deltaSeconds; spark.y+=spark.vy*deltaSeconds; spark.life-=deltaSeconds; }
     sparks=sparks.filter(s=>s.life>0);
+    flickSweeps=flickSweeps.filter(s=>elapsed-s.born<.24);
     edgeTriangles=edgeTriangles.filter(t=>elapsed-t.born<t.life);
     effects=effects.filter(e=>elapsed-e.born<.65);
     if (skipEmptyChartEl.checked && notes.length>0 && notes.every(note=>note.judged) && activeHolds.size===0 && !activeSlide) showResults();
@@ -1094,6 +1097,19 @@ const blockGameContextMenu = event => {
     }
   }
   function drawEffects() {
+    for(const sweep of flickSweeps){
+      const age=Math.max(0,elapsed-sweep.born),progress=Math.min(1,age/.24),fade=1-progress;
+      const travel=sweep.direction*progress*92;
+      ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fade*.22;ctx.lineCap="round";
+      for(let i=0;i<4;i++){
+        const y=sweep.y+(i-1.5)*5,back=12+i*5;
+        ctx.strokeStyle=i%2?"#c9e8ff":"#f7fbff";ctx.lineWidth=i===1||i===2?2.2:1.2;
+        ctx.beginPath();ctx.moveTo(sweep.x+travel-sweep.direction*back,y+2);
+        ctx.quadraticCurveTo(sweep.x+travel+sweep.direction*12,y-5+(i%2)*4,sweep.x+travel+sweep.direction*30,y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     for(const spark of sparks){
       const alpha=Math.max(0,spark.life/spark.maxLife);
       const tailX=spark.x-spark.vx*.055,tailY=spark.y-spark.vy*.055;
@@ -1263,12 +1279,16 @@ const blockGameContextMenu = event => {
   }
   requestAnimationFrame(frame);
 
+  function mouseLane() {
+    if(mouseX<fieldLeft || mouseX>=fieldLeft+laneWidth*3) return -1;
+    return Math.floor((mouseX-fieldLeft)/laneWidth);
+  }
   function pointerPosition(event) {
     const rect=canvas.getBoundingClientRect();
     mouseX=event.clientX-rect.left;
     mouseY=event.clientY-rect.top;
     if (activeSlide && state==="playing") updateSlideProgress(mouseX,mouseY);
-    if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){const dx=mouseX-activeFlick.pointerOriginX;if(Math.abs(dx)>=90&&gameTime()-activeFlick.activatedAt<=.18){const direction=dx<0?-1:1;const grade=timingGrade(gameTime()-activeFlick.hitTime);finishNote(activeFlick,direction===activeFlick.direction?(grade==="MISS"?"GOOD":grade):"MISS","flick");}}
+    if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){const dx=mouseX-activeFlick.pointerOriginX;if(Math.abs(dx)>=90&&gameTime()-activeFlick.activatedAt<=.18){const direction=dx<0?-1:1;const grade=timingGrade(gameTime()-activeFlick.hitTime);if(direction===activeFlick.direction)flickSweeps.push({x:laneX[activeFlick.lane],y:judgeY-7,direction,born:gameTime()});finishNote(activeFlick,direction===activeFlick.direction?(grade==="MISS"?"GOOD":grade):"MISS","flick");}}
   }
   window.addEventListener("pointermove",pointerPosition,{passive:true});
   canvas.addEventListener("pointermove",event=>{if(chartRecording&&recordingSlide)recorderSampleSlide(event);},{passive:false});
