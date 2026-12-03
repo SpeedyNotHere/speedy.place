@@ -1662,7 +1662,7 @@ const blockGameContextMenu = event => {
         el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";
         el.style.top=(height-12-beat*beatPx)+"px";el.title="tap · quarter note "+(beat+1).toFixed(2);
         timeline.appendChild(el);
-      }else if(note.type==="flick"){const el=document.createElement("div");el.className="chart-note chart-flick"+(selected?" selected":"");el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";el.style.top=(height-12-beat*beatPx())+"px";el.textContent=Number(note.direction)<0?"≪":"≫";el.title="flick "+(Number(note.direction)<0?"left":"right");timeline.appendChild(el);
+      }else if(note.type==="flick"){const el=document.createElement("div");el.className="chart-note chart-flick"+(selected?" selected":"");el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";el.style.top=(height-12-beat*beatPx)+"px";el.textContent=Number(note.direction)<0?"≪":"≫";el.title="flick "+(Number(note.direction)<0?"left":"right");timeline.appendChild(el);
       }else if(note.type==="hold"){
         const duration=Math.max(.25,Number(note.durationBeats)||2);
         const el=document.createElement("div");el.className="chart-note chart-hold"+(selected?" selected":"");
