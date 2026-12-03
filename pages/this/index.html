@@ -223,7 +223,7 @@
         <label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
         <label>snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
         <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="flick">flick</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select></label>
-        <label>flick direction<select id="flick-direction"><option value="1">right →</option><option value="-1">left ←</option></select></label><label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
+        <label>flick direction<select id="flick-direction"><option value="1">right →</option><option value="-1">left ←</option><option value="any">any direction ↗</option></select></label><label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
         <label>slide beginning<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
       </div>
       <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
@@ -388,7 +388,7 @@
           } else positions=Array(13).fill(lane);
           return makeNote(Number(hitTime.toFixed(4)),lane,"slide",duration,positions.map((position,i)=>[i/12,position]));
         }
-        const kind=n.type==="hold"?"hold":n.type==="flick"?"flick":"tap";const built=makeNote(Number(hitTime.toFixed(4)),lane,kind,kind==="hold"?duration:0,[]);if(kind==="flick")built.direction=Number(n.direction)<0?-1:1;return built;
+        const kind=n.type==="hold"?"hold":n.type==="flick"?"flick":"tap";const built=makeNote(Number(hitTime.toFixed(4)),lane,kind,kind==="hold"?duration:0,[]);if(kind==="flick")built.direction=Number(n.direction)===0?0:Number(n.direction)<0?-1:1;return built;
       }).sort((a,b)=>a.hitTime-b.hitTime);
     }
     BPM=162;BEAT=60/BPM;SONG_START_OFFSET=.604;BAR_SECONDS=BEAT*4;BAR_COUNT=149;SONG_LENGTH=220.15;
@@ -640,7 +640,7 @@ const blockGameContextMenu = event => {
     }
     note.grade = grade;
     if (note.kind === "tap") finishNote(note, grade, "tap");
-    else if(note.kind==="flick"){note.state="flicking";note.activatedAt=elapsed;note.pointerOriginX=mouseX;note.swipeStartX=null;note.swipeStartedAt=null;note.swipeFurthest=0;note.keyHeld=true;activeFlick=note;spawnEffect(laneX[note.lane],judgeY-34,note.direction<0?"FLICK ←":"FLICK →","#f7a9c6");}
+    else if(note.kind==="flick"){note.state="flicking";note.activatedAt=elapsed;note.pointerOriginX=mouseX;note.pointerOriginY=mouseY;note.swipeStartX=null;note.swipeStartY=null;note.swipeStartedAt=null;note.swipeFurthest=0;note.swipeVector=null;note.keyHeld=true;activeFlick=note;spawnEffect(laneX[note.lane],judgeY-34,note.direction===0?"FLICK ANY":note.direction<0?"FLICK ←":"FLICK →","#f7a9c6");}
     else if (note.kind === "hold") {
       note.state = "holding";
       note.heldDuration = 0;
@@ -1026,7 +1026,7 @@ const blockGameContextMenu = event => {
       if (note.kind==="hold" && (note.state==="holding" || note.state==="released")) y=judgeY;
       else if (y<fieldTop-700 || y>fieldBottom+70) continue;
       const x=laneX[note.lane], color=COLORS[note.lane];
-      if(note.kind==="flick"){const fw=laneWidth*.88,fh=34,dir=Number(note.direction)<0?-1:1;roundedRect(x-fw/2,y-fh/2,fw,fh,9,"#f7a9c6","#171018",2.5);ctx.strokeStyle="#171018";ctx.lineWidth=3.5;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-15*dir,y-10);ctx.lineTo(x+12*dir,y);ctx.lineTo(x-15*dir,y+10);ctx.moveTo(x-22*dir,y-15);ctx.lineTo(x+20*dir,y);ctx.lineTo(x-22*dir,y+15);ctx.stroke();ctx.fillStyle="#171018";ctx.beginPath();ctx.arc(x+fw*.34*dir,y,2.8,0,Math.PI*2);ctx.fill();}
+      if(note.kind==="flick"){const fw=laneWidth*.88,fh=34,dir=Number(note.direction)<0?-1:1;roundedRect(x-fw/2,y-fh/2,fw,fh,9,"#f7a9c6","#171018",2.5);ctx.strokeStyle="#171018";ctx.lineWidth=3.5;ctx.lineCap="round";ctx.beginPath();if(Number(note.direction)===0){ctx.moveTo(x-12,y);ctx.lineTo(x+12,y);ctx.moveTo(x,y-12);ctx.lineTo(x,y+12);ctx.moveTo(x-9,y-9);ctx.lineTo(x+9,y+9);ctx.moveTo(x+9,y-9);ctx.lineTo(x-9,y+9);}else{ctx.moveTo(x-15*dir,y-10);ctx.lineTo(x+12*dir,y);ctx.lineTo(x-15*dir,y+10);ctx.moveTo(x-22*dir,y-15);ctx.lineTo(x+20*dir,y);ctx.lineTo(x-22*dir,y+15);}ctx.stroke();ctx.fillStyle="#171018";ctx.beginPath();ctx.arc(x+fw*.34*dir,y,2.8,0,Math.PI*2);ctx.fill();}
       else if (note.kind==="tap") {
         roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
         ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-laneWidth*.22,y); ctx.lineTo(x+laneWidth*.22,y); ctx.stroke();
@@ -1314,19 +1314,38 @@ const blockGameContextMenu = event => {
     mouseY=event.clientY-rect.top;
     if (activeSlide && state==="playing") updateSlideProgress(mouseX,mouseY);
     if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){
-      const flick=activeFlick,now=gameTime(),oriented=(mouseX-flick.pointerOriginX)*flick.direction;
-      if(flick.swipeStartedAt===null){
-        if(oriented<=-20){flick.pointerOriginX=mouseX;flick.swipeFurthest=0;}
-        else if(oriented>=2){flick.swipeStartX=flick.pointerOriginX;flick.swipeStartedAt=now;flick.swipeFurthest=oriented;}
+      const flick=activeFlick,now=gameTime();
+      if(flick.direction===0){
+        const dx=mouseX-flick.pointerOriginX,dy=mouseY-flick.pointerOriginY;
+        if(flick.swipeStartedAt===null){
+          const distance=Math.hypot(dx,dy);
+          if(distance>=2){flick.swipeVector={x:dx/distance,y:dy/distance};flick.swipeStartX=flick.pointerOriginX;flick.swipeStartY=flick.pointerOriginY;flick.swipeStartedAt=now;flick.swipeFurthest=distance;}
+        }else{
+          const progress=dx*flick.swipeVector.x+dy*flick.swipeVector.y;
+          flick.swipeFurthest=Math.max(flick.swipeFurthest,progress);
+          if(flick.swipeFurthest-progress>=20){
+            flick.pointerOriginX=mouseX;flick.pointerOriginY=mouseY;flick.swipeStartX=null;flick.swipeStartY=null;flick.swipeStartedAt=null;flick.swipeFurthest=0;flick.swipeVector=null;
+          }else if(progress>=100){
+            const grade=timingGrade(flick.swipeStartedAt-flick.hitTime,"flick"),born=now;
+            flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction:1,born},{full:true,y:judgeY-7,direction:1,born});
+            finishNote(flick,grade,"flick");
+          }
+        }
       }else{
-        const progress=(mouseX-flick.swipeStartX)*flick.direction;
-        flick.swipeFurthest=Math.max(flick.swipeFurthest,progress);
-        if(flick.swipeFurthest-progress>=20){
-          flick.pointerOriginX=mouseX;flick.swipeStartX=null;flick.swipeStartedAt=null;flick.swipeFurthest=0;
-        }else if(progress>=100){
-          const grade=timingGrade(flick.swipeStartedAt-flick.hitTime,"flick"),direction=flick.direction,born=now;
-          flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction,born},{full:true,y:judgeY-7,direction,born});
-          finishNote(flick,grade,"flick");
+        const oriented=(mouseX-flick.pointerOriginX)*flick.direction;
+        if(flick.swipeStartedAt===null){
+          if(oriented<=-20){flick.pointerOriginX=mouseX;flick.swipeFurthest=0;}
+          else if(oriented>=2){flick.swipeStartX=flick.pointerOriginX;flick.swipeStartedAt=now;flick.swipeFurthest=oriented;}
+        }else{
+          const progress=(mouseX-flick.swipeStartX)*flick.direction;
+          flick.swipeFurthest=Math.max(flick.swipeFurthest,progress);
+          if(flick.swipeFurthest-progress>=20){
+            flick.pointerOriginX=mouseX;flick.swipeStartX=null;flick.swipeStartedAt=null;flick.swipeFurthest=0;
+          }else if(progress>=100){
+            const grade=timingGrade(flick.swipeStartedAt-flick.hitTime,"flick"),direction=flick.direction,born=now;
+            flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction,born},{full:true,y:judgeY-7,direction,born});
+            finishNote(flick,grade,"flick");
+          }
         }
       }
     }
@@ -1523,7 +1542,7 @@ const blockGameContextMenu = event => {
       editor.name.value=doc.name||"untitled chart";editor.bpm.value=doc.bpm||120;editorTimingBpm=Number(doc.bpm)||120;editor.offset.value=doc.offset||0;
       editorNotes=doc.notes.map(n=>({beat:Math.max(0,Number(n.beat)||0),lane:clampEditor(Number(n.lane)||0,0,2),
         type:["tap","flick","hold","slide","start"].includes(n.type)?n.type:"tap",
-        direction:Number(n.direction)<0?-1:1,
+        direction:Number(n.direction)===0?0:Number(n.direction)<0?-1:1,
         durationBeats:(n.type==="tap"||n.type==="flick"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
         ...(n.type==="slide"?{pathPositions:Array.isArray(n.pathPositions)?n.pathPositions.slice(0,64):Array(13).fill(Number(n.lane)||0)}:{})}));
       editorAudioName=doc.audio?.name||"";editorAudioData=doc.audio?.data||null;editorSongDuration=Number(doc.duration)||0;
@@ -1724,7 +1743,7 @@ const blockGameContextMenu = event => {
         el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";
         el.style.top=(height-12-beat*beatPx)+"px";el.title="tap · quarter note "+(beat+1).toFixed(2);
         timeline.appendChild(el);
-      }else if(note.type==="flick"){const el=document.createElement("div");el.className="chart-note chart-flick"+(selected?" selected":"");el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";el.style.top=(height-12-beat*beatPx)+"px";el.textContent=Number(note.direction)<0?"≪":"≫";el.title="flick "+(Number(note.direction)<0?"left":"right");timeline.appendChild(el);
+      }else if(note.type==="flick"){const el=document.createElement("div");el.className="chart-note chart-flick"+(selected?" selected":"");el.dataset.noteIndex=index;el.style.left=editorLanePercent(note.lane)+"%";el.style.top=(height-12-beat*beatPx)+"px";el.textContent=Number(note.direction)===0?"✣":Number(note.direction)<0?"≪":"≫";el.title="flick "+(Number(note.direction)===0?"any direction":Number(note.direction)<0?"left":"right");timeline.appendChild(el);
       }else if(note.type==="hold"){
         const duration=Math.max(.25,Number(note.durationBeats)||2);
         const el=document.createElement("div");el.className="chart-note chart-hold"+(selected?" selected":"");
@@ -1788,7 +1807,7 @@ const blockGameContextMenu = event => {
   }
   function editorAddNote(beat,lane){
     beat=editorSnapBeat(beat);
-    const type=editor.kind.value,note={beat,lane,type,durationBeats:(type==="tap"||type==="flick"||type==="start")?0:Math.max(editorSnap(),Number(editor.duration.value)||2)};if(type==="flick")note.direction=Number(document.getElementById("flick-direction").value)||1;
+    const type=editor.kind.value,note={beat,lane,type,durationBeats:(type==="tap"||type==="flick"||type==="start")?0:Math.max(editorSnap(),Number(editor.duration.value)||2)};if(type==="flick"){const d=document.getElementById("flick-direction").value;note.direction=d==="any"?0:Number(d); }
     if(type==="slide")note.pathPositions=Array(EDITOR_PATH_POINTS).fill(lane);
     const existing=editorNotes.findIndex(n=>Math.abs(n.beat-beat)<.0001&&n.lane===lane);
     if(existing>=0){editorSelected=existing;editorDraw();editorSetStatus("note already exists here · selected it.");return;}
@@ -1827,7 +1846,7 @@ const blockGameContextMenu = event => {
   }
   function editorStartDrag(event,target,index){
     const note=editorNotes[index];if(!note)return;
-    editorHistoryPush();editorSelected=index;editor.kind.value=note.type;
+    editorHistoryPush();editorSelected=index;editor.kind.value=note.type;if(note.type==="flick")document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction<0?-1:1);
     if(note.type==="slide")document.getElementById("slide-endpoint").value=String(note.pathPositions[note.pathPositions.length-1]);
     if(note.type!=="tap")editor.duration.value=String(note.durationBeats);
     if(note.type==="slide")note.pathPositions=note.pathPositions.map(editorSnapSlidePosition);
@@ -2137,7 +2156,7 @@ const blockGameContextMenu = event => {
           }else if(n.endLane!==undefined)pathPositions=Array.from({length:13},(_,i)=>clampEditor(Number(n.endLane)+(lane-Number(n.endLane))*i/12,-1,3));
           else pathPositions=Array(13).fill(lane);
         }
-        return {beat:Math.max(0,Number(n.beat)||0),lane,type,direction:Number(n.direction)<0?-1:1,durationBeats:(type==="tap"||type==="flick"||type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),...(type==="slide"?{pathPositions}:{})};
+        return {beat:Math.max(0,Number(n.beat)||0),lane,type,direction:Number(n.direction)===0?0:Number(n.direction)<0?-1:1,durationBeats:(type==="tap"||type==="flick"||type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),...(type==="slide"?{pathPositions}:{})};
       });
       editorAudioData=doc.audio?.data||null;editorAudioName=doc.audio?.name||"";
       editorSongDuration=Math.max(0,Number(doc.duration)||0);
