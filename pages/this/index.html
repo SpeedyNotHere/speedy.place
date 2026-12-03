@@ -859,7 +859,7 @@ const blockGameContextMenu = event => {
     }
     for (const spark of sparks) { spark.x+=spark.vx*deltaSeconds; spark.y+=spark.vy*deltaSeconds; spark.life-=deltaSeconds; }
     sparks=sparks.filter(s=>s.life>0);
-    flickSweeps=flickSweeps.filter(s=>elapsed-s.born<.24);
+    flickSweeps=flickSweeps.filter(s=>elapsed-s.born<(s.full?.36:.24));
     edgeTriangles=edgeTriangles.filter(t=>elapsed-t.born<t.life);
     effects=effects.filter(e=>elapsed-e.born<.65);
     if (skipEmptyChartEl.checked && notes.length>0 && notes.every(note=>note.judged) && activeHolds.size===0 && !activeSlide) showResults();
@@ -1098,15 +1098,27 @@ const blockGameContextMenu = event => {
   }
   function drawEffects() {
     for(const sweep of flickSweeps){
-      const age=Math.max(0,elapsed-sweep.born),progress=Math.min(1,age/.24),fade=1-progress;
-      const travel=sweep.direction*progress*92;
-      ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fade*.22;ctx.lineCap="round";
-      for(let i=0;i<4;i++){
-        const y=sweep.y+(i-1.5)*5,back=12+i*5;
-        ctx.strokeStyle=i%2?"#f08bb8":"#ffd0e4";ctx.lineWidth=i===1||i===2?2.2:1.2;
-        ctx.beginPath();ctx.moveTo(sweep.x+travel-sweep.direction*back,y+2);
-        ctx.quadraticCurveTo(sweep.x+travel+sweep.direction*12,y-5+(i%2)*4,sweep.x+travel+sweep.direction*30,y);
-        ctx.stroke();
+      const age=Math.max(0,elapsed-sweep.born),duration=sweep.full?.36:.24,progress=Math.min(1,age/duration),fade=1-progress;
+      ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fade*(sweep.full?.13:.22);ctx.lineCap="round";
+      if(sweep.full){
+        const span=width*.72;
+        const center=(sweep.direction>0?-span:width+span)+sweep.direction*progress*(width+span*2);
+        for(let i=0;i<9;i++){
+          const y=sweep.y+(i-4)*9,tail=center-sweep.direction*span*.5;
+          ctx.strokeStyle=i%2?"#f08bb8":"#ffd0e4";ctx.lineWidth=i===3||i===4||i===5?2.8:1.5;
+          ctx.beginPath();ctx.moveTo(tail,y+8);
+          ctx.quadraticCurveTo(center,y-9+(i%3)*5,center+sweep.direction*span*.5,y);
+          ctx.stroke();
+        }
+      }else{
+        const travel=sweep.direction*progress*92;
+        for(let i=0;i<4;i++){
+          const y=sweep.y+(i-1.5)*5,back=12+i*5;
+          ctx.strokeStyle=i%2?"#f08bb8":"#ffd0e4";ctx.lineWidth=i===1||i===2?2.2:1.2;
+          ctx.beginPath();ctx.moveTo(sweep.x+travel-sweep.direction*back,y+2);
+          ctx.quadraticCurveTo(sweep.x+travel+sweep.direction*12,y-5+(i%2)*4,sweep.x+travel+sweep.direction*30,y);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -1288,7 +1300,7 @@ const blockGameContextMenu = event => {
     mouseX=event.clientX-rect.left;
     mouseY=event.clientY-rect.top;
     if (activeSlide && state==="playing") updateSlideProgress(mouseX,mouseY);
-    if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){const dx=mouseX-activeFlick.pointerOriginX;if(Math.abs(dx)>=90&&gameTime()-activeFlick.activatedAt<=.18){const direction=dx<0?-1:1;const grade=timingGrade(gameTime()-activeFlick.hitTime);if(direction===activeFlick.direction)flickSweeps.push({x:laneX[activeFlick.lane],y:judgeY-7,direction,born:gameTime()});finishNote(activeFlick,direction===activeFlick.direction?(grade==="MISS"?"GOOD":grade):"MISS","flick");}}
+    if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){const dx=mouseX-activeFlick.pointerOriginX;if(Math.abs(dx)>=90&&gameTime()-activeFlick.activatedAt<=.18){const direction=dx<0?-1:1;const grade=timingGrade(gameTime()-activeFlick.hitTime);if(direction===activeFlick.direction){const born=gameTime();flickSweeps.push({x:laneX[activeFlick.lane],y:judgeY-7,direction,born},{full:true,y:judgeY-7,direction,born});}finishNote(activeFlick,direction===activeFlick.direction?(grade==="MISS"?"GOOD":grade):"MISS","flick");}}
   }
   window.addEventListener("pointermove",pointerPosition,{passive:true});
   canvas.addEventListener("pointermove",event=>{if(chartRecording&&recordingSlide)recorderSampleSlide(event);},{passive:false});
