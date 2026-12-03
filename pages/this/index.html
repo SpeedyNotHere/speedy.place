@@ -552,7 +552,7 @@ const blockGameContextMenu = event => {
   }
   function timingGrade(delta,kind="tap") {
     const ad = Math.abs(delta);
-    const forgiveness = kind === "flick" ? 1.15 : 1;
+    const forgiveness = kind === "flick" ? 1.23625 : 1;
     if (ad <= .020*forgiveness) return "CRIT";
     if (ad <= .038*forgiveness) return "PERFECT";
     if (ad <= .075*forgiveness) return "GREAT";
