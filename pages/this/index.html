@@ -87,6 +87,23 @@
     .achievement-banner{padding:17px 22px;border-radius:12px;border:1px solid #e2c66e;background:linear-gradient(120deg,#3b2d16,#715426,#3b2d16);color:#ffe7a0;font-size:clamp(24px,6vw,42px);font-weight:950;letter-spacing:2px;text-shadow:0 0 22px #ffd45e88;box-shadow:0 0 34px #ffd45e30;animation:achievement-pop .55s cubic-bezier(.2,.8,.2,1) both}
     .achievement-banner.all-perfect{border-color:#9de6ff;background:linear-gradient(120deg,#18324c,#345b78,#18324c);color:#e2f7ff;text-shadow:0 0 22px #9de6ffb0;box-shadow:0 0 34px #9de6ff35}
     @keyframes achievement-pop{from{opacity:0;transform:translateY(12px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes countdown-pop{0%{opacity:0;transform:scale(.48) rotate(-8deg);filter:blur(8px)}55%{opacity:1;transform:scale(1.16) rotate(2deg);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
+    .count-number.pop{animation:countdown-pop .48s cubic-bezier(.18,.82,.25,1) both}
+    .home-menu,.home-submenu{display:grid;gap:11px;justify-items:center}
+    .home-menu h2,.home-submenu h2{font-size:clamp(27px,6vw,42px);letter-spacing:-1.5px;margin:0;color:#e8efff}
+    .home-menu p,.home-submenu p{margin:0 0 8px;color:#9eacc5;font-size:12px}
+    .home-menu button,.home-submenu button,.overlay-home{min-width:210px;padding:11px 18px;border:1px solid #405779;border-radius:9px;background:#192a43;color:#edf5ff;font:700 13px "Segoe UI",system-ui;cursor:pointer;transition:transform .16s,background .16s,border-color .16s}
+    .home-menu button.primary{background:#31557e;border-color:#8abaff;box-shadow:0 7px 24px #4b8fe333}
+    .home-menu button:hover,.home-submenu button:hover,.overlay-home:hover{transform:translateY(-2px);background:#294363;border-color:#91baff}
+    .home-submenu .menu-back{background:#111a2a;border-color:#34435e;color:#aebbd1}
+    .home-submenu .menu-choice{display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(100%,360px);text-align:left}
+    .home-submenu .menu-choice small{display:block;color:#91a4c1;font-weight:400;margin-top:3px}
+    .home-submenu .menu-choice[aria-pressed=true]{border-color:#91baff;background:#213958}
+    .home-setting-row{display:flex;align-items:center;justify-content:space-between;gap:18px;width:min(100%,360px);padding:10px 12px;border:1px solid #34435e;border-radius:8px;background:#111a2a;color:#cbd9f1;font-size:12px;text-align:left}
+    .home-setting-row input[type=range]{width:130px;accent-color:#91baff}
+    .home-setting-row input[type=checkbox]{accent-color:#91baff}
+    .overlay-home{min-width:0;margin-top:14px;padding:7px 13px;font-size:11px;background:#111a2a}
+    @media (prefers-reduced-motion:reduce){.count-number.pop{animation:none}.home-menu button,.home-submenu button{transition:none}}
     .bottomline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11px; padding: 11px 16px; border-top: 1px solid #263249; }
     .keys { color: #c8d8f1; }
     .skip-empty-option { display:flex; align-items:center; gap:6px; color:#aebbd1; cursor:pointer; }
@@ -141,7 +158,7 @@
     .chart-slide.selected .slide-line{stroke:#ffe17a;stroke-width:7}
     .slide-editor-point{position:absolute;width:13px;height:13px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff0be;background:#a9c9ff;z-index:6;cursor:ew-resize;touch-action:none;box-shadow:0 0 5px #0009}
     .slide-editor-point.duration{width:16px;height:16px;background:#91baff;border-color:#fff;cursor:ns-resize}
-    .slide-editor-point.star{width:17px;height:17px;background:#ffd45e;border-color:#fff4bf;cursor:default;pointer-events:none}
+    .slide-editor-point.star{width:19px;height:19px;background:#ffd45e;border-color:#fff4bf;cursor:grab;pointer-events:auto;z-index:12;box-shadow:0 0 0 3px #ffd45e30,0 0 9px #ffd45eaa}
     .editor-marquee{position:absolute;border:1px solid #91baff;background:#91baff22;z-index:30;pointer-events:none;box-shadow:0 0 0 1px #91baff44}
     .chart-playhead{position:absolute;left:0;right:0;height:2px;background:#fff;box-shadow:0 0 8px #91baff;z-index:20;pointer-events:none}
     .editor-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#8292ad;font-size:10px;margin-top:8px}
@@ -206,11 +223,12 @@
         <label>snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
         <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select></label>
         <label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
+        <label>slide endpoint<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
       </div>
       <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
       <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button></div>
       <div class="editor-actions">
-        <button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-clear">clear chart</button><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button>
+        <button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button><button type="button" id="chart-retime">retime to BPM</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-clear">clear chart</button><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button>
         <button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">load built-in chart</button>
         <button type="button" class="primary" id="chart-export">export .spd3</button><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" class="primary" id="chart-play">play this chart</button>
         <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
@@ -242,10 +260,33 @@
         <canvas id="game" tabindex="0" aria-label="rhythm game playfield"></canvas>
         <div class="overlay" id="overlay">
           <div class="overlay-card">
+            <div class="home-menu" id="home-menu">
+              <h2>three key rhythm</h2><p>choose a chart and get into the groove.</p>
+              <button type="button" class="primary" id="home-play">play</button>
+              <button type="button" id="home-songs">song selection</button>
+              <button type="button" id="home-settings">settings</button>
+              <button type="button" id="home-editor">chart studio</button>
+            </div>
+            <div class="home-submenu" id="song-menu" hidden>
+              <h2>song selection</h2><p id="song-current-label">selected: beethoven virus</p>
+              <button type="button" class="menu-choice" id="song-built-in" aria-pressed="true"><span>beethoven virus<small>built-in chart · 162 BPM · 3:40</small></span><span>›</span></button>
+              <button type="button" class="menu-choice" id="song-custom" aria-pressed="false" disabled><span>custom chart<small>open a .spd3 in chart studio first</small></span><span>›</span></button>
+              <button type="button" id="song-open-editor">open a chart file</button>
+              <button type="button" class="menu-back" id="song-back">back</button>
+            </div>
+            <div class="home-submenu" id="settings-menu" hidden>
+              <h2>settings</h2><p>gameplay and restart preferences</p>
+              <label class="home-setting-row">skip countdown on restart<input type="checkbox" id="skip-restart-countdown"></label>
+              <label class="home-setting-row">music volume <input type="range" id="player-volume" min="0" max="100" value="85"></label>
+              <label class="home-setting-row">skip empty chart ending<input type="checkbox" id="skip-empty-chart"></label>
+              <label class="home-setting-row">auto restart <select id="auto-restart-grade" aria-label="auto restart judgement threshold"><option value="">off</option><option value="MISS">miss</option><option value="GOOD">good or worse</option><option value="GREAT">great or worse</option><option value="PERFECT">perfect or worse</option><option value="CRIT">crit perfect or worse</option></select></label>
+              <button type="button" class="menu-back" id="settings-back">back</button>
+            </div>
             <div class="count-number" id="overlay-number">3</div>
             <div class="overlay-title" id="overlay-title">get ready</div>
             <div class="overlay-copy" id="overlay-copy">the chart starts automatically. use z, x, and c.</div>
             <div class="overlay-small" id="overlay-small">150 BPM · taps · holds · slides</div>
+            <button type="button" class="overlay-home" id="overlay-home" hidden>home menu</button>
           </div>
         </div>
       </div>
@@ -256,9 +297,8 @@
       </div>
       <div class="bottomline">
         <span class="keys">Z / X / C · ESC pause · R restart anytime</span>
-        <label class="skip-empty-option"><input type="checkbox" id="skip-empty-chart"> skip empty chart ending</label>
-        <label class="auto-restart-option">auto restart on <select id="auto-restart-grade" aria-label="auto restart judgement threshold"><option value="">off</option><option value="MISS">miss</option><option value="GOOD">good or worse</option><option value="GREAT">great or worse</option><option value="PERFECT">perfect or worse</option><option value="CRIT">crit perfect or worse</option></select></label>
-        <span id="status">countdown starting…</span>
+        <span id="status">waiting to start…</span>
+        <button type="button" id="open-settings-inline">settings</button>
       </div>
     </section>
   </main>
@@ -419,6 +459,14 @@ const blockGameContextMenu = event => {
   const statusEl = document.getElementById("status");
   const skipEmptyChartEl = document.getElementById("skip-empty-chart");
   const autoRestartGradeEl = document.getElementById("auto-restart-grade");
+  const skipRestartCountdownEl=document.getElementById("skip-restart-countdown");
+  const playerVolumeEl=document.getElementById("player-volume");
+  const homeMenuEl=document.getElementById("home-menu"),songMenuEl=document.getElementById("song-menu"),settingsMenuEl=document.getElementById("settings-menu");
+  const overlayHomeEl=document.getElementById("overlay-home");
+  const songCurrentLabelEl=document.getElementById("song-current-label");
+  const songCustomEl=document.getElementById("song-custom"),songBuiltInEl=document.getElementById("song-built-in");
+  const BUILTIN_AUDIO_URL="/this/Diana%20Boncheva%20feat.%20BanYa%20-%20Beethoven%20Virus%20Full%20Version.mp3";
+  let selectedSong="builtin";
   const mobileButtons = [...document.querySelectorAll(".mobile-keys button")];
 
   let width = 980, height = 680, dpr = 1;
@@ -522,7 +570,7 @@ const blockGameContextMenu = event => {
     }
     if(note.kind==="tap"){
       for(let i=0;i<3;i++){
-        const angle=Math.PI/2+(Math.random()-.5)*1.5;
+        const angle=Math.PI/2+(Math.random()-.5)*2.4;
         const speed=150+Math.random()*250;
         const life=.24+Math.random()*.28;
         sparks.push({x:laneX[note.lane]+(Math.random()-.5)*8,y:judgeY+2,
@@ -639,7 +687,7 @@ const blockGameContextMenu = event => {
       statusEl.textContent = "audio playback blocked";
     });
   }
-  function startCountdown(startAt = null) {
+  function startCountdown(startAt = null, restartRequest = false) {
     ensureGameAudioClock();
     const marker=customChart?.notes?.filter(n=>n.type==="start").sort((a,b)=>a.beat-b.beat)[0];
     const markerTime=marker?SONG_START_OFFSET+Number(marker.beat)*BEAT:0;
@@ -654,14 +702,24 @@ const blockGameContextMenu = event => {
     audio.pause();
     audio.muted = false;
     audio.currentTime = startTime;
-    state = "countdown"; countdownStartedAt = performance.now();
+    homeMenuEl.hidden=true;songMenuEl.hidden=true;settingsMenuEl.hidden=true;
+    overlayTitle.hidden=false;overlayCopy.hidden=false;overlaySmall.hidden=false;overlayHomeEl.hidden=true;
     overlay.hidden = false;
-    overlayNumber.hidden = false;
-    overlayNumber.textContent = "3";
-    overlayTitle.textContent = "get ready";
-    overlayCopy.textContent = "the song and chart start together. use z, x, and c.";
-    overlaySmall.textContent = "162 BPM · taps · holds · slides";
-    statusEl.textContent = "countdown starting…";
+    const skipCount=restartRequest&&skipRestartCountdownEl.checked;
+    if(skipCount){
+      state="starting-audio";overlayNumber.hidden=true;overlayTitle.textContent="go!";
+      overlayCopy.textContent="restarting immediately · z / x / c";
+      overlaySmall.textContent="countdown skipped";statusEl.textContent="restarting…";
+      startSyncedAudio();
+    }else{
+      state = "countdown"; countdownStartedAt = performance.now();
+      overlayNumber.hidden = false;overlayNumber.textContent = "3";
+      overlayNumber.classList.remove("pop");void overlayNumber.offsetWidth;overlayNumber.classList.add("pop");
+      overlayTitle.textContent = "get ready";
+      overlayCopy.textContent = "the song and chart start together. use z, x, and c.";
+      overlaySmall.textContent = BPM+" BPM · taps · holds · slides";
+      statusEl.textContent = "countdown starting…";
+    }
     updateHud();
   }
   function togglePause() {
@@ -680,6 +738,7 @@ const blockGameContextMenu = event => {
         finishNote(activeSlide, slideCompletionGrade(completion), "slide paused");
       }
       overlay.hidden = false;
+      overlayHomeEl.hidden=false;
       overlayNumber.hidden = true;
       overlayTitle.textContent = "paused";
       overlayCopy.textContent = "press escape to resume";
@@ -751,7 +810,7 @@ const blockGameContextMenu = event => {
       if(note.judged)continue;
       if(note.state==="holding"&&pressedKeys.has(LANE_KEYS[note.lane])&&elapsed-(note.lastSparkAt??-Infinity)>=.04){
         for(let i=0;i<7;i++){
-          const angle=Math.PI/2+(Math.random()-.5)*1.5;
+          const angle=Math.PI/2+(Math.random()-.5)*2.4;
           const speed=150+Math.random()*250;
           const life=.24+Math.random()*.28;
           sparks.push({x:laneX[note.lane]+(Math.random()-.5)*8,y:judgeY+2+(Math.random()-.5)*2,
@@ -768,7 +827,7 @@ const blockGameContextMenu = event => {
       updateSlideProgress(mouseX,mouseY);
       if (!slideFailed && slideOffPathSince===null && elapsed-lastSparkAt>=.04) {
         for(let i=0;i<7;i++){
-          const angle=Math.PI/2+(Math.random()-.5)*1.5;
+          const angle=Math.PI/2+(Math.random()-.5)*2.4;
           const speed=150+Math.random()*250;
           const life=.24+Math.random()*.28;
           sparks.push({x:mouseX+(Math.random()-.5)*8,y:judgeY+2+(Math.random()-.5)*2,
@@ -795,12 +854,13 @@ const blockGameContextMenu = event => {
     if (state==="results" || state==="achievement") return;
     audio.pause();
     pressedKeys.clear(); activeHolds.clear(); activeSlide=null;
-    overlay.hidden=false; overlayNumber.hidden=true;
+    overlay.hidden=false; overlayNumber.hidden=true;overlayHomeEl.hidden=false;
     const allPerfect=totalJudged>0 && judgements.CRIT+judgements.PERFECT===totalJudged;
     const fullCombo=totalJudged>0 && judgements.MISS===0;
     const achievement=allPerfect ? "ALL PERFECT" : fullCombo ? "FULL COMBO" : "";
     if (achievement) {
       state="achievement";
+      overlayHomeEl.hidden=false;
       overlayTitle.textContent=achievement;
       overlayCopy.innerHTML='<div class="achievement-banner '+(allPerfect?'all-perfect':'full-combo')+'">'+(allPerfect?'ALL PERFECT':'FULL COMBO')+'</div>';
       overlaySmall.textContent=allPerfect ? "every note hit with perfect timing" : "zero misses · results incoming";
@@ -1163,7 +1223,10 @@ const blockGameContextMenu = event => {
     if (state==="countdown") {
       const passed=(now-countdownStartedAt)/1000;
       const remaining=Math.max(1,3-Math.floor(passed));
-      overlayNumber.textContent=String(remaining);
+      if(overlayNumber.textContent!==String(remaining)){
+        overlayNumber.textContent=String(remaining);overlayNumber.classList.remove("pop");
+        void overlayNumber.offsetWidth;overlayNumber.classList.add("pop");
+      }
       if (passed>=3) {
         audio.muted = false;
         state="starting-audio";
@@ -1171,7 +1234,7 @@ const blockGameContextMenu = event => {
       }
     } else if (state==="playing") {
       updateGame(deltaSeconds);
-      if(autoRestartRequested && state==="playing"){startCountdown();return;}
+      if(autoRestartRequested && state==="playing"){startCountdown(null,true);return;}
     }
     draw(); updateHud();
   }
@@ -1190,7 +1253,7 @@ const blockGameContextMenu = event => {
     if (key==="escape") { togglePause(); return; }
     const active=document.activeElement;
     const editing=active && (active.isContentEditable || ["INPUT","TEXTAREA","SELECT"].includes(active.tagName));
-    if (key==="r" && !editing && !event.repeat && ["playing","paused","countdown","starting-audio","results","achievement"].includes(state)) { event.preventDefault(); startCountdown(); return; }
+    if (key==="r" && !editing && !event.repeat && ["playing","paused","countdown","starting-audio","results","achievement"].includes(state)) { event.preventDefault(); startCountdown(null,true); return; }
     if (LANE_KEYS.includes(key)) pressKey(key);
   });
   window.addEventListener("keyup",event => releaseKey(event.key.toLowerCase()));
@@ -1356,7 +1419,7 @@ const blockGameContextMenu = event => {
     try{
       const raw=localStorage.getItem(EDITOR_AUTOSAVE_KEY);if(!raw)return false;
       const doc=JSON.parse(raw);if(doc.format!=="spd3"||!Array.isArray(doc.notes))return false;
-      editor.name.value=doc.name||"untitled chart";editor.bpm.value=doc.bpm||120;editor.offset.value=doc.offset||0;
+      editor.name.value=doc.name||"untitled chart";editor.bpm.value=doc.bpm||120;editorTimingBpm=Number(doc.bpm)||120;editor.offset.value=doc.offset||0;
       editorNotes=doc.notes.map(n=>({beat:Math.max(0,Number(n.beat)||0),lane:clampEditor(Number(n.lane)||0,0,2),
         type:["tap","hold","slide","start"].includes(n.type)?n.type:"tap",
         durationBeats:(n.type==="tap"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
@@ -1546,6 +1609,7 @@ const blockGameContextMenu = event => {
   function editorStartDrag(event,target,index){
     const note=editorNotes[index];if(!note)return;
     editorHistoryPush();editorSelected=index;editor.kind.value=note.type;
+    if(note.type==="slide")document.getElementById("slide-endpoint").value=String(note.pathPositions[note.pathPositions.length-1]);
     if(note.type!=="tap")editor.duration.value=String(note.durationBeats);
     if(note.type==="slide")note.pathPositions=note.pathPositions.map(editorSnapSlidePosition);
     const point=editorEventPoint(event);
@@ -1731,6 +1795,24 @@ const blockGameContextMenu = event => {
       editorHistoryPush();editorNotes[editorSelected].durationBeats=Math.max(editorSnap(),Number(editor.duration.value)||2);editorDraw();editorSaveLocal();
     }
   });
+  const slideEndpointEl=document.getElementById("slide-endpoint");
+  slideEndpointEl.addEventListener("change",()=>{
+    const note=editorNotes[editorSelected];if(!note||note.type!=="slide")return;
+    editorHistoryPush();note.pathPositions[note.pathPositions.length-1]=Number(slideEndpointEl.value);
+    editorDraw();editorSaveLocal();editorSetStatus("slide endpoint moved to "+slideEndpointEl.options[slideEndpointEl.selectedIndex].text+".");
+  });
+  let editorTimingBpm=120;
+  document.getElementById("chart-retime").addEventListener("click",()=>{
+    const targetBpm=clampEditor(Number(editor.bpm.value)||120,30,300),sourceBpm=clampEditor(editorTimingBpm||targetBpm,30,300);
+    if(Math.abs(targetBpm-sourceBpm)<.0001){editorSetStatus("BPM is unchanged; no timing conversion needed.");return;}
+    const factor=targetBpm/sourceBpm;editorHistoryPush();
+    editorNotes.forEach(note=>{
+      note.beat=Number((note.beat*factor).toFixed(8));
+      if(note.type==="hold"||note.type==="slide")note.durationBeats=Number((note.durationBeats*factor).toFixed(8));
+    });
+    editorTimingBpm=targetBpm;editorSort();editorDraw();editorSaveLocal();
+    editorSetStatus("retimed "+editorNotes.length+" notes from "+sourceBpm+" to "+targetBpm+" BPM while preserving their absolute timestamps.");
+  });
   document.addEventListener("keydown",event=>{
     if(document.getElementById("chart-editor").hidden)return;
     const target=event.target;
@@ -1806,7 +1888,7 @@ const blockGameContextMenu = event => {
     try{
       const doc=JSON.parse(await file.text());
       if(doc.format!=="spd3"||![1,2].includes(doc.version)||!Array.isArray(doc.notes)||!Number.isFinite(Number(doc.bpm)))throw new Error("not a supported .spd3 chart");
-      editorHistoryPush();editor.name.value=doc.name||"imported chart";editor.bpm.value=doc.bpm;editor.offset.value=doc.offset||0;
+      editorHistoryPush();editor.name.value=doc.name||"imported chart";editor.bpm.value=doc.bpm;editorTimingBpm=Number(doc.bpm)||120;editor.offset.value=doc.offset||0;
       editorNotes=doc.notes.map(n=>{
         const lane=clampEditor(Number(n.lane)||0,0,2),type=["tap","hold","slide","start"].includes(n.type)?n.type:"tap";
         let pathPositions;
@@ -1837,7 +1919,7 @@ const blockGameContextMenu = event => {
     try{
       customChart=null;BPM=162;BEAT=60/BPM;SONG_START_OFFSET=.604;BAR_SECONDS=BEAT*4;BAR_COUNT=149;SONG_LENGTH=220.15;
       const builtNotes=buildChart();
-      editor.bpm.value="162";editor.offset.value=".604";editorSongDuration=SONG_LENGTH;editor.name.value="Beethoven Virus";
+      editor.bpm.value="162";editorTimingBpm=162;editor.offset.value=".604";editorSongDuration=SONG_LENGTH;editor.name.value="Beethoven Virus";
       editorNotes=builtNotes.map(n=>({beat:Math.max(0,(n.hitTime-SONG_START_OFFSET)/BEAT),lane:n.lane,type:n.kind,
         durationBeats:n.kind==="tap"?0:n.duration/BEAT,...(n.kind==="slide"?{pathPositions:n.path.map(p=>p[1])}:{})}));
       editorAudioName="Diana Boncheva feat. BanYa - Beethoven Virus Full Version.mp3";
@@ -1890,9 +1972,9 @@ const blockGameContextMenu = event => {
     if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 first.");return;}
     editorStopPreview();
     const doc=editorDocument();customChart={...doc,notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}))};
-    audio.pause();audio=new Audio(editorAudioData);audio.preload="auto";audio.volume=.85;
+    audio.pause();audio=new Audio(editorAudioData);audio.preload="auto";audio.volume=Number(playerVolumeEl.value)/100;
     audio.addEventListener("ended",()=>{if(state==="playing")showResults();});
-    document.querySelector('[data-version="stable"]').click();startCountdown();editorSetStatus("loaded chart into the stable player.");
+    selectedSong="custom";document.querySelector('[data-version="stable"]').click();startCountdown();editorSetStatus("loaded chart into the stable player.");
      requestAnimationFrame(()=>document.getElementById("stage").scrollIntoView({behavior:"smooth",block:"center"}));
   });
   editorDraw();
@@ -1902,15 +1984,56 @@ const blockGameContextMenu = event => {
     if(restoredAutosave&&editorAudioData)editorSetStatus("restored your last autosaved chart and music from this browser.");
     else if(restoredAutosave)editorSetStatus("restored your last autosaved chart. no music was attached to this autosave.");
   });
-  // Audio requires a user gesture, so the first click starts the count-in.
-  overlay.addEventListener("click", () => {
-    if (state === "ready") startCountdown();
+  function showHomeMenu(){
+    audio.pause();pressedKeys.clear();activeHolds.clear();activeSlide=null;updateMobileButtons();
+    state="ready";overlay.hidden=false;homeMenuEl.hidden=false;songMenuEl.hidden=true;settingsMenuEl.hidden=true;
+    overlayNumber.hidden=true;overlayTitle.hidden=true;overlayCopy.hidden=true;overlaySmall.hidden=true;overlayHomeEl.hidden=true;
+    statusEl.textContent="home menu";
+    songCurrentLabelEl.textContent="selected: "+(selectedSong==="builtin"?"beethoven virus":(customChart?.name||"custom chart"));
+    songCustomEl.disabled=!customChart;
+    songCustomEl.querySelector("small").textContent=customChart?(customChart.name+" · "+customChart.bpm+" BPM · "+customChart.notes.length+" notes"):"open a .spd3 in chart studio first";
+    songBuiltInEl.setAttribute("aria-pressed",String(selectedSong==="builtin"));
+    songCustomEl.setAttribute("aria-pressed",String(selectedSong==="custom"));
+  }
+  function showMenuPanel(panel){
+    homeMenuEl.hidden=true;songMenuEl.hidden=panel!=="songs";settingsMenuEl.hidden=panel!=="settings";
+    overlayNumber.hidden=true;overlayTitle.hidden=true;overlayCopy.hidden=true;overlaySmall.hidden=true;overlayHomeEl.hidden=true;
+    overlay.hidden=false;
+  }
+  document.getElementById("home-play").addEventListener("click",()=>startCountdown());
+  document.getElementById("home-songs").addEventListener("click",()=>showMenuPanel("songs"));
+  document.getElementById("home-settings").addEventListener("click",()=>showMenuPanel("settings"));
+  document.getElementById("song-back").addEventListener("click",()=>{homeMenuEl.hidden=false;songMenuEl.hidden=true;});
+  document.getElementById("settings-back").addEventListener("click",()=>{homeMenuEl.hidden=false;settingsMenuEl.hidden=true;});
+  document.getElementById("open-settings-inline").addEventListener("click",()=>{if(state==="playing")togglePause();showMenuPanel("settings");});
+  document.getElementById("home-editor").addEventListener("click",()=>{
+    overlay.hidden=true;document.getElementById("chart-editor").hidden=false;
+    document.getElementById("editor-toggle").textContent="hide chart studio";
+    document.getElementById("editor-toggle").setAttribute("aria-expanded","true");
+    editorDraw();requestAnimationFrame(()=>{editor.scroll.scrollTop=editor.scroll.scrollHeight;});
   });
-  overlayTitle.textContent = "ready";
-  overlayNumber.hidden = true;
-  overlayCopy.textContent = "click here to start the song and chart";
-  overlaySmall.textContent = "162 BPM · taps · holds · slides";
-  statusEl.textContent="waiting to start…";
+  document.getElementById("song-open-editor").addEventListener("click",()=>document.getElementById("home-editor").click());
+  songBuiltInEl.addEventListener("click",()=>{
+    selectedSong="builtin";customChart=null;audio.pause();audio=new Audio(BUILTIN_AUDIO_URL);audio.preload="auto";audio.volume=Number(playerVolumeEl.value)/100;
+    songCurrentLabelEl.textContent="selected: beethoven virus";songBuiltInEl.setAttribute("aria-pressed","true");songCustomEl.setAttribute("aria-pressed","false");
+    statusEl.textContent="beethoven virus selected";
+  });
+  songCustomEl.addEventListener("click",()=>{
+    if(!customChart)return;selectedSong="custom";audio.pause();
+    if(customChart.audio?.data)audio=new Audio(customChart.audio.data);
+    audio.preload="auto";audio.volume=Number(playerVolumeEl.value)/100;
+    songCurrentLabelEl.textContent="selected: "+(customChart.name||"custom chart");
+    songBuiltInEl.setAttribute("aria-pressed","false");songCustomEl.setAttribute("aria-pressed","true");
+    statusEl.textContent="custom chart selected";
+  });
+  document.getElementById("overlay-home").addEventListener("click",showHomeMenu);
+  skipRestartCountdownEl.checked=localStorage.getItem("speedySkipRestartCountdown")==="true";
+  skipRestartCountdownEl.addEventListener("change",()=>localStorage.setItem("speedySkipRestartCountdown",String(skipRestartCountdownEl.checked)));
+  playerVolumeEl.addEventListener("input",()=>{audio.volume=Number(playerVolumeEl.value)/100;});
+  overlayTitle.textContent="ready";overlayTitle.hidden=true;
+  overlayNumber.hidden=true;overlayCopy.hidden=true;overlaySmall.hidden=true;
+  overlayHomeEl.hidden=true;homeMenuEl.hidden=false;songMenuEl.hidden=true;settingsMenuEl.hidden=true;
+  statusEl.textContent="home menu";
 })();
 </script>
 </body>
