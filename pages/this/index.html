@@ -159,7 +159,7 @@
     .chart-slide.selected .slide-line{stroke:#ffe17a;stroke-width:7}
     .slide-editor-point{position:absolute;width:13px;height:13px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff0be;background:#a9c9ff;z-index:6;cursor:ew-resize;touch-action:none;box-shadow:0 0 5px #0009}
     .slide-editor-point.duration{width:16px;height:16px;background:#91baff;border-color:#fff;cursor:ns-resize}
-    .slide-editor-point.star{width:17px;height:17px;background:#a9c9ff;border-color:#e8f2ff;cursor:grab;pointer-events:auto;z-index:20;touch-action:none;box-shadow:0 0 2px #0009}
+    .slide-editor-point.star{width:17px;height:17px;background:#a9c9ff;border-color:#e8f2ff;cursor:grab;pointer-events:auto;z-index:20;touch-action:none;box-shadow:0 0 2px #0009}.slide-editor-point.end{width:19px;height:19px;background:#f3d47a;border-color:#fff3c4;cursor:grab;pointer-events:auto;z-index:22;touch-action:none;box-shadow:0 0 2px #0009}
     .editor-marquee{position:absolute;border:1px solid #91baff;background:#91baff22;z-index:30;pointer-events:none;box-shadow:0 0 0 1px #91baff44}
     .chart-playhead{position:absolute;left:0;right:0;height:2px;background:#fff;box-shadow:0 0 8px #91baff;z-index:20;pointer-events:none}
     .editor-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#8292ad;font-size:10px;margin-top:8px}
@@ -1607,6 +1607,8 @@ const blockGameContextMenu = event => {
     if(start)start.style.left=editorLanePercent(note.pathPositions[0])+"%";
     const end=slide.querySelector(".slide-editor-point.star");
     if(end)end.style.left=editorLanePercent(note.pathPositions[note.pathPositions.length-1])+"%";
+    const first=slide.querySelector(".slide-editor-point.end");
+    if(first)first.style.left=editorLanePercent(note.pathPositions[0])+"%";
   }
   function editorEnsurePlayhead(){
     if(!editorPreviewing)return;
@@ -1672,6 +1674,7 @@ const blockGameContextMenu = event => {
             handle.title=i===note.pathPositions.length-1?"drag to change beginning dot":"drag to move · right-click to remove";
             slide.appendChild(handle);
           });
+          const end=document.createElement("div");end.className="slide-editor-point end";end.dataset.pathPoint="0";end.style.left=editorLanePercent(note.pathPositions[0])+"%";end.style.top="8px";end.title="drag to change ending dot";slide.appendChild(end);
           const start=document.createElement("div");start.className="slide-editor-point duration";
           start.dataset.slideDuration="true";start.style.left=editorLanePercent(note.pathPositions[0])+"%";
           start.style.top="0%";start.title="drag to change slide duration";slide.appendChild(start);
@@ -1778,17 +1781,17 @@ const blockGameContextMenu = event => {
     editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();editorSetStatus("slide dot added. drag it to shape the path.");
   });
   editor.timeline.addEventListener("pointerdown",event=>{
-    const endpoint=event.target.closest(".slide-editor-point.star");
+    const endpoint=event.target.closest(".slide-editor-point.star,.slide-editor-point.end");
     if(!endpoint)return;
     const slide=endpoint.closest(".chart-slide"),index=slide?Number(slide.dataset.noteIndex):-1,note=editorNotes[index];
     if(!note||note.type!=="slide")return;
     event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
     editorHistoryPush();editorSelected=index;editorSelection=new Set([index]);editor.kind.value="slide";
-    const pointIndex=note.pathPositions.length-1;
+    const pointIndex=endpoint.dataset.pathPoint!==undefined?Number(endpoint.dataset.pathPoint):note.pathPositions.length-1;
     editorDrag={type:"path",note,pointIndex,pointerId:event.pointerId,beatOffset:0};
     editorPreviewHoldScrollUntil=performance.now()+1400;
     try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
-    editorSetStatus("dragging slide beginning · release to finish.");
+    editorSetStatus(pointIndex===0?"dragging slide ending dot · release to finish.":"dragging slide beginning · release to finish.");
   },true);
   editor.timeline.addEventListener("pointerdown",event=>{
     editorPreviewHoldScrollUntil=performance.now()+1200;
