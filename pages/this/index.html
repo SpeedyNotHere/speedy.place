@@ -79,7 +79,7 @@
     .result-grid>div{background:#141e30;border:1px solid #2b3b56;border-radius:9px;padding:9px 12px;display:grid;gap:2px}
     .result-grid b{font-size:18px;color:#f0f5ff;font-variant-numeric:tabular-nums}
     .result-grid span{font-size:10px;color:#8fa2c0;text-transform:uppercase;letter-spacing:.7px}
-    .result-breakdown{max-width:390px;margin:auto;text-align:left;border-top:1px solid #2b3850;padding-top:8px}
+    .result-record{margin:7px auto 4px;color:#ffe17a;font-size:12px;font-weight:800}.result-record span{display:block;margin-top:3px;color:#8fa2c0;font-size:10px;font-weight:500}.result-song{color:#8296b6;font-size:10px;margin-bottom:9px}.result-breakdown{max-width:390px;margin:auto;text-align:left;border-top:1px solid #2b3850;padding-top:8px}
     .result-breakdown>div{display:grid;grid-template-columns:10px 1fr 42px 48px;gap:8px;align-items:center;padding:4px 2px;font-size:11px;color:#b8c5dc}
     .result-breakdown b{text-align:right;color:#f0f5ff;font-variant-numeric:tabular-nums}
     .result-breakdown small{text-align:right;color:#8496b2}
@@ -876,6 +876,12 @@ const blockGameContextMenu = event => {
     }
     renderResults();
   }
+  function loadLocalScoreHistory(){
+    try{const data=JSON.parse(localStorage.getItem("speedyRhythmScores")||"{}");return data&&typeof data==="object"?data:{};}catch(_){return {};}
+  }
+  function saveLocalScoreResult(result){
+    try{const history=loadLocalScoreHistory(),key=result.songKey,entry=history[key]||{plays:0,bestScore:0,bestAccuracy:0,records:[]};entry.plays++;entry.bestScore=Math.max(entry.bestScore,result.score);entry.bestAccuracy=Math.max(entry.bestAccuracy,result.accuracy);entry.records.unshift(result);entry.records=entry.records.slice(0,20);history[key]=entry;localStorage.setItem("speedyRhythmScores",JSON.stringify(history));return entry;}catch(_){return {plays:1,bestScore:result.score,bestAccuracy:result.accuracy,records:[result]};}
+  }
   function renderResults() {
     if (state==="results") return;
     state="results";
@@ -886,9 +892,13 @@ const blockGameContextMenu = event => {
     const perfectCount=judgements.CRIT+judgements.PERFECT;
     const hitCount=totalJudged-judgements.MISS;
     const pct=n=>(n/total*100).toFixed(1)+"%";
+    const songName=selectedSong==="custom"?(customChart?.name||editor.name.value||"custom chart"):"Beethoven Virus";
+    const songKey=(selectedSong==="custom"?"custom:":"builtin:")+songName.toLowerCase();
+    const result={songKey,songName,score,accuracy:Number(accuracy.toFixed(2)),rank,maxCombo,totalJudged,judgements:{...judgements},date:new Date().toISOString()};
+    const history=saveLocalScoreResult(result),isNewBest=score>=history.bestScore&&history.records[0]===result;
     overlayTitle.textContent="chart complete";
-    overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div class="result-accuracy">${accuracy.toFixed(2)}% accuracy</div><div class="result-stats result-grid"><div><b>${maxCombo.toLocaleString()}</b><span>max combo</span></div><div><b>${hitCount.toLocaleString()} / ${totalJudged.toLocaleString()}</b><span>notes cleared</span></div><div><b>${pct(perfectCount)}</b><span>perfect rate</span></div><div><b>${judgements.MISS}</b><span>misses</span></div></div><div class="result-breakdown"><div><i class="crit-dot"></i><span>crit perfect</span><b>${judgements.CRIT}</b><small>${pct(judgements.CRIT)}</small></div><div><i class="perfect-dot"></i><span>perfect</span><b>${judgements.PERFECT}</b><small>${pct(judgements.PERFECT)}</small></div><div><i class="great-dot"></i><span>great</span><b>${judgements.GREAT}</b><small>${pct(judgements.GREAT)}</small></div><div><i class="good-dot"></i><span>good</span><b>${judgements.GOOD}</b><small>${pct(judgements.GOOD)}</small></div><div><i class="miss-dot"></i><span>miss</span><b>${judgements.MISS}</b><small>${pct(judgements.MISS)}</small></div></div>`;
-    overlaySmall.textContent="press R to play again";
+    overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div class="result-accuracy">${accuracy.toFixed(2)}% accuracy</div><div class="result-record">${isNewBest?"★ NEW PERSONAL BEST":"personal best · "+history.bestScore.toLocaleString()} <span>play #${history.plays}</span></div><div class="result-song">${songName} · ${new Date(result.date).toLocaleString()}</div><div class="result-stats result-grid"><div><b>${maxCombo.toLocaleString()}</b><span>max combo</span></div><div><b>${hitCount.toLocaleString()} / ${totalJudged.toLocaleString()}</b><span>notes cleared</span></div><div><b>${pct(perfectCount)}</b><span>crit + perfect rate</span></div><div><b>${pct(hitCount)}</b><span>clear rate</span></div><div><b>${history.bestAccuracy.toFixed(2)}%</b><span>best accuracy</span></div><div><b>${history.plays}</b><span>total plays</span></div></div><div class="result-breakdown"><div><i class="crit-dot"></i><span>crit perfect</span><b>${judgements.CRIT}</b><small>${pct(judgements.CRIT)}</small></div><div><i class="perfect-dot"></i><span>perfect</span><b>${judgements.PERFECT}</b><small>${pct(judgements.PERFECT)}</small></div><div><i class="great-dot"></i><span>great</span><b>${judgements.GREAT}</b><small>${pct(judgements.GREAT)}</small></div><div><i class="good-dot"></i><span>good</span><b>${judgements.GOOD}</b><small>${pct(judgements.GOOD)}</small></div><div><i class="miss-dot"></i><span>miss</span><b>${judgements.MISS}</b><small>${pct(judgements.MISS)}</small></div></div>`;
+    overlaySmall.textContent="scores are saved locally in this browser · press R to play again";
     statusEl.textContent="complete · press R to restart";
   }
   function updateHud() {
@@ -1572,7 +1582,9 @@ const blockGameContextMenu = event => {
   function startChartRecording(){
     if(editorRestorePending){editorSetStatus("restoring your saved chart and music…");return;}
     if(!editorAudioData){editorSetStatus("load a music file before recording a chart.");return;}
-    editorHistoryPush();recordedChartNotes=[];recordingKeys.clear();recordingSlide=null;
+    if(editorNotes.length&&!confirm("recording replaces the "+editorNotes.length+" notes currently in the editor. continue?"))return;
+    editorHistoryPush();editorNotes=[];editorSelection.clear();editorSelected=-1;editorDraw();editorSaveLocal();
+    recordedChartNotes=[];recordingKeys.clear();recordingSlide=null;
     customChart={format:"spd3",version:2,name:editor.name.value.trim()||"recorded chart",bpm:clampEditor(Number(editor.bpm.value)||120,30,300),offset:Number(editor.offset.value)||0,duration:editorSongDuration||120,notes:[],audio:{name:editorAudioName,data:editorAudioData}};
     selectedSong="custom";BPM=customChart.bpm;BEAT=60/BPM;SONG_START_OFFSET=customChart.offset;SONG_LENGTH=customChart.duration;
     audio.pause();audio=new Audio(editorAudioData);audio.preload="auto";audio.volume=Number(playerVolumeEl.value)/100;
