@@ -283,6 +283,10 @@
         <section class="editor-section editor-effect-controls" id="editor-effect-controls">
           <h3>effect settings &amp; timeline</h3>
           <div class="editor-tools">
+            <label>chart name<input id="effect-chart-name" type="text" value="untitled chart" maxlength="64"></label>
+            <label>BPM<input id="effect-bpm" type="number" min="30" max="300" value="120"></label>
+            <label>offset (sec)<input id="effect-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
+            <button type="button" id="effect-audio">choose music file</button>
             <label>effect type<select id="chart-effect-kind"><option value="flash">screen flash</option><option value="particles">particle burst</option><option value="background">background change</option><option value="lane-tilt">lane tilt</option><option value="flicker">screen flicker</option><option value="saturation">saturation flash</option></select></label>
             <label>duration (beats)<input id="chart-effect-duration" type="number" min="0.125" max="64" step="0.125" value="1"></label>
             <label>color<input id="chart-effect-color" type="color" value="#ffffff"></label>
@@ -2620,6 +2624,17 @@ const blockGameContextMenu = event => {
     document.querySelectorAll("[data-effect-ribbon-tab]").forEach(button=>button.setAttribute("aria-selected",String(button===tab)));
     document.querySelectorAll("[data-effect-ribbon-panel]").forEach(panel=>panel.classList.toggle("active",panel.dataset.effectRibbonPanel===selected));
   }));
+  document.getElementById("effect-audio").addEventListener("click",()=>editor.audioFile.click());
+  const effectNameControl=document.getElementById("effect-chart-name");
+  const effectBpmControl=document.getElementById("effect-bpm");
+  const effectOffsetControl=document.getElementById("effect-offset");
+  effectNameControl.addEventListener("change",()=>{editor.name.value=effectNameControl.value;editor.name.dispatchEvent(new Event("change"));});
+  effectBpmControl.addEventListener("change",()=>{editor.bpm.value=effectBpmControl.value;editor.bpm.dispatchEvent(new Event("change"));});
+  effectOffsetControl.addEventListener("change",()=>{editor.offset.value=effectOffsetControl.value;editor.offset.dispatchEvent(new Event("change"));});
+  editor.name.addEventListener("change",()=>{effectNameControl.value=editor.name.value;});
+  editor.bpm.addEventListener("change",()=>{effectBpmControl.value=editor.bpm.value;});
+  editor.offset.addEventListener("change",()=>{effectOffsetControl.value=editor.offset.value;});
+  document.getElementById("effect-audio").addEventListener("click",()=>editor.audioFile.click());
   const effectSnapControl=document.getElementById("effect-snap");
   effectSnapControl.addEventListener("change",()=>{editor.snap.value=effectSnapControl.value;editorDraw();editorSaveLocal();});
   document.getElementById("chart-snap").addEventListener("change",()=>{effectSnapControl.value=editor.snap.value;});
