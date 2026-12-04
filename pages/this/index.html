@@ -276,34 +276,44 @@
         <div class="editor-ribbon-group" data-ribbon-panel="files"><span class="editor-ribbon-label">chart files</span><div class="editor-ribbon-buttons"><button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">load built-in chart</button><button type="button" class="primary" id="chart-export">export .spd3</button></div></div>
         <div class="editor-ribbon-group" data-ribbon-panel="playback"><span class="editor-ribbon-label">playback</span><div class="editor-ribbon-buttons"><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" class="primary" id="chart-play">play this chart</button><button type="button" id="chart-select-song">use as selected song</button></div></div>
         </div>
-        <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
-      </div>
-      <div class="snapshot-panel" id="chart-snapshots" hidden>
-        <div class="snapshot-head"><strong>saved chart snapshots</strong><button type="button" id="chart-snapshots-close">close</button></div>
-        <div class="snapshot-list" id="chart-snapshot-list"></div>
       </div>
       </div>
       <div id="chart-effects-page" hidden>
-        <div class="editor-effect-heading"><div><h3>effects editor</h3><p>place and arrange visual events on the same beat timeline as your chart.</p></div><span>beat 1 starts at the bottom</span></div>
+        <div class="editor-effect-heading"><div><h3>effects studio</h3><p>edit visual events on the same beat timeline as your chart.</p></div><span>beat 1 starts at the bottom</span></div>
         <section class="editor-section editor-effect-controls" id="editor-effect-controls">
-          <h3>effect settings</h3>
+          <h3>effect settings &amp; timeline</h3>
           <div class="editor-tools">
             <label>effect type<select id="chart-effect-kind"><option value="flash">screen flash</option><option value="particles">particle burst</option><option value="background">background change</option><option value="lane-tilt">lane tilt</option><option value="flicker">screen flicker</option><option value="saturation">saturation flash</option></select></label>
             <label>duration (beats)<input id="chart-effect-duration" type="number" min="0.125" max="64" step="0.125" value="1"></label>
             <label>color<input id="chart-effect-color" type="color" value="#ffffff"></label>
             <label>strength / degrees / rate<input id="chart-effect-intensity" type="number" min="-30" max="30" step="0.1" value="0.9"></label>
             <label>flicker style<select id="chart-effect-pattern"><option value="alternating">alternate white / black</option><option value="white">white</option><option value="black">black</option></select></label>
+            <label>snap<select id="effect-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
+            <label>vertical zoom <input id="effect-zoom" type="range" min="50" max="250" step="10" value="100"></label>
+            <span id="effect-zoom-label">100%</span>
           </div>
-          <p class="editor-effect-help">click the timeline to add an effect. drag an effect band to move it. select one to edit its settings.</p>
+          <p class="editor-effect-help">click the timeline to add an effect. drag an effect band to move it. select one to edit its settings. chart notes remain visible underneath for timing reference.</p>
         </section>
-        <div class="editor-effect-actions" role="toolbar" aria-label="effect actions">
-          <button type="button" id="effect-undo">undo</button>
-          <button type="button" id="effect-redo">redo</button>
-          <button type="button" id="effect-delete">delete selected</button>
-          <button type="button" id="effect-duplicate">duplicate selected</button>
-          <button type="button" id="effect-quantize">quantize selected</button>
+        <div class="editor-actions" role="toolbar" aria-label="effects studio tools">
+          <div class="editor-ribbon-tabs" role="tablist" aria-label="effects studio ribbon tabs">
+            <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="history" aria-selected="true">history</button>
+            <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="edit" aria-selected="false">effect editing</button>
+            <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="files" aria-selected="false">chart files</button>
+            <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="playback" aria-selected="false">playback</button>
+          </div>
+          <div class="editor-ribbon-panels">
+            <div class="editor-ribbon-group active" data-effect-ribbon-panel="history"><span class="editor-ribbon-label">history</span><div class="editor-ribbon-buttons"><button type="button" id="effect-undo" disabled>undo</button><button type="button" id="effect-redo" disabled>redo</button></div></div>
+            <div class="editor-ribbon-group" data-effect-ribbon-panel="edit"><span class="editor-ribbon-label">effect editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-delete">delete selected</button><button type="button" id="effect-duplicate">duplicate selected</button><button type="button" id="effect-quantize">quantize selected</button><button type="button" id="effect-clear">clear effects</button><button type="button" id="effect-retime">retime to BPM</button><button type="button" id="effect-snapshots">snapshots</button></div></div>
+            <div class="editor-ribbon-group" data-effect-ribbon-panel="files"><span class="editor-ribbon-label">chart files</span><div class="editor-ribbon-buttons"><button type="button" id="effect-import">open .spd3</button><button type="button" id="effect-default">load built-in chart</button><button type="button" class="primary" id="effect-export">export .spd3</button></div></div>
+            <div class="editor-ribbon-group" data-effect-ribbon-panel="playback"><span class="editor-ribbon-label">playback</span><div class="editor-ribbon-buttons"><button type="button" class="primary" id="effect-preview">preview chart</button><button type="button" class="primary" id="effect-play">play this chart</button><button type="button" id="effect-select-song">use as selected song</button></div></div>
+          </div>
         </div>
       </div>
+      <div class="snapshot-panel" id="chart-snapshots" hidden>
+        <div class="snapshot-head"><strong>saved chart snapshots</strong><button type="button" id="chart-snapshots-close">close</button></div>
+        <div class="snapshot-list" id="chart-snapshot-list"></div>
+      </div>
+      <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
       <div class="chart-scroll" id="chart-scroll" tabindex="0" aria-label="full song beat chart editor">
         <div class="chart-zoom-content" id="chart-zoom-content">
           <div class="chart-lanes-header" aria-hidden="true"><span>outer</span><span>z</span><span>x</span><span>c</span><span>outer</span></div>
@@ -2592,6 +2602,36 @@ const blockGameContextMenu = event => {
   document.getElementById("effect-delete").addEventListener("click",editorRemoveSelectedEffect);
   document.getElementById("effect-duplicate").addEventListener("click",editorDuplicateSelected);
   document.getElementById("effect-quantize").addEventListener("click",editorQuantizeSelected);
+  document.getElementById("effect-clear").addEventListener("click",()=>{
+    if(!editorEffects.length){editorSetStatus("there are no effects to clear.");return;}
+    if(!confirm("clear all "+editorEffects.length+" effects? this can be undone."))return;
+    editorHistoryPush();editorEffects=[];editorEffectSelected=-1;editorDraw();editorSaveLocal();editorSetStatus("all effects cleared.");
+  });
+  document.getElementById("effect-retime").addEventListener("click",()=>document.getElementById("chart-retime").click());
+  document.getElementById("effect-snapshots").addEventListener("click",()=>document.getElementById("chart-snapshots-toggle").click());
+  document.getElementById("effect-import").addEventListener("click",()=>document.getElementById("chart-import").click());
+  document.getElementById("effect-default").addEventListener("click",()=>document.getElementById("chart-default").click());
+  document.getElementById("effect-export").addEventListener("click",()=>document.getElementById("chart-export").click());
+  document.getElementById("effect-preview").addEventListener("click",()=>document.getElementById("chart-preview").click());
+  document.getElementById("effect-play").addEventListener("click",()=>document.getElementById("chart-play").click());
+  document.getElementById("effect-select-song").addEventListener("click",()=>document.getElementById("chart-select-song").click());
+  document.querySelectorAll("[data-effect-ribbon-tab]").forEach(tab=>tab.addEventListener("click",()=>{
+    const selected=tab.dataset.effectRibbonTab;
+    document.querySelectorAll("[data-effect-ribbon-tab]").forEach(button=>button.setAttribute("aria-selected",String(button===tab)));
+    document.querySelectorAll("[data-effect-ribbon-panel]").forEach(panel=>panel.classList.toggle("active",panel.dataset.effectRibbonPanel===selected));
+  }));
+  const effectSnapControl=document.getElementById("effect-snap");
+  effectSnapControl.addEventListener("change",()=>{editor.snap.value=effectSnapControl.value;editorDraw();editorSaveLocal();});
+  document.getElementById("chart-snap").addEventListener("change",()=>{effectSnapControl.value=editor.snap.value;});
+  document.getElementById("effect-zoom").addEventListener("input",()=>{
+    editor.zoom.value=document.getElementById("effect-zoom").value;
+    editor.zoom.dispatchEvent(new Event("input",{bubbles:true}));
+    document.getElementById("effect-zoom-label").textContent=editor.zoomLabel.textContent;
+  });
+  document.getElementById("chart-zoom").addEventListener("input",()=>{
+    document.getElementById("effect-zoom").value=editor.zoom.value;
+    document.getElementById("effect-zoom-label").textContent=editor.zoomLabel.textContent;
+  });
   document.querySelectorAll("[data-ribbon-tab]").forEach(tab=>tab.addEventListener("click",()=>{
     const selected=tab.dataset.ribbonTab;
     document.querySelectorAll("[data-ribbon-tab]").forEach(button=>button.setAttribute("aria-selected",String(button===tab)));
