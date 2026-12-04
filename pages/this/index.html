@@ -161,7 +161,15 @@
     .chart-beat-overlay{position:absolute;inset:0;z-index:2;pointer-events:none}
     .chart-timeline.effects-onion .chart-note:not(.chart-effect){z-index:1!important;opacity:.1!important;pointer-events:none!important}
     .editor-effect-controls{margin:8px 0}.editor-effect-help{margin:6px 0 0;color:#8296b6;font-size:10px}
-    .editor-effect-controls[hidden]{display:none}
+    .editor-page-switch{display:flex;gap:5px;padding:8px;margin-bottom:10px;border:1px solid #34445f;border-radius:12px;background:#0b1220}
+    .editor-page-tab{flex:1;padding:11px 14px;font-weight:800;border:1px solid transparent;background:transparent;color:#9fb1cc}
+    .editor-page-tab.active{background:#263957;border-color:#6484b8;color:#fff}
+    .editor-effect-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
+    .editor-effect-heading h3{margin:0;font-size:16px}.editor-effect-heading p{margin:4px 0 0;color:#91a4c1;font-size:11px}
+    .editor-effect-heading>span{color:#91a4c1;font-size:10px}
+    .editor-effect-actions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+    .editor-effect-actions button{padding:8px 12px;font-size:11px}
+    #chart-effects-page[hidden],#chart-editor-page[hidden]{display:none}
     .chart-start{position:absolute;height:18px;transform:translateY(-50%);border:1px dashed #9ce6b0;border-radius:5px;background:#234a3888;color:#baffce;font:700 10px/16px system-ui;text-align:center;z-index:3;cursor:pointer;box-sizing:border-box}
     .chart-start.selected{outline:2px solid #baffce}
     .chart-tap{height:calc(14px * var(--editor-zoom,1));width:11.2%;border-radius:5px;border:1px solid #e9f5ff;background:#63b9ff;transform:translate(-50%,-50%);box-shadow:0 0 8px #63b9ff66}.chart-flick{width:15%;height:calc(24px * var(--editor-zoom,1));transform:translate(-50%,-50%);border:2px solid #171018;border-radius:7px;background:#f7a9c6;color:#171018;font:900 18px/1 system-ui;text-align:center;padding-top:1px}
@@ -231,7 +239,12 @@
     </div>
 
     <section class="editor-shell" id="chart-editor" hidden>
+      <div class="editor-page-switch" role="tablist" aria-label="editor workspace">
+        <button type="button" class="editor-page-tab active" data-editor-page="chart" role="tab" aria-selected="true">chart editor</button>
+        <button type="button" class="editor-page-tab" data-editor-page="effects" role="tab" aria-selected="false">effects editor</button>
+      </div>
       <div class="editor-head"><div><h2>chart studio · .spd3</h2><p>beat 1 starts at the bottom. drag slide points to one of the lanes or halfway positions. preview scrolls with the song.</p></div><button type="button" id="editor-close">close editor</button></div>
+      <div id="chart-editor-page">
       <div class="editor-settings-grid">
         <section class="editor-section">
           <h3>song settings</h3>
@@ -253,18 +266,7 @@
           </div>
         </section>
       </div>
-      <section class="editor-section editor-effect-controls" id="editor-effect-controls" hidden>
-        <h3>effect settings</h3>
-        <div class="editor-tools">
-          <label>effect type<select id="chart-effect-kind"><option value="flash">screen flash</option><option value="particles">particle burst</option><option value="background">background change</option><option value="lane-tilt">lane tilt</option><option value="flicker">screen flicker</option><option value="saturation">saturation flash</option></select></label>
-          <label>duration (beats)<input id="chart-effect-duration" type="number" min="0.125" max="64" step="0.125" value="1"></label>
-          <label>color<input id="chart-effect-color" type="color" value="#ffffff"></label>
-          <label>strength / degrees / rate<input id="chart-effect-intensity" type="number" min="-30" max="30" step="0.1" value="0.9"></label>
-          <label>flicker style<select id="chart-effect-pattern"><option value="alternating">alternate white / black</option><option value="white">white</option><option value="black">black</option></select></label>
-        </div>
-        <p class="editor-effect-help">click anywhere on the timeline to place an effect; drag its band to move it. background changes stay until the next background event.</p>
-      </section>
-      <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button><button type="button" data-editor-mode="effects" aria-pressed="false">effects</button><div class="editor-tools editor-zoom-tools"><label>vertical zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div></div>
+      <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button><div class="editor-tools editor-zoom-tools"><label>vertical zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div></div>
       <div class="editor-actions" role="toolbar" aria-label="chart actions">
         <div class="editor-ribbon-tabs" role="tablist" aria-label="chart studio ribbon tabs"><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="record" aria-selected="false">record &amp; history</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="edit" aria-selected="true">chart editing</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="slides" aria-selected="false">slide tools</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="files" aria-selected="false">chart files</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="playback" aria-selected="false">playback</button></div>
         <div class="editor-ribbon-panels">
@@ -279,6 +281,28 @@
       <div class="snapshot-panel" id="chart-snapshots" hidden>
         <div class="snapshot-head"><strong>saved chart snapshots</strong><button type="button" id="chart-snapshots-close">close</button></div>
         <div class="snapshot-list" id="chart-snapshot-list"></div>
+      </div>
+      </div>
+      <div id="chart-effects-page" hidden>
+        <div class="editor-effect-heading"><div><h3>effects editor</h3><p>place and arrange visual events on the same beat timeline as your chart.</p></div><span>beat 1 starts at the bottom</span></div>
+        <section class="editor-section editor-effect-controls" id="editor-effect-controls">
+          <h3>effect settings</h3>
+          <div class="editor-tools">
+            <label>effect type<select id="chart-effect-kind"><option value="flash">screen flash</option><option value="particles">particle burst</option><option value="background">background change</option><option value="lane-tilt">lane tilt</option><option value="flicker">screen flicker</option><option value="saturation">saturation flash</option></select></label>
+            <label>duration (beats)<input id="chart-effect-duration" type="number" min="0.125" max="64" step="0.125" value="1"></label>
+            <label>color<input id="chart-effect-color" type="color" value="#ffffff"></label>
+            <label>strength / degrees / rate<input id="chart-effect-intensity" type="number" min="-30" max="30" step="0.1" value="0.9"></label>
+            <label>flicker style<select id="chart-effect-pattern"><option value="alternating">alternate white / black</option><option value="white">white</option><option value="black">black</option></select></label>
+          </div>
+          <p class="editor-effect-help">click the timeline to add an effect. drag an effect band to move it. select one to edit its settings.</p>
+        </section>
+        <div class="editor-effect-actions" role="toolbar" aria-label="effect actions">
+          <button type="button" id="effect-undo">undo</button>
+          <button type="button" id="effect-redo">redo</button>
+          <button type="button" id="effect-delete">delete selected</button>
+          <button type="button" id="effect-duplicate">duplicate selected</button>
+          <button type="button" id="effect-quantize">quantize selected</button>
+        </div>
       </div>
       <div class="chart-scroll" id="chart-scroll" tabindex="0" aria-label="full song beat chart editor">
         <div class="chart-zoom-content" id="chart-zoom-content">
@@ -1996,13 +2020,26 @@ const blockGameContextMenu = event => {
     editorHistoryPush();editorEffects.splice(editorEffectSelected,1);editorEffectSelected=-1;
     editorDraw();editorSaveLocal();editorSetStatus("effect removed.");
   }
+  let editorPage="chart";
+  function editorSetPage(page){
+    editorPage=page==="effects"?"effects":"chart";
+    document.getElementById("chart-editor-page").hidden=editorPage!=="chart";
+    document.getElementById("chart-effects-page").hidden=editorPage!=="effects";
+    document.querySelectorAll("[data-editor-page]").forEach(button=>{
+      const active=button.dataset.editorPage===editorPage;
+      button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));
+    });
+    editorSetMode(editorPage==="effects"?"effects":"cursor");
+    if(editorPage==="effects"&&editorEffectSelected>=0&&editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);
+    editorDraw();
+  }
+  document.querySelectorAll("[data-editor-page]").forEach(button=>button.addEventListener("click",()=>editorSetPage(button.dataset.editorPage)));
   function editorSetMode(mode){
     editorMode=mode;
     document.querySelectorAll("[data-editor-mode]").forEach(button=>{
       const active=button.dataset.editorMode===mode;button.classList.toggle("active",active);
       button.setAttribute("aria-pressed",String(active));
     });
-    document.getElementById("editor-effect-controls").hidden=mode!=="effects";
     if(mode==="effects"){
       editorSelected=-1;editorSelection.clear();
       if(editorEffectSelected>=0&&editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);
@@ -2010,7 +2047,7 @@ const blockGameContextMenu = event => {
     editorDraw();
     editorSetStatus(mode==="cursor"?"cursor mode · drag notes to move them; press Delete to remove the selected note."
       :mode==="draw"?"draw mode · click a playable lane to place the selected note type."
-      :mode==="effects"?"effects mode · click the timeline to place an effect; drag an effect band to move it. chart notes are shown at 10% opacity."
+      :mode==="effects"?"effects editor · click the timeline to place an effect; drag an effect band to move it. chart notes are shown at 10% opacity."
       :"erase mode · click a note to remove it.");
   }
   for(const id of ["chart-effect-kind","chart-effect-duration","chart-effect-color","chart-effect-intensity","chart-effect-pattern"]){
@@ -2543,6 +2580,11 @@ const blockGameContextMenu = event => {
       editorStopPreview();editorSetStatus("music could not play: "+error.message);
     });
   });
+  document.getElementById("effect-undo").addEventListener("click",()=>document.getElementById("chart-undo").click());
+  document.getElementById("effect-redo").addEventListener("click",()=>document.getElementById("chart-redo").click());
+  document.getElementById("effect-delete").addEventListener("click",editorRemoveSelectedEffect);
+  document.getElementById("effect-duplicate").addEventListener("click",editorDuplicateSelected);
+  document.getElementById("effect-quantize").addEventListener("click",editorQuantizeSelected);
   document.querySelectorAll("[data-ribbon-tab]").forEach(tab=>tab.addEventListener("click",()=>{
     const selected=tab.dataset.ribbonTab;
     document.querySelectorAll("[data-ribbon-tab]").forEach(button=>button.setAttribute("aria-selected",String(button===tab)));
@@ -2553,6 +2595,7 @@ const blockGameContextMenu = event => {
     document.getElementById("chart-editor").hidden=true;
     document.getElementById("editor-toggle").textContent="open chart studio";
     document.getElementById("editor-toggle").setAttribute("aria-expanded","false");
+    editorSetPage("chart");
   }
   document.getElementById("chart-select-song").addEventListener("click",()=>{
     if(editorRestorePending){editorSetStatus("restoring your saved chart and music…");return;}
