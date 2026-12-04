@@ -130,15 +130,15 @@
     .editor-section{min-width:0;padding:7px 9px;border:1px solid #2d3b54;border-radius:8px;background:#0e1624}
     .editor-section h3{margin:0 0 4px;color:#dce8ff;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
     .editor-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:end}.editor-tools label{display:grid;gap:2px;color:#9eacc5;font-size:9px}
-    .editor-view-section{display:flex;align-items:center;gap:14px;margin:0 0 6px;padding:5px 9px}.editor-view-section h3{margin:0;white-space:nowrap}.editor-view-section .editor-zoom-tools{margin:0;flex:1}
+    .editor-view-section{display:flex;align-items:center;gap:14px;margin:0 0 6px;padding:5px 9px}.editor-view-section h3{margin:0;white-space:nowrap}
     .editor-tools input,.editor-tools select{padding:4px 6px;font-size:11px}
     .editor-tools input[type=number]{width:70px}.editor-tools input[type=file]{max-width:160px}
-    .editor-zoom-tools{align-items:center;margin-top:4px;color:#9eacc5;font-size:10px}.editor-zoom-tools input{width:160px;vertical-align:middle;accent-color:#91baff}
-    @media(max-width:700px){.editor-settings-grid{grid-template-columns:1fr;gap:6px}.editor-section{padding:6px 8px}.editor-view-section{gap:10px}.editor-zoom-tools input{width:min(160px,45vw)}}
+    .editor-zoom-tools{align-items:center;margin:0 0 0 auto;color:#9eacc5;font-size:10px;white-space:nowrap}.editor-zoom-tools input{width:125px;vertical-align:middle;accent-color:#91baff}
+    @media(max-width:700px){.editor-settings-grid{grid-template-columns:1fr;gap:6px}.editor-section{padding:6px 8px}.editor-mode{gap:5px}.editor-mode button{padding:6px 7px;font-size:11px}.editor-zoom-tools input{width:min(110px,24vw)}}
     .editor-tools input,.editor-tools select,.editor-actions button,.editor-head button,#editor-toggle,.editor-mode button{background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:7px;padding:7px 9px;font:12px "Segoe UI",system-ui}
     .editor-tools input[type=number]{width:78px}.editor-tools input[type=file]{max-width:190px}
-    .editor-zoom-tools{align-items:center;margin-top:8px;color:#9eacc5;font-size:11px}.editor-zoom-tools input{width:180px;vertical-align:middle;accent-color:#91baff}
-    .editor-mode{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 4px}.editor-actions{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px;padding:8px;border:1px solid #2d3b54;border-radius:9px;background:#0b1220}.editor-ribbon-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #2d3b54;padding-bottom:8px}.editor-ribbon-tab{background:#111a2a;color:#9eacc5;border:1px solid #34435e;border-radius:7px;padding:7px 11px;font:700 11px "Segoe UI",system-ui;white-space:nowrap;cursor:pointer}.editor-ribbon-tab[aria-selected=true]{background:#29466b;border-color:#91baff;color:#fff;box-shadow:inset 0 -2px #91baff}.editor-ribbon-panels{min-height:64px}.editor-ribbon-group{display:none;flex-direction:column;justify-content:center;gap:8px;min-height:64px;padding:5px 7px}.editor-ribbon-group.active{display:flex}.editor-ribbon-label{color:#8296b6;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}.editor-ribbon-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.editor-ribbon-buttons button{white-space:nowrap}.editor-ribbon-group button{padding:7px 10px}
+    .editor-zoom-tools{align-items:center;margin:0 0 0 auto;color:#9eacc5;font-size:10px;white-space:nowrap}.editor-zoom-tools input{width:125px;vertical-align:middle;accent-color:#91baff}
+    .editor-mode{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0 4px}.editor-actions{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px;padding:8px;border:1px solid #2d3b54;border-radius:9px;background:#0b1220}.editor-ribbon-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #2d3b54;padding-bottom:8px}.editor-ribbon-tab{background:#111a2a;color:#9eacc5;border:1px solid #34435e;border-radius:7px;padding:7px 11px;font:700 11px "Segoe UI",system-ui;white-space:nowrap;cursor:pointer}.editor-ribbon-tab[aria-selected=true]{background:#29466b;border-color:#91baff;color:#fff;box-shadow:inset 0 -2px #91baff}.editor-ribbon-panels{min-height:64px}.editor-ribbon-group{display:none;flex-direction:column;justify-content:center;gap:8px;min-height:64px;padding:5px 7px}.editor-ribbon-group.active{display:flex}.editor-ribbon-label{color:#8296b6;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}.editor-ribbon-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.editor-ribbon-buttons button{white-space:nowrap}.editor-ribbon-group button{padding:7px 10px}
     .editor-actions button.primary{background:#29466b;border-color:#5279a8}
     .editor-shell button,#editor-toggle{position:relative;z-index:8;cursor:pointer;pointer-events:auto;touch-action:manipulation}
     .editor-shell button:hover,#editor-toggle:hover{border-color:#91baff;background:#1c2b43}
@@ -246,11 +246,7 @@
           </div>
         </section>
       </div>
-      <section class="editor-section editor-view-section">
-        <h3>timeline view</h3>
-        <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
-      </section>
-      <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button></div>
+      <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button><div class="editor-tools editor-zoom-tools"><label>vertical zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div></div>
       <div class="editor-actions" role="toolbar" aria-label="chart actions">
         <div class="editor-ribbon-tabs" role="tablist" aria-label="chart studio ribbon tabs"><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="record" aria-selected="false">record &amp; history</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="edit" aria-selected="true">chart editing</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="slides" aria-selected="false">slide tools</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="files" aria-selected="false">chart files</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="playback" aria-selected="false">playback</button></div>
         <div class="editor-ribbon-panels">
@@ -1761,7 +1757,7 @@ const blockGameContextMenu = event => {
   function editorDraw(){
     const timeline=editor.timeline;if(!timeline)return;
     const totalBeats=editorSongBeats(),height=editorTimelineHeight(),beatPx=editorBeatPx();
-    editor.zoomContent.style.width=(editorZoom*100)+"%";
+    editor.zoomContent.style.width="100%";
     timeline.style.height=height+"px";
     timeline.style.setProperty("--editor-zoom",String(editorZoom));
     timeline.replaceChildren();
@@ -1914,6 +1910,19 @@ const blockGameContextMenu = event => {
     editorDraw();
   }
   editor.timeline.addEventListener("contextmenu",event=>{
+    const flickEl=event.target.closest(".chart-flick");
+    if(flickEl){
+      const note=editorNotes[Number(flickEl.dataset.noteIndex)];
+      if(!note||note.type!=="flick")return;
+      event.preventDefault();editorHistoryPush();
+      if(Number(note.direction)!==0)note.direction=-Number(note.direction);
+      editorSelected=editorNotes.indexOf(note);editorSelection=new Set([editorSelected]);
+      editor.kind.value="flick";
+      document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction<0?-1:1);
+      editorDraw();editorSaveLocal();
+      editorSetStatus(note.direction===0?"omnidirectional flick selected · right-click again to keep it any direction.":"flick direction changed to "+(note.direction<0?"left":"right")+".");
+      return;
+    }
     const handle=event.target.closest("[data-path-point]");
     if(!handle)return;
     const slide=handle.closest("[data-note-index]");if(!slide)return;
