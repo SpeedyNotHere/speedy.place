@@ -80,6 +80,7 @@
     .result-grid b{font-size:18px;color:#f0f5ff;font-variant-numeric:tabular-nums}
     .result-grid span{font-size:10px;color:#8fa2c0;text-transform:uppercase;letter-spacing:.7px}
     .result-record{margin:7px auto 4px;color:#ffe17a;font-size:12px;font-weight:800}.result-record span{display:block;margin-top:3px;color:#8fa2c0;font-size:10px;font-weight:500}.result-song{color:#8296b6;font-size:10px;margin-bottom:9px}.result-breakdown{max-width:390px;margin:auto;text-align:left;border-top:1px solid #2b3850;padding-top:8px}
+    .timing-graph{width:min(100%,390px);margin:16px auto;padding:12px;border:1px solid #2b3b56;border-radius:10px;background:#111a2a;text-align:left}.timing-graph-head,.timing-summary{display:flex;justify-content:space-between;gap:8px;color:#dce8fa;font-size:11px}.timing-graph-head span,.timing-axis{color:#8296b6;font-size:9px}.timing-graph svg{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}.timing-axis{display:flex;justify-content:space-between}.timing-summary{margin-top:9px;color:#91a4c1}.timing-summary b{color:#edf5ff;font-variant-numeric:tabular-nums}
     .result-breakdown>div{display:grid;grid-template-columns:10px 1fr 42px 48px;gap:8px;align-items:center;padding:4px 2px;font-size:11px;color:#b8c5dc}
     .result-breakdown b{text-align:right;color:#f0f5ff;font-variant-numeric:tabular-nums}
     .result-breakdown small{text-align:right;color:#8496b2}
@@ -518,6 +519,7 @@ const blockGameContextMenu = event => {
   let score = 0, combo = 0, maxCombo = 0, totalJudged = 0;
   let comboPulseAt = -Infinity;
   let judgements = { CRIT:0, PERFECT:0, GREAT:0, GOOD:0, MISS:0 };
+  let timingErrors = [];
   let critStreak = 0, critHue = 0;
   let effects = [];
   let flickSweeps = [];
@@ -587,6 +589,7 @@ const blockGameContextMenu = event => {
     if (note.kind === "slide" && activeSlide === note) activeSlide = null;
     totalJudged++;
     judgements[grade]++;
+    if (grade !== "MISS" && Number.isFinite(note.timingError)) timingErrors.push(note.timingError * 1000);
     if (grade === "CRIT") { critHue = critStreak===0 ? 0 : (critHue + 47) % 360; critStreak++; }
     else { critStreak = 0; critHue = 0; }
     const restartThreshold=autoRestartGradeEl.value;
@@ -660,6 +663,7 @@ const blockGameContextMenu = event => {
       spawnEffect(width/2, judgeY-78, timingLabel+" "+Math.round(Math.abs(delta)*1000)+"ms", delta < 0 ? "#8fcaff" : "#ffc77a");
     }
     note.grade = grade;
+    note.timingError = delta;
     if (note.kind === "tap") finishNote(note, grade, "tap");
     else if(note.kind==="flick"){note.state="flicking";note.activatedAt=elapsed;note.pointerOriginX=mouseX;note.pointerOriginY=mouseY;note.swipeStartX=null;note.swipeStartY=null;note.swipeStartedAt=null;note.swipeFurthest=0;note.swipeVector=null;note.keyHeld=true;activeFlick=note;spawnEffect(laneX[note.lane],judgeY-34,note.direction===0?"FLICK ANY":note.direction<0?"FLICK ←":"FLICK →","#f7a9c6");}
     else if (note.kind === "hold") {
@@ -737,6 +741,7 @@ const blockGameContextMenu = event => {
     slideProgress = 0; slideFailed = false; slideOffPathSince = null;
     score = 0; combo = 0; maxCombo = 0; totalJudged = 0; comboPulseAt = -Infinity;
     judgements = {CRIT:0,PERFECT:0,GREAT:0,GOOD:0,MISS:0};
+    timingErrors = [];
     effects = []; sparks = []; lastSparkAt = -1;
     audio.pause();
     audio.muted = false;
@@ -928,12 +933,19 @@ const blockGameContextMenu = event => {
     const perfectCount=judgements.CRIT+judgements.PERFECT;
     const hitCount=totalJudged-judgements.MISS;
     const pct=n=>(n/total*100).toFixed(1)+"%";
+    const timingBins=Array(13).fill(0);
+    for(const ms of timingErrors){const index=Math.max(0,Math.min(12,Math.floor((ms+120)/20)));timingBins[index]++;}
+    const maxBin=Math.max(1,...timingBins),barWidth=26,gap=5,chartWidth=13*(barWidth+gap)-gap,chartHeight=104;
+    const timingBars=timingBins.map((count,i)=>{const h=count/maxBin*72,x=i*(barWidth+gap),y=chartHeight-18-h;return '<rect x="'+x+'" y="'+y.toFixed(1)+'" width="'+barWidth+'" height="'+h.toFixed(1)+'" rx="4" fill="'+(i<6?'#83baff':i===6?'#dceaff':'#ffbd79')+'" opacity="'+(count?'.9':'.18')+'"><title>'+((i-6)*20)+' to '+((i-5)*20)+' ms: '+count+' hits</title></rect>';}).join("");
+    const avgTiming=timingErrors.length?timingErrors.reduce((a,b)=>a+b,0)/timingErrors.length:0;
+    const sortedTiming=[...timingErrors].sort((a,b)=>a-b),medianTiming=sortedTiming.length?sortedTiming[Math.floor(sortedTiming.length/2)]:0;
+    const timingGraph='<section class="timing-graph"><div class="timing-graph-head"><b>hit timing distribution</b><span>'+timingErrors.length+' successful hits</span></div><svg viewBox="0 0 '+chartWidth+' '+chartHeight+'" role="img" aria-label="Histogram of hit timing offsets, early to late">'+timingBars+'<line x1="'+(6*(barWidth+gap)+barWidth+gap/2)+'" y1="5" x2="'+(6*(barWidth+gap)+barWidth+gap/2)+'" y2="'+(chartHeight-15)+'" stroke="#e8f2ff" stroke-dasharray="3 3" opacity=".75"/><line x1="0" y1="'+(chartHeight-17)+'" x2="'+chartWidth+'" y2="'+(chartHeight-17)+'" stroke="#52627b"/></svg><div class="timing-axis"><span>120ms fast</span><span>on time</span><span>120ms late</span></div><div class="timing-summary"><span>average <b>'+ (timingErrors.length?(avgTiming>0?'+':'')+avgTiming.toFixed(1)+' ms':'—')+'</b></span><span>median <b>'+(timingErrors.length?(medianTiming>0?'+':'')+medianTiming.toFixed(1)+' ms':'—')+'</b></span></div></section>';
     const songName=selectedSong==="custom"?(customChart?.name||editor.name.value||"custom chart"):"Beethoven Virus";
     const songKey=(selectedSong==="custom"?"custom:":"builtin:")+songName.toLowerCase();
     const result={songKey,songName,score,accuracy:Number(accuracy.toFixed(2)),rank,maxCombo,totalJudged,judgements:{...judgements},date:new Date().toISOString()};
     const history=saveLocalScoreResult(result),isNewBest=score>=history.bestScore&&history.records[0]===result;
     overlayTitle.textContent="chart complete";
-    overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div class="result-accuracy">${accuracy.toFixed(2)}% accuracy</div><div class="result-record">${isNewBest?"★ NEW PERSONAL BEST":"personal best · "+history.bestScore.toLocaleString()} <span>play #${history.plays}</span></div><div class="result-song">${songName} · ${new Date(result.date).toLocaleString()}</div><div class="result-stats result-grid"><div><b>${maxCombo.toLocaleString()}</b><span>max combo</span></div><div><b>${hitCount.toLocaleString()} / ${totalJudged.toLocaleString()}</b><span>notes cleared</span></div><div><b>${pct(perfectCount)}</b><span>crit + perfect rate</span></div><div><b>${pct(hitCount)}</b><span>clear rate</span></div><div><b>${history.bestAccuracy.toFixed(2)}%</b><span>best accuracy</span></div><div><b>${history.plays}</b><span>total plays</span></div></div><div class="result-breakdown"><div><i class="crit-dot"></i><span>crit perfect</span><b>${judgements.CRIT}</b><small>${pct(judgements.CRIT)}</small></div><div><i class="perfect-dot"></i><span>perfect</span><b>${judgements.PERFECT}</b><small>${pct(judgements.PERFECT)}</small></div><div><i class="great-dot"></i><span>great</span><b>${judgements.GREAT}</b><small>${pct(judgements.GREAT)}</small></div><div><i class="good-dot"></i><span>good</span><b>${judgements.GOOD}</b><small>${pct(judgements.GOOD)}</small></div><div><i class="miss-dot"></i><span>miss</span><b>${judgements.MISS}</b><small>${pct(judgements.MISS)}</small></div></div>`;
+    overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div class="result-accuracy">${accuracy.toFixed(2)}% accuracy</div><div class="result-record">${isNewBest?"★ NEW PERSONAL BEST":"personal best · "+history.bestScore.toLocaleString()} <span>play #${history.plays}</span></div><div class="result-song">${songName} · ${new Date(result.date).toLocaleString()}</div><div class="result-stats result-grid"><div><b>${maxCombo.toLocaleString()}</b><span>max combo</span></div><div><b>${hitCount.toLocaleString()} / ${totalJudged.toLocaleString()}</b><span>notes cleared</span></div><div><b>${pct(perfectCount)}</b><span>crit + perfect rate</span></div><div><b>${pct(hitCount)}</b><span>clear rate</span></div><div><b>${history.bestAccuracy.toFixed(2)}%</b><span>best accuracy</span></div><div><b>${history.plays}</b><span>total plays</span></div></div>${timingGraph}<div class="result-breakdown"><div><i class="crit-dot"></i><span>crit perfect</span><b>${judgements.CRIT}</b><small>${pct(judgements.CRIT)}</small></div><div><i class="perfect-dot"></i><span>perfect</span><b>${judgements.PERFECT}</b><small>${pct(judgements.PERFECT)}</small></div><div><i class="great-dot"></i><span>great</span><b>${judgements.GREAT}</b><small>${pct(judgements.GREAT)}</small></div><div><i class="good-dot"></i><span>good</span><b>${judgements.GOOD}</b><small>${pct(judgements.GOOD)}</small></div><div><i class="miss-dot"></i><span>miss</span><b>${judgements.MISS}</b><small>${pct(judgements.MISS)}</small></div></div>`;
     overlaySmall.textContent="scores are saved locally in this browser · press R to play again";
     statusEl.textContent="complete · press R to restart";
   }
@@ -1347,7 +1359,8 @@ const blockGameContextMenu = event => {
           if(flick.swipeFurthest-progress>=20){
             flick.pointerOriginX=mouseX;flick.pointerOriginY=mouseY;flick.swipeStartX=null;flick.swipeStartY=null;flick.swipeStartedAt=null;flick.swipeFurthest=0;flick.swipeVector=null;
           }else if(progress>=100){
-            const grade=timingGrade(flick.swipeStartedAt-flick.hitTime,"flick"),born=now;
+            const flickDelta=flick.swipeStartedAt-flick.hitTime;flick.timingError=flickDelta;
+            const grade=timingGrade(flickDelta,"flick"),born=now;
             flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction:1,born},{full:true,y:judgeY-7,direction:1,born});
             finishNote(flick,grade,"flick");
           }
@@ -1363,7 +1376,8 @@ const blockGameContextMenu = event => {
           if(flick.swipeFurthest-progress>=20){
             flick.pointerOriginX=mouseX;flick.swipeStartX=null;flick.swipeStartedAt=null;flick.swipeFurthest=0;
           }else if(progress>=100){
-            const grade=timingGrade(flick.swipeStartedAt-flick.hitTime,"flick"),direction=flick.direction,born=now;
+            const flickDelta=flick.swipeStartedAt-flick.hitTime;flick.timingError=flickDelta;
+            const grade=timingGrade(flickDelta,"flick"),direction=flick.direction,born=now;
             flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction,born},{full:true,y:judgeY-7,direction,born});
             finishNote(flick,grade,"flick");
           }
