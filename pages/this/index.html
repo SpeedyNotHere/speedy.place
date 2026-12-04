@@ -135,7 +135,7 @@
     .editor-tools input,.editor-tools select,.editor-actions button,.editor-head button,#editor-toggle,.editor-mode button{background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:7px;padding:7px 9px;font:12px "Segoe UI",system-ui}
     .editor-tools input[type=number]{width:78px}.editor-tools input[type=file]{max-width:190px}
     .editor-zoom-tools{align-items:center;margin-top:8px;color:#9eacc5;font-size:11px}.editor-zoom-tools input{width:180px;vertical-align:middle;accent-color:#91baff}
-    .editor-mode{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 4px}.editor-actions{display:flex;gap:8px;align-items:stretch;flex-wrap:nowrap;overflow-x:auto;margin:8px 0 10px;padding:7px;border:1px solid #2d3b54;border-radius:9px;background:#0b1220;scrollbar-width:thin;scrollbar-color:#405675 #111a2a}.editor-ribbon-group{display:flex;flex-direction:column;justify-content:space-between;gap:6px;flex:0 0 auto;padding:5px 7px;border-right:1px solid #2d3b54}.editor-ribbon-group:last-child{border-right:0}.editor-ribbon-label{color:#8296b6;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}.editor-ribbon-buttons{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}.editor-ribbon-buttons button{white-space:nowrap}.editor-ribbon-group button{padding:6px 8px}
+    .editor-mode{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 4px}.editor-actions{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px;padding:8px;border:1px solid #2d3b54;border-radius:9px;background:#0b1220}.editor-ribbon-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #2d3b54;padding-bottom:8px}.editor-ribbon-tab{background:#111a2a;color:#9eacc5;border:1px solid #34435e;border-radius:7px;padding:7px 11px;font:700 11px "Segoe UI",system-ui;white-space:nowrap;cursor:pointer}.editor-ribbon-tab[aria-selected=true]{background:#29466b;border-color:#91baff;color:#fff;box-shadow:inset 0 -2px #91baff}.editor-ribbon-panels{min-height:64px}.editor-ribbon-group{display:none;flex-direction:column;justify-content:center;gap:8px;min-height:64px;padding:5px 7px}.editor-ribbon-group.active{display:flex}.editor-ribbon-label{color:#8296b6;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}.editor-ribbon-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.editor-ribbon-buttons button{white-space:nowrap}.editor-ribbon-group button{padding:7px 10px}
     .editor-actions button.primary{background:#29466b;border-color:#5279a8}
     .editor-shell button,#editor-toggle{position:relative;z-index:8;cursor:pointer;pointer-events:auto;touch-action:manipulation}
     .editor-shell button:hover,#editor-toggle:hover{border-color:#91baff;background:#1c2b43}
@@ -249,11 +249,14 @@
       </section>
       <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button></div>
       <div class="editor-actions" role="toolbar" aria-label="chart actions">
-        <div class="editor-ribbon-group"><span class="editor-ribbon-label">record &amp; history</span><div class="editor-ribbon-buttons"><button type="button" id="chart-record" class="primary">record chart</button><button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button></div></div>
-        <div class="editor-ribbon-group"><span class="editor-ribbon-label">chart editing</span><div class="editor-ribbon-buttons"><button type="button" id="chart-retime">retime to BPM</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-duplicate">duplicate selected</button><button type="button" id="chart-quantize">quantize selected</button><button type="button" id="chart-clear">clear chart</button></div></div>
-        <div class="editor-ribbon-group"><span class="editor-ribbon-label">slide tools</span><div class="editor-ribbon-buttons"><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button></div></div>
-        <div class="editor-ribbon-group"><span class="editor-ribbon-label">chart files</span><div class="editor-ribbon-buttons"><button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">load built-in chart</button><button type="button" class="primary" id="chart-export">export .spd3</button></div></div>
-        <div class="editor-ribbon-group"><span class="editor-ribbon-label">playback</span><div class="editor-ribbon-buttons"><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" class="primary" id="chart-play">play this chart</button><button type="button" id="chart-select-song">use as selected song</button></div></div>
+        <div class="editor-ribbon-tabs" role="tablist" aria-label="chart studio ribbon tabs"><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="record" aria-selected="false">record &amp; history</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="edit" aria-selected="true">chart editing</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="slides" aria-selected="false">slide tools</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="files" aria-selected="false">chart files</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="playback" aria-selected="false">playback</button></div>
+        <div class="editor-ribbon-panels">
+        <div class="editor-ribbon-group" data-ribbon-panel="record"><span class="editor-ribbon-label">record &amp; history</span><div class="editor-ribbon-buttons"><button type="button" id="chart-record" class="primary">record chart</button><button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button></div></div>
+        <div class="editor-ribbon-group active" data-ribbon-panel="edit"><span class="editor-ribbon-label">chart editing</span><div class="editor-ribbon-buttons"><button type="button" id="chart-retime">retime to BPM</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-duplicate">duplicate selected</button><button type="button" id="chart-quantize">quantize selected</button><button type="button" id="chart-clear">clear chart</button></div></div>
+        <div class="editor-ribbon-group" data-ribbon-panel="slides"><span class="editor-ribbon-label">slide tools</span><div class="editor-ribbon-buttons"><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button></div></div>
+        <div class="editor-ribbon-group" data-ribbon-panel="files"><span class="editor-ribbon-label">chart files</span><div class="editor-ribbon-buttons"><button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">load built-in chart</button><button type="button" class="primary" id="chart-export">export .spd3</button></div></div>
+        <div class="editor-ribbon-group" data-ribbon-panel="playback"><span class="editor-ribbon-label">playback</span><div class="editor-ribbon-buttons"><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" class="primary" id="chart-play">play this chart</button><button type="button" id="chart-select-song">use as selected song</button></div></div>
+        </div>
         <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
       </div>
       <div class="snapshot-panel" id="chart-snapshots" hidden>
@@ -2266,6 +2269,17 @@ const blockGameContextMenu = event => {
       editorStopPreview();editorSetStatus("music could not play: "+error.message);
     });
   });
+  document.querySelectorAll("[data-ribbon-tab]").forEach(tab=>tab.addEventListener("click",()=>{
+    const selected=tab.dataset.ribbonTab;
+    document.querySelectorAll("[data-ribbon-tab]").forEach(button=>button.setAttribute("aria-selected",String(button===tab)));
+    document.querySelectorAll("[data-ribbon-panel]").forEach(panel=>panel.classList.toggle("active",panel.dataset.ribbonPanel===selected));
+  }));
+  function editorCloseStudio(){
+    editorStopPreview();
+    document.getElementById("chart-editor").hidden=true;
+    document.getElementById("editor-toggle").textContent="open chart studio";
+    document.getElementById("editor-toggle").setAttribute("aria-expanded","false");
+  }
   document.getElementById("chart-select-song").addEventListener("click",()=>{
     if(editorRestorePending){editorSetStatus("restoring your saved chart and music…");return;}
     if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 first.");return;}
@@ -2282,6 +2296,7 @@ const blockGameContextMenu = event => {
     if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 first.");return;}
     editorStopPreview();
     const doc=editorDocument();customChart={...doc,notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}))};
+    editorCloseStudio();
     audio.pause();audio=new Audio(editorAudioData);audio.preload="auto";audio.volume=Number(playerVolumeEl.value)/100;
     audio.addEventListener("ended",()=>{if(state==="playing")showResults();});
     selectedSong="custom";document.querySelector('[data-version="stable"]').click();startCountdown();editorSetStatus("loaded chart into the stable player.");
