@@ -1970,7 +1970,7 @@ const blockGameContextMenu = event => {
       pattern:document.getElementById("chart-effect-pattern").value
     });
     editorHistoryPush();editorEffects.push(effect);editorSortEffects();
-    editorEffectSelected=editorEffects.indexOf(effect);editorSelected=-1;
+    editorEffectSelected=editorEffects.indexOf(effect);editorSelected=-1;editorSelection.clear();
     editorLoadEffectControls(effect);editorDraw();editorSaveLocal();
     editorSetStatus(editorEffectLabel(type)+" effect placed at beat "+(effect.beat+1).toFixed(2)+".");
   }
@@ -1998,7 +1998,7 @@ const blockGameContextMenu = event => {
     });
     document.getElementById("editor-effect-controls").hidden=mode!=="effects";
     if(mode==="effects"){
-      editorSelected=-1;
+      editorSelected=-1;editorSelection.clear();
       if(editorEffectSelected>=0&&editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);
     }
     editorDraw();
@@ -2169,7 +2169,7 @@ const blockGameContextMenu = event => {
       if(effectTarget){
         const index=Number(effectTarget.dataset.effectIndex),effect=editorEffects[index];
         if(!effect)return;
-        event.preventDefault();editorHistoryPush();editorEffectSelected=index;editorSelected=-1;editorLoadEffectControls(effect);
+        event.preventDefault();editorHistoryPush();editorEffectSelected=index;editorSelected=-1;editorSelection.clear();editorLoadEffectControls(effect);
         const point=editorEventPoint(event);
         editorEffectDrag={effect,pointerId:event.pointerId,beatOffset:effect.beat-editorBeatFromY(point.y)};
         try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
@@ -2292,7 +2292,7 @@ const blockGameContextMenu = event => {
     editorDraw();editorSaveLocal();editorSetStatus("note updated.");
   });
   document.addEventListener("pointercancel",event=>{
-    if(editorEffectDrag&&editorEffectDrag.pointerId===event.pointerId){editorEffectDrag=null;editorSortEffects();editorDraw();editorSaveLocal();return;}
+    if(editorEffectDrag&&editorEffectDrag.pointerId===event.pointerId){const movedEffect=editorEffectDrag.effect;editorEffectDrag=null;editorSortEffects();editorEffectSelected=editorEffects.indexOf(movedEffect);editorDraw();editorSaveLocal();return;}
     if(editorMarquee&&editorMarquee.pointerId===event.pointerId){editorMarquee=null;editorDraw();return;}
     if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
     editorDrag=null;editorDraw();
@@ -2396,7 +2396,7 @@ const blockGameContextMenu = event => {
     if((event.key==="Backspace"||event.key==="Delete")&&!typing&&editorSelected>=0){
       event.preventDefault();editorRemoveSelected();return;
     }
-    if(editorMode==="effects"&&editorEffectSelected>=0&&["ArrowUp","ArrowDown"].includes(event.key)){
+    if(!typing&&editorMode==="effects"&&editorEffectSelected>=0&&["ArrowUp","ArrowDown"].includes(event.key)){
       const effect=editorEffects[editorEffectSelected];if(!effect)return;
       event.preventDefault();editorHistoryPush();
       effect.beat=Math.max(0,Number((effect.beat+(event.key==="ArrowUp"?editorSnap():-editorSnap())).toFixed(4)));
