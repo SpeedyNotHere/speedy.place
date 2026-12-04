@@ -1672,7 +1672,7 @@ const blockGameContextMenu = event => {
         if(saved){editorAudioData=saved.data;editorAudioName=doc.audio.name||saved.name;editorAudioPersistedData=editorAudioData;}
         else editorSetStatus("chart restored, but its saved music file is missing from browser storage.");
       }else if(editorAudioData){editorAudioPersistedData=editorAudioData;}
-      editorSort();return true;
+      editorSort();editorSortEffects();return true;
     }catch(error){editorSetStatus("could not fully restore autosave: "+(error.message||"browser storage error"));return false;}
   }
   function editorRenderSnapshots(){
@@ -2472,7 +2472,7 @@ const blockGameContextMenu = event => {
         }
         return {beat:Math.max(0,Number(n.beat)||0),lane,type,direction:Number(n.direction)===0?0:Number(n.direction)<0?-1:1,durationBeats:(type==="tap"||type==="flick"||type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),...(type==="slide"?{pathPositions}:{})};
       });
-      editorEffects=(Array.isArray(doc.effects)?doc.effects:[]).map(editorNormalizeEffect);editorEffectSelected=-1;
+      editorEffects=(Array.isArray(doc.effects)?doc.effects:[]).map(editorNormalizeEffect);editorEffectSelected=-1;editorSortEffects();
       editorAudioData=doc.audio?.data||null;editorAudioName=doc.audio?.name||"";
       editorSongDuration=Math.max(0,Number(doc.duration)||0);
       if(editorAudioData){
