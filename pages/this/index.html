@@ -258,7 +258,7 @@
           <label>effect type<select id="chart-effect-kind"><option value="flash">screen flash</option><option value="particles">particle burst</option><option value="background">background change</option><option value="lane-tilt">lane tilt</option><option value="flicker">screen flicker</option><option value="saturation">saturation flash</option></select></label>
           <label>duration (beats)<input id="chart-effect-duration" type="number" min="0.125" max="64" step="0.125" value="1"></label>
           <label>color<input id="chart-effect-color" type="color" value="#ffffff"></label>
-          <label>strength / degrees / rate<input id="chart-effect-intensity" type="number" min="0.1" max="30" step="0.1" value="0.9"></label>
+          <label>strength / degrees / rate<input id="chart-effect-intensity" type="number" min="-30" max="30" step="0.1" value="0.9"></label>
           <label>flicker style<select id="chart-effect-pattern"><option value="alternating">alternate white / black</option><option value="white">white</option><option value="black">black</option></select></label>
         </div>
         <p class="editor-effect-help">click anywhere on the timeline to place an effect; drag its band to move it. background changes stay until the next background event.</p>
@@ -1312,7 +1312,7 @@ const blockGameContextMenu = event => {
       if(age<0||age>=duration)continue;
       const progress=clampEditor(age/duration,0,1);
       const envelope=Math.sin(Math.PI*progress);
-      const intensity=Number(effect.intensity)||1;
+      const intensity=Number.isFinite(Number(effect.intensity))?Number(effect.intensity):1;
       if(effect.type==="lane-tilt")visual.tilt=clampEditor(visual.tilt+intensity*envelope,-35,35);
       else if(effect.type==="saturation")visual.saturation=clampEditor(visual.saturation*(1+Math.max(0,intensity-1)*envelope),1,5);
       else if(effect.type==="flash")visual.flash={color:effect.color||"#ffffff",alpha:clampEditor(intensity,0,1)*Math.pow(1-progress,1.35)};
@@ -1536,7 +1536,7 @@ const blockGameContextMenu = event => {
   function editorHistoryState(){return {notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),effects:editorEffects.map(e=>({...e})),selected:editorSelected,selectedEffect:editorEffectSelected,name:editor.name.value,bpm:editor.bpm.value,offset:editor.offset.value,duration:editor.duration.value,timingBpm:editorTimingBpm};}
   function editorHistoryButtons(){document.getElementById("chart-undo").disabled=!editorUndoStack.length;document.getElementById("chart-redo").disabled=!editorRedoStack.length;}
   function editorHistoryPush(){editorUndoStack.push(editorHistoryState());if(editorUndoStack.length>EDITOR_HISTORY_LIMIT)editorUndoStack.shift();editorRedoStack.length=0;editorHistoryButtons();}
-  function editorHistoryRestore(state){editorNotes=state.notes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}));editorEffects=(state.effects||[]).map(editorNormalizeEffect);editorSelected=state.selected;editorEffectSelected=state.selectedEffect??-1;editor.name.value=state.name;editor.bpm.value=state.bpm;editorTimingBpm=Number(state.timingBpm)||Number(state.bpm)||120;editor.offset.value=state.offset;editor.duration.value=state.duration;editorSort();editorSortEffects();editorDraw();editorSaveLocal();editorHistoryButtons();}
+  function editorHistoryRestore(state){editorNotes=state.notes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}));editorEffects=(state.effects||[]).map(editorNormalizeEffect);editorSelected=state.selected;editorEffectSelected=state.selectedEffect??-1;editor.name.value=state.name;editor.bpm.value=state.bpm;editorTimingBpm=Number(state.timingBpm)||Number(state.bpm)||120;editor.offset.value=state.offset;editor.duration.value=state.duration;editorSort();editorSortEffects();if(editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);editorDraw();editorSaveLocal();editorHistoryButtons();}
   function editorUndo(){if(!editorUndoStack.length)return;editorRedoStack.push(editorHistoryState());editorHistoryRestore(editorUndoStack.pop());editorSetStatus("undid last chart edit.");}
   function editorRedo(){if(!editorRedoStack.length)return;editorUndoStack.push(editorHistoryState());editorHistoryRestore(editorRedoStack.pop());editorSetStatus("redid chart edit.");}
   let editorPreviewAudio=null,editorPreviewing=false,editorPreviewFrameId=0,editorPreviewPlayhead=null,editorPreviewHoldScrollUntil=0;
@@ -1939,9 +1939,12 @@ const blockGameContextMenu = event => {
     const patterns=["white","black","alternating"];
     const color=/^#[0-9a-f]{6}$/i.test(String(effect.color||""))?String(effect.color):"#ffffff";
     const defaults={flash:.9,particles:1,background:1,"lane-tilt":12,flicker:10,saturation:3};
+    const rawIntensity=Number(effect.intensity);
+    const intensity=Number.isFinite(rawIntensity)
+      ?type==="lane-tilt"?clampEditor(rawIntensity,-30,30):clampEditor(rawIntensity,.1,30)
+      :defaults[type];
     return {beat:Math.max(0,Number(effect.beat)||0),type,durationBeats:clampEditor(Number(effect.durationBeats)||1,.125,64),
-      color,intensity:clampEditor(Number(effect.intensity)||defaults[type],.1,30),
-      pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating"};
+      color,intensity,pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating"};
   }
   function editorEffectLabel(type){
     return ({flash:"flash",particles:"particles",background:"background","lane-tilt":"lane tilt",flicker:"flicker",saturation:"saturation"})[type]||"effect";
@@ -2047,6 +2050,11 @@ const blockGameContextMenu = event => {
     editorSetStatus("flick direction updated.");
   });
   function editorDuplicateSelected(){
+    if(editorMode==="effects"&&editorEffectSelected>=0&&editorEffects[editorEffectSelected]){
+      const original=editorEffects[editorEffectSelected],copy={...original,beat:Number((original.beat+editorSnap()).toFixed(4))};
+      editorHistoryPush();editorEffects.push(copy);editorSortEffects();editorEffectSelected=editorEffects.indexOf(copy);
+      editorLoadEffectControls(copy);editorDraw();editorSaveLocal();editorSetStatus("effect duplicated.");return;
+    }
     const indexes=editorSelection.size?Array.from(editorSelection):editorSelected>=0?[editorSelected]:[];
     const originals=indexes.map(i=>editorNotes[i]).filter(Boolean);
     if(!originals.length){editorSetStatus("select one or more notes to duplicate.");return;}
@@ -2058,6 +2066,12 @@ const blockGameContextMenu = event => {
     editorDraw();editorSaveLocal();editorSetStatus("duplicated "+copies.length+" note"+(copies.length===1?"":"s")+".");
   }
   function editorQuantizeSelected(){
+    if(editorMode==="effects"&&editorEffectSelected>=0&&editorEffects[editorEffectSelected]){
+      const effect=editorEffects[editorEffectSelected];editorHistoryPush();
+      effect.beat=editorSnapBeat(effect.beat);effect.durationBeats=Math.max(.125,editorSnapBeat(effect.durationBeats));
+      editorSortEffects();editorEffectSelected=editorEffects.indexOf(effect);editorDraw();editorSaveLocal();
+      editorSetStatus("effect quantized to the current snap.");return;
+    }
     const indexes=editorSelection.size?Array.from(editorSelection):editorSelected>=0?[editorSelected]:[];
     const notes=indexes.map(i=>editorNotes[i]).filter(Boolean);
     if(!notes.length){editorSetStatus("select one or more notes to quantize.");return;}
@@ -2073,6 +2087,7 @@ const blockGameContextMenu = event => {
   document.getElementById("chart-duplicate").addEventListener("click",editorDuplicateSelected);
   document.getElementById("chart-quantize").addEventListener("click",editorQuantizeSelected);
   function editorRemoveSelected(){
+    if(editorMode==="effects"&&editorEffectSelected>=0){editorRemoveSelectedEffect();return;}
     const indexes=editorSelection.size?Array.from(editorSelection):editorSelected>=0?[editorSelected]:[];
     if(!indexes.length){editorSetStatus("select one or more notes first.");return;}
     editorHistoryPush();
@@ -2380,6 +2395,12 @@ const blockGameContextMenu = event => {
     }
     if((event.key==="Backspace"||event.key==="Delete")&&!typing&&editorSelected>=0){
       event.preventDefault();editorRemoveSelected();return;
+    }
+    if(editorMode==="effects"&&editorEffectSelected>=0&&["ArrowUp","ArrowDown"].includes(event.key)){
+      const effect=editorEffects[editorEffectSelected];if(!effect)return;
+      event.preventDefault();editorHistoryPush();
+      effect.beat=Math.max(0,Number((effect.beat+(event.key==="ArrowUp"?editorSnap():-editorSnap())).toFixed(4)));
+      editorSortEffects();editorEffectSelected=editorEffects.indexOf(effect);editorDraw();editorSaveLocal();return;
     }
     if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)||editorSelected<0)return;
     const note=editorNotes[editorSelected];if(!note)return;
