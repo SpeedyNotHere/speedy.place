@@ -158,6 +158,7 @@
     .chart-effect{position:absolute;left:0;width:100%;min-height:14px;z-index:6;display:flex;align-items:flex-start;padding:2px 8px;border:1px solid;border-left-width:4px;border-radius:4px;color:#fff;font:700 10px/14px "Segoe UI",system-ui;text-shadow:0 1px 3px #000;cursor:grab;touch-action:none;box-sizing:border-box;overflow:hidden}
     .chart-effect:active{cursor:grabbing}.chart-effect.selected{outline:2px solid #fff;outline-offset:-2px;box-shadow:0 0 0 2px #91baff66}
     .chart-timeline.effects-onion .chart-column{z-index:2}
+    .chart-beat-overlay{position:absolute;inset:0;z-index:2;pointer-events:none}
     .chart-timeline.effects-onion .chart-note:not(.chart-effect){z-index:1!important;opacity:.1!important;pointer-events:none!important}
     .editor-effect-controls{margin:8px 0}.editor-effect-help{margin:6px 0 0;color:#8296b6;font-size:10px}
     .editor-effect-controls[hidden]{display:none}
@@ -1850,9 +1851,14 @@ const blockGameContextMenu = event => {
     }
     // Render beat guides as one repeating background instead of hundreds of DOM nodes.
     const beatLine=Math.max(1,beatPx);
-    timeline.style.backgroundImage="repeating-linear-gradient(to top, transparent 0px, transparent "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+beatLine+"px)";
+    timeline.style.backgroundImage=editorMode==="effects"?"none":"repeating-linear-gradient(to top, transparent 0px, transparent "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+beatLine+"px)";
     timeline.style.backgroundPosition="left bottom";
     timeline.classList.toggle("effects-onion",editorMode==="effects");
+    if(editorMode==="effects"){
+      const beatOverlay=document.createElement("div");beatOverlay.className="chart-beat-overlay";
+      beatOverlay.style.backgroundImage="repeating-linear-gradient(to top, transparent 0px, transparent "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+beatLine+"px)";
+      beatOverlay.style.backgroundPosition="left bottom";timeline.appendChild(beatOverlay);
+    }
     editorNotes.forEach((note,index)=>{
       const selected=index===editorSelected||editorSelection.has(index),beat=Math.max(0,Number(note.beat)||0);
       if(note.type==="start"){
