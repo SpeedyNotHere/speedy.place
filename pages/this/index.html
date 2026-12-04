@@ -2047,6 +2047,14 @@ const blockGameContextMenu = event => {
       const active=button.dataset.editorPage===editorPage;
       button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));
     });
+    if(editorPage==="effects"){
+      document.getElementById("effect-chart-name").value=editor.name.value;
+      document.getElementById("effect-bpm").value=editor.bpm.value;
+      document.getElementById("effect-offset").value=editor.offset.value;
+      document.getElementById("effect-snap").value=editor.snap.value;
+      document.getElementById("effect-zoom").value=editor.zoom.value;
+      document.getElementById("effect-zoom-label").textContent=editor.zoomLabel.textContent;
+    }
     editorSetMode(editorPage==="effects"?"effects":"cursor");
     if(editorPage==="effects"&&editorEffectSelected>=0&&editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);
     editorDraw();
@@ -2634,7 +2642,6 @@ const blockGameContextMenu = event => {
   editor.name.addEventListener("change",()=>{effectNameControl.value=editor.name.value;});
   editor.bpm.addEventListener("change",()=>{effectBpmControl.value=editor.bpm.value;});
   editor.offset.addEventListener("change",()=>{effectOffsetControl.value=editor.offset.value;});
-  document.getElementById("effect-audio").addEventListener("click",()=>editor.audioFile.click());
   const effectSnapControl=document.getElementById("effect-snap");
   effectSnapControl.addEventListener("change",()=>{editor.snap.value=effectSnapControl.value;editorDraw();editorSaveLocal();});
   document.getElementById("chart-snap").addEventListener("change",()=>{effectSnapControl.value=editor.snap.value;});
