@@ -133,11 +133,11 @@
     .editor-view-section{display:flex;align-items:center;gap:14px;margin:0 0 6px;padding:5px 9px}.editor-view-section h3{margin:0;white-space:nowrap}
     .editor-tools input,.editor-tools select{padding:4px 6px;font-size:11px}
     .editor-tools input[type=number]{width:70px}.editor-tools input[type=file]{max-width:160px}
-    .editor-zoom-tools{align-items:center;margin:0 0 0 auto;color:#9eacc5;font-size:10px;white-space:nowrap}.editor-zoom-tools input{width:125px;vertical-align:middle;accent-color:#91baff}
+    .editor-zoom-tools{align-items:center;margin:0 0 0 5px;color:#9eacc5;font-size:10px;white-space:nowrap}.editor-zoom-tools label{display:flex;align-items:center;gap:5px}.editor-zoom-tools input{width:100px;vertical-align:middle;accent-color:#91baff}
     @media(max-width:700px){.editor-settings-grid{grid-template-columns:1fr;gap:6px}.editor-section{padding:6px 8px}.editor-mode{gap:5px}.editor-mode button{padding:6px 7px;font-size:11px}.editor-zoom-tools input{width:min(110px,24vw)}}
     .editor-tools input,.editor-tools select,.editor-actions button,.editor-head button,#editor-toggle,.editor-mode button{background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:7px;padding:7px 9px;font:12px "Segoe UI",system-ui}
     .editor-tools input[type=number]{width:78px}.editor-tools input[type=file]{max-width:190px}
-    .editor-zoom-tools{align-items:center;margin:0 0 0 auto;color:#9eacc5;font-size:10px;white-space:nowrap}.editor-zoom-tools input{width:125px;vertical-align:middle;accent-color:#91baff}
+    .editor-zoom-tools{align-items:center;margin:0 0 0 5px;color:#9eacc5;font-size:10px;white-space:nowrap}.editor-zoom-tools label{display:flex;align-items:center;gap:5px}.editor-zoom-tools input{width:100px;vertical-align:middle;accent-color:#91baff}
     .editor-mode{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0 4px}.editor-actions{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px;padding:8px;border:1px solid #2d3b54;border-radius:9px;background:#0b1220}.editor-ribbon-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #2d3b54;padding-bottom:8px}.editor-ribbon-tab{background:#111a2a;color:#9eacc5;border:1px solid #34435e;border-radius:7px;padding:7px 11px;font:700 11px "Segoe UI",system-ui;white-space:nowrap;cursor:pointer}.editor-ribbon-tab[aria-selected=true]{background:#29466b;border-color:#91baff;color:#fff;box-shadow:inset 0 -2px #91baff}.editor-ribbon-panels{min-height:64px}.editor-ribbon-group{display:none;flex-direction:column;justify-content:center;gap:8px;min-height:64px;padding:5px 7px}.editor-ribbon-group.active{display:flex}.editor-ribbon-label{color:#8296b6;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}.editor-ribbon-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.editor-ribbon-buttons button{white-space:nowrap}.editor-ribbon-group button{padding:7px 10px}
     .editor-actions button.primary{background:#29466b;border-color:#5279a8}
     .editor-shell button,#editor-toggle{position:relative;z-index:8;cursor:pointer;pointer-events:auto;touch-action:manipulation}
@@ -733,18 +733,19 @@ const blockGameContextMenu = event => {
     });
   }
   function startCountdown(startAt = null, restartRequest = false) {
+    clearTimeout(achievementResultTimeout);achievementResultTimeout=0;
     ensureGameAudioClock();
     const marker=selectedSong==="custom"?customChart?.notes?.filter(n=>n.type==="start").sort((a,b)=>a.beat-b.beat)[0]:null;
     const markerTime=marker?SONG_START_OFFSET+Number(marker.beat)*BEAT:0;
     const startTime = Math.max(0,Math.min(SONG_LENGTH,Number(startAt??markerTime)||0));
     notes = buildChart().filter(note => note.hitTime >= startTime);
     elapsed = startTime; songStartedAt = 0; pausedTotal = 0; autoRestartRequested = false;
-    pressedKeys.clear(); activeHolds.clear(); activeSlide = null;
+    pressedKeys.clear(); activeHolds.clear(); activeSlide = null; activeFlick=null;
     slideProgress = 0; slideFailed = false; slideOffPathSince = null;
     score = 0; combo = 0; maxCombo = 0; totalJudged = 0; comboPulseAt = -Infinity;
     judgements = {CRIT:0,PERFECT:0,GREAT:0,GOOD:0,MISS:0};
     timingErrors = [];
-    effects = []; sparks = []; lastSparkAt = -1;
+    effects = []; sparks = []; flickSweeps=[]; edgeTriangles=[]; lastSparkAt = -1;
     audio.pause();
     audio.muted = false;
     audio.currentTime = startTime;
@@ -899,6 +900,7 @@ const blockGameContextMenu = event => {
     if (skipEmptyChartEl.checked && notes.length>0 && notes.every(note=>note.judged) && activeHolds.size===0 && !activeSlide) showResults();
     else if (elapsed>=SONG_LENGTH) showResults();
   }
+  let achievementResultTimeout=0;
   function showResults() {
     if (state==="results" || state==="achievement") return;
     audio.pause();
@@ -914,7 +916,8 @@ const blockGameContextMenu = event => {
       overlayCopy.innerHTML='<div class="achievement-banner '+(allPerfect?'all-perfect':'full-combo')+'">'+(allPerfect?'ALL PERFECT':'FULL COMBO')+'</div>';
       overlaySmall.textContent=allPerfect ? "every note hit with perfect timing" : "zero misses · results incoming";
       statusEl.textContent=achievement.toLowerCase();
-      setTimeout(renderResults,1900);
+      clearTimeout(achievementResultTimeout);
+      achievementResultTimeout=setTimeout(()=>{if(state==="achievement")renderResults();},1900);
       return;
     }
     renderResults();
@@ -1851,6 +1854,20 @@ const blockGameContextMenu = event => {
     editorHistoryPush();editorNotes.push(note);editorSort();editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();
     editorSetStatus(type+" placed · beat "+(beat+1).toFixed(2));
   }
+  editor.timeline.addEventListener("contextmenu",event=>{
+    const flickEl=event.target.closest(".chart-flick");
+    if(!flickEl)return;
+    event.preventDefault();event.stopPropagation();
+    const index=Number(flickEl.dataset.noteIndex),note=editorNotes[index];
+    if(!note||note.type!=="flick")return;
+    editorHistoryPush();
+    const direction=Number(note.direction);
+    note.direction=direction>0?-1:direction<0?0:1;
+    editorSelected=index;editorSelection.clear();
+    document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction);
+    editorDraw();editorSaveLocal();
+    editorSetStatus("flick direction changed to "+(note.direction===0?"any direction":note.direction<0?"left":"right")+".");
+  });
   document.getElementById("flick-direction").addEventListener("change",()=>{
     const note=editorNotes[editorSelected];
     if(!note||note.type!=="flick")return;
@@ -2138,10 +2155,10 @@ const blockGameContextMenu = event => {
         return;
       }
       if(!typing&&key==="d"){event.preventDefault();editorDuplicateSelected();return;}
-      if(key==="enter"&&!typing){event.preventDefault();document.getElementById("chart-play").click();return;}
+      if(key==="enter"){event.preventDefault();document.getElementById("chart-play").click();return;}
       return;
     }
-    if(event.altKey||event.metaKey||typing)return;
+    if(event.altKey||event.metaKey)return;
     if(event.key==="1"||event.key==="2"||event.key==="3"){
       event.preventDefault();editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);return;
     }
