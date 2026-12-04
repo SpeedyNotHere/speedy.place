@@ -579,8 +579,9 @@ const blockGameContextMenu = event => {
     if (p >= .80) return "GOOD";
     return "MISS";
   }
+  const visualTime=()=>performance.now()/1000;
   function spawnEffect(x,y,label,color) {
-    effects.push({x,y,label,color,born:elapsed});
+    effects.push({x,y,label,color,born:visualTime()});
   }
   function finishNote(note, grade, label) {
     if (note.judged) return;
@@ -628,7 +629,7 @@ const blockGameContextMenu = event => {
         const x = side===1 ? width-inset : side===3 ? inset : along;
         const y = side===0 ? inset : side===2 ? height-inset : along;
         const angle = [0, Math.PI/2, Math.PI, -Math.PI/2][side] + (Math.random()-.5)*.12;
-        edgeTriangles.push({x,y,w,h,angle,color:colors[Math.floor(Math.random()*colors.length)],born:elapsed,life:.85+Math.random()*.45});
+        edgeTriangles.push({x,y,w,h,angle,color:colors[Math.floor(Math.random()*colors.length)],born:visualTime(),life:.85+Math.random()*.45});
       }
     }
     const gradeColor = grade === "CRIT" ? "hsl("+critHue+" 100% 68%)" : {PERFECT:"#9de6ff", GREAT:"#b9a2ff", GOOD:"#a5e9c5"}[grade];
@@ -660,14 +661,14 @@ const blockGameContextMenu = event => {
     const delta = elapsed - note.hitTime;
     const grade = timingGrade(delta,note.kind);
     if (grade === "MISS") return;
-    if (Math.abs(delta) >= .008) {
+    if (note.kind!=="flick" && Math.abs(delta) >= .008) {
       const timingLabel = delta < 0 ? "FAST" : "LATE";
       spawnEffect(width/2, judgeY-78, timingLabel+" "+Math.round(Math.abs(delta)*1000)+"ms", delta < 0 ? "#8fcaff" : "#ffc77a");
     }
     note.grade = grade;
     note.timingError = delta;
     if (note.kind === "tap") finishNote(note, grade, "tap");
-    else if(note.kind==="flick"){note.state="flicking";note.activatedAt=elapsed;note.pointerOriginX=mouseX;note.pointerOriginY=mouseY;note.swipeStartX=null;note.swipeStartY=null;note.swipeStartedAt=null;note.swipeFurthest=0;note.swipeVector=null;note.keyHeld=true;activeFlick=note;spawnEffect(laneX[note.lane],judgeY-34,note.direction===0?"FLICK ANY":note.direction<0?"FLICK ←":"FLICK →","#f7a9c6");}
+    else if(note.kind==="flick"){note.state="flicking";note.activatedAt=elapsed;note.pointerOriginX=mouseX;note.pointerOriginY=mouseY;note.swipeStartX=null;note.swipeStartY=null;note.swipeStartedAt=null;note.swipeFurthest=0;note.swipeVector=null;note.keyHeld=true;activeFlick=note;}
     else if (note.kind === "hold") {
       note.state = "holding";
       note.heldDuration = 0;
@@ -894,9 +895,9 @@ const blockGameContextMenu = event => {
     }
     for (const spark of sparks) { spark.x+=spark.vx*deltaSeconds; spark.y+=spark.vy*deltaSeconds; spark.life-=deltaSeconds; }
     sparks=sparks.filter(s=>s.life>0);
-    flickSweeps=flickSweeps.filter(s=>elapsed-s.born<(s.full?.36:.24));
-    edgeTriangles=edgeTriangles.filter(t=>elapsed-t.born<t.life);
-    effects=effects.filter(e=>elapsed-e.born<.65);
+    flickSweeps=flickSweeps.filter(s=>visualTime()-s.born<(s.full?.36:.24));
+    edgeTriangles=edgeTriangles.filter(t=>visualTime()-t.born<t.life);
+    effects=effects.filter(e=>visualTime()-e.born<.65);
     if (skipEmptyChartEl.checked && notes.length>0 && notes.every(note=>note.judged) && activeHolds.size===0 && !activeSlide) showResults();
     else if (elapsed>=SONG_LENGTH) showResults();
   }
@@ -904,7 +905,8 @@ const blockGameContextMenu = event => {
   function showResults() {
     if (state==="results" || state==="achievement") return;
     audio.pause();
-    pressedKeys.clear(); activeHolds.clear(); activeSlide=null;
+    pressedKeys.clear(); activeHolds.clear(); activeSlide=null;activeFlick=null;
+    effects=[];flickSweeps=[];edgeTriangles=[];sparks=[];
     overlay.hidden=false; overlayNumber.hidden=true;overlayHomeEl.hidden=false;
     const allPerfect=totalJudged>0 && judgements.CRIT+judgements.PERFECT===totalJudged;
     const fullCombo=totalJudged>0 && judgements.MISS===0;
@@ -1142,7 +1144,7 @@ const blockGameContextMenu = event => {
   }
   function drawEffects() {
     for(const sweep of flickSweeps){
-      const age=Math.max(0,elapsed-sweep.born),duration=sweep.full?.36:.24,progress=Math.min(1,age/duration),fade=1-progress;
+      const age=Math.max(0,visualTime()-sweep.born),duration=sweep.full?.36:.24,progress=Math.min(1,age/duration),fade=1-progress;
       ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fade*(sweep.full?.055:.22);ctx.lineCap="round";
       if(sweep.full){
         const bandWidth=width*.32;
@@ -1206,8 +1208,8 @@ const blockGameContextMenu = event => {
       if(!latestTiming&&(effect.label.startsWith("FAST")||effect.label.startsWith("LATE")))latestTiming=effect;
     }
     if (!latestGrade) return;
-    const gradeAge=elapsed-latestGrade.born;
-    const timingAge=latestTiming ? elapsed-latestTiming.born : Infinity;
+    const gradeAge=visualTime()-latestGrade.born;
+    const timingAge=latestTiming ? visualTime()-latestTiming.born : Infinity;
     const centerY=height*.50;
     ctx.textAlign="center";
     if ((latestGrade.label === "PERFECT" || latestGrade.label === "CRIT") && gradeAge >= 0 && gradeAge < .28) {
@@ -1249,7 +1251,7 @@ const blockGameContextMenu = event => {
   }
   function drawEdgeTriangles() {
     for(const t of edgeTriangles){
-      const fade=Math.max(0,1-(elapsed-t.born)/t.life),c=Math.cos(t.angle),sn=Math.sin(t.angle);
+      const fade=Math.max(0,1-(visualTime()-t.born)/t.life),c=Math.cos(t.angle),sn=Math.sin(t.angle);
       const ax=-t.w/2,ay=-t.h/2,bx=t.w/2,by=-t.h/2,cx=0,cy=t.h/2;
       ctx.globalAlpha=fade*.38;ctx.fillStyle=t.color;ctx.beginPath();
       ctx.moveTo(t.x+ax*c-ay*sn,t.y+ax*sn+ay*c);
@@ -1365,8 +1367,10 @@ const blockGameContextMenu = event => {
             flick.pointerOriginX=mouseX;flick.pointerOriginY=mouseY;flick.swipeStartX=null;flick.swipeStartY=null;flick.swipeStartedAt=null;flick.swipeFurthest=0;flick.swipeVector=null;
           }else if(progress>=100){
             const flickDelta=flick.swipeStartedAt-flick.hitTime;flick.timingError=flickDelta;
-            const grade=timingGrade(flickDelta,"flick"),born=now;
+            const grade=timingGrade(flickDelta,"flick"),born=visualTime();
             flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction:1,born},{full:true,y:judgeY-7,direction:1,born});
+            if(Math.abs(flickDelta)>=.008)spawnEffect(width/2,judgeY-78,(flickDelta<0?"FAST ":"LATE ")+Math.round(Math.abs(flickDelta)*1000)+"ms",flickDelta<0?"#8fcaff":"#ffc77a");
+            spawnEffect(laneX[flick.lane],judgeY-34,flick.direction===0?"FLICK ANY":flick.direction<0?"FLICK ←":"FLICK →","#f7a9c6");
             finishNote(flick,grade,"flick");
           }
         }
@@ -1382,8 +1386,10 @@ const blockGameContextMenu = event => {
             flick.pointerOriginX=mouseX;flick.swipeStartX=null;flick.swipeStartedAt=null;flick.swipeFurthest=0;
           }else if(progress>=100){
             const flickDelta=flick.swipeStartedAt-flick.hitTime;flick.timingError=flickDelta;
-            const grade=timingGrade(flickDelta,"flick"),direction=flick.direction,born=now;
+            const grade=timingGrade(flickDelta,"flick"),direction=flick.direction,born=visualTime();
             flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction,born},{full:true,y:judgeY-7,direction,born});
+            if(Math.abs(flickDelta)>=.008)spawnEffect(width/2,judgeY-78,(flickDelta<0?"FAST ":"LATE ")+Math.round(Math.abs(flickDelta)*1000)+"ms",flickDelta<0?"#8fcaff":"#ffc77a");
+            spawnEffect(laneX[flick.lane],judgeY-34,flick.direction<0?"FLICK ←":"FLICK →","#f7a9c6");
             finishNote(flick,grade,"flick");
           }
         }
