@@ -1915,7 +1915,7 @@ const blockGameContextMenu = event => {
       const note=editorNotes[Number(flickEl.dataset.noteIndex)];
       if(!note||note.type!=="flick")return;
       event.preventDefault();editorHistoryPush();
-      if(Number(note.direction)!==0)note.direction=-Number(note.direction);
+      note.direction=Number(note.direction)===0?1:-Number(note.direction);
       editorSelected=editorNotes.indexOf(note);editorSelection=new Set([editorSelected]);
       editor.kind.value="flick";
       document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction<0?-1:1);
