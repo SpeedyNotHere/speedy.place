@@ -1910,8 +1910,12 @@ const blockGameContextMenu = event => {
   document.getElementById("chart-duplicate").addEventListener("click",editorDuplicateSelected);
   document.getElementById("chart-quantize").addEventListener("click",editorQuantizeSelected);
   function editorRemoveSelected(){
-    if(editorSelected<0){editorSetStatus("select a note first.");return;}
-    editorHistoryPush();editorNotes.splice(editorSelected,1);editorSelected=-1;editorDraw();editorSaveLocal();editorSetStatus("note removed.");
+    const indexes=editorSelection.size?Array.from(editorSelection):editorSelected>=0?[editorSelected]:[];
+    if(!indexes.length){editorSetStatus("select one or more notes first.");return;}
+    editorHistoryPush();
+    indexes.sort((a,b)=>b-a).forEach(index=>editorNotes.splice(index,1));
+    editorSelection.clear();editorSelected=-1;editorDraw();editorSaveLocal();
+    editorSetStatus("removed "+indexes.length+" selected note"+(indexes.length===1?"":"s")+".");
   }
   function editorStartDrag(event,target,index){
     const note=editorNotes[index];if(!note)return;
@@ -1925,8 +1929,10 @@ const blockGameContextMenu = event => {
       type="path";pointIndex=Number(target.dataset.pathPoint);
     }else if(target?.dataset.slideDuration&&note.type==="slide")type="slide-duration";
     else if(target?.dataset.holdLength&&note.type==="hold")type="hold-duration";
-    editorSelection=new Set([index]);
-    editorDrag={type,note,pointIndex,pointerId:event.pointerId,beatOffset:note.beat-editorBeatFromY(point.y)};
+    if(!editorSelection.has(index))editorSelection=new Set([index]);
+    editorSelected=index;
+    const group=type==="note"?Array.from(editorSelection).map(i=>editorNotes[i]).filter(Boolean).map(item=>({note:item,beat:item.beat,lane:item.lane,pathPositions:item.type==="slide"?item.pathPositions.slice():[]})):[];
+    editorDrag={type,note,pointIndex,pointerId:event.pointerId,beatOffset:note.beat-editorBeatFromY(point.y),startBeat:editorBeatFromY(point.y),startLane:clampEditor(Math.floor(point.x/Math.max(1,editor.timeline.clientWidth)*5),1,3),group};
     editorPreviewHoldScrollUntil=performance.now()+1400;
     event.preventDefault();
     try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
@@ -2020,7 +2026,18 @@ const blockGameContextMenu = event => {
     editorPreviewHoldScrollUntil=performance.now()+700;
     const point=editorEventPoint(event),rect=editor.timeline.getBoundingClientRect();
     const beat=editorSnapBeat(editorBeatFromY(point.y)),snap=editorSnap();
-    if(editorDrag.type==="path"){
+    if(editorDrag.type==="note"&&editorDrag.group?.length>1){
+      const beatDelta=editorSnapBeat(editorBeatFromY(point.y)-editorDrag.startBeat);
+      const rawLane=Math.floor(point.x/Math.max(1,rect.width)*5);
+      const laneDelta=clampEditor(rawLane,1,3)-editorDrag.startLane;
+      editorDrag.group.forEach(item=>{
+        const target=item.note;
+        target.beat=editorSnapBeat(item.beat+beatDelta);
+        const lane=clampEditor(item.lane+laneDelta,0,2),delta=lane-item.lane;
+        if(delta&&target.type==="slide")target.pathPositions=item.pathPositions.map(p=>editorSnapSlidePosition(p+delta));
+        target.lane=lane;
+      });
+    }else if(editorDrag.type==="path"){
       const raw=point.x/Math.max(1,rect.width)*5-1.5;
       note.pathPositions[editorDrag.pointIndex]=editorSnapSlidePosition(raw);
       if(editorDrag.pointIndex===note.pathPositions.length-1)document.getElementById("slide-endpoint").value=String(note.pathPositions[editorDrag.pointIndex]);
