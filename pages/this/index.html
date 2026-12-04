@@ -1559,7 +1559,11 @@ const blockGameContextMenu = event => {
   const editorUndoStack=[],editorRedoStack=[];
   const EDITOR_HISTORY_LIMIT=100;
   function editorHistoryState(){return {notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),effects:editorEffects.map(e=>({...e})),selected:editorSelected,selectedEffect:editorEffectSelected,name:editor.name.value,bpm:editor.bpm.value,offset:editor.offset.value,duration:editor.duration.value,timingBpm:editorTimingBpm};}
-  function editorHistoryButtons(){document.getElementById("chart-undo").disabled=!editorUndoStack.length;document.getElementById("chart-redo").disabled=!editorRedoStack.length;}
+  function editorHistoryButtons(){
+    const canUndo=!!editorUndoStack.length,canRedo=!!editorRedoStack.length;
+    document.getElementById("chart-undo").disabled=!canUndo;document.getElementById("chart-redo").disabled=!canRedo;
+    document.getElementById("effect-undo").disabled=!canUndo;document.getElementById("effect-redo").disabled=!canRedo;
+  }
   function editorHistoryPush(){editorUndoStack.push(editorHistoryState());if(editorUndoStack.length>EDITOR_HISTORY_LIMIT)editorUndoStack.shift();editorRedoStack.length=0;editorHistoryButtons();}
   function editorHistoryRestore(state){editorNotes=state.notes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}));editorEffects=(state.effects||[]).map(editorNormalizeEffect);editorSelected=state.selected;editorEffectSelected=state.selectedEffect??-1;editor.name.value=state.name;editor.bpm.value=state.bpm;editorTimingBpm=Number(state.timingBpm)||Number(state.bpm)||120;editor.offset.value=state.offset;editor.duration.value=state.duration;editorSort();editorSortEffects();if(editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);editorDraw();editorSaveLocal();editorHistoryButtons();}
   function editorUndo(){if(!editorUndoStack.length)return;editorRedoStack.push(editorHistoryState());editorHistoryRestore(editorUndoStack.pop());editorSetStatus("undid last chart edit.");}
@@ -2430,8 +2434,11 @@ const blockGameContextMenu = event => {
       return;
     }
     if(event.altKey||event.metaKey)return;
-    if(event.key==="1"||event.key==="2"||event.key==="3"||event.key==="4"){
-      event.preventDefault();editorSetMode(({1:"cursor",2:"draw",3:"erase",4:"effects"})[event.key]);return;
+    if(event.key==="1"||event.key==="2"||event.key==="3"){
+      event.preventDefault();editorSetPage("chart");editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);return;
+    }
+    if(event.key==="4"){
+      event.preventDefault();editorSetPage("effects");return;
     }
     if((event.key==="Backspace"||event.key==="Delete")&&!typing&&editorMode==="effects"&&editorEffectSelected>=0){
       event.preventDefault();editorRemoveSelectedEffect();return;
