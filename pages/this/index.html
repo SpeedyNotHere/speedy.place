@@ -126,12 +126,15 @@
     .editor-shell[hidden]{display:none}
     .editor-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
     .editor-head h2{font-size:17px;margin:0}.editor-head p{font-size:11px;color:var(--muted);margin:2px 0 0}
-    .editor-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
-    .editor-section{min-width:0;padding:11px 12px;border:1px solid #2d3b54;border-radius:9px;background:#0e1624}
-    .editor-section h3{margin:0 0 9px;color:#dce8ff;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
-    .editor-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.editor-tools label{display:grid;gap:4px;color:#9eacc5;font-size:10px}
-    .editor-view-section{margin:0 0 10px}.editor-view-section .editor-zoom-tools{margin:0}
-    @media(max-width:700px){.editor-settings-grid{grid-template-columns:1fr}.editor-section{padding:10px}}
+    .editor-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0}
+    .editor-section{min-width:0;padding:7px 9px;border:1px solid #2d3b54;border-radius:8px;background:#0e1624}
+    .editor-section h3{margin:0 0 4px;color:#dce8ff;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .editor-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:end}.editor-tools label{display:grid;gap:2px;color:#9eacc5;font-size:9px}
+    .editor-view-section{display:flex;align-items:center;gap:14px;margin:0 0 6px;padding:5px 9px}.editor-view-section h3{margin:0;white-space:nowrap}.editor-view-section .editor-zoom-tools{margin:0;flex:1}
+    .editor-tools input,.editor-tools select{padding:4px 6px;font-size:11px}
+    .editor-tools input[type=number]{width:70px}.editor-tools input[type=file]{max-width:160px}
+    .editor-zoom-tools{align-items:center;margin-top:4px;color:#9eacc5;font-size:10px}.editor-zoom-tools input{width:160px;vertical-align:middle;accent-color:#91baff}
+    @media(max-width:700px){.editor-settings-grid{grid-template-columns:1fr;gap:6px}.editor-section{padding:6px 8px}.editor-view-section{gap:10px}.editor-zoom-tools input{width:min(160px,45vw)}}
     .editor-tools input,.editor-tools select,.editor-actions button,.editor-head button,#editor-toggle,.editor-mode button{background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:7px;padding:7px 9px;font:12px "Segoe UI",system-ui}
     .editor-tools input[type=number]{width:78px}.editor-tools input[type=file]{max-width:190px}
     .editor-zoom-tools{align-items:center;margin-top:8px;color:#9eacc5;font-size:11px}.editor-zoom-tools input{width:180px;vertical-align:middle;accent-color:#91baff}
