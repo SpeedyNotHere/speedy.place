@@ -1474,12 +1474,12 @@ const blockGameContextMenu = event => {
     ctx.fillText("FPS "+fpsValue,34,60);
     ctx.fillStyle="#a9c9ff"; ctx.textAlign="right"; ctx.font="700 12px Segoe UI, sans-serif";
     ctx.fillText(`COMBO  ${combo}`,width-34,39);
-    drawLiveStats();
     ctx.save();
     const tiltCenterX=(fieldLeft+fieldRight)/2,tiltCenterY=(fieldTop+fieldBottom)/2;
     ctx.translate(tiltCenterX,tiltCenterY);ctx.rotate(chartVisual.tilt*Math.PI/180);ctx.translate(-tiltCenterX,-tiltCenterY);
     drawField();drawNotes();
     ctx.restore();
+    drawLiveStats();
     drawEffects();
     ctx.restore();
     drawChartEffectOverlays(chartVisual);
