@@ -320,7 +320,7 @@
           </div>
           <div class="editor-ribbon-panels">
             <div class="editor-ribbon-group active" data-effect-ribbon-panel="history"><span class="editor-ribbon-label">record &amp; history</span><div class="editor-ribbon-buttons"><button type="button" id="effect-record" class="primary">record chart</button><button type="button" id="effect-undo" disabled>undo</button><button type="button" id="effect-redo" disabled>redo</button></div></div>
-            <div class="editor-ribbon-group" data-effect-ribbon-panel="edit"><span class="editor-ribbon-label">effect editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-delete">delete selected</button><button type="button" id="effect-duplicate">duplicate selected</button><button type="button" id="effect-quantize">quantize selected</button><button type="button" id="effect-flat-intro">flatten intro</button><button type="button" id="effect-flat-outro">flatten outro</button><button type="button" id="effect-clear">clear effects</button><button type="button" id="effect-retime">retime to BPM</button><button type="button" id="effect-snapshots">snapshots</button></div></div>
+            <div class="editor-ribbon-group" data-effect-ribbon-panel="edit"><span class="editor-ribbon-label">effect editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-delete">delete selected</button><button type="button" id="effect-duplicate">duplicate selected</button><button type="button" id="effect-quantize">quantize selected</button><button type="button" id="effect-flat-intro">flatten intro</button><button type="button" id="effect-flat-middle">flatten into peak</button><button type="button" id="effect-flat-outro">flatten outro</button><button type="button" id="effect-clear">clear effects</button><button type="button" id="effect-retime">retime to BPM</button><button type="button" id="effect-snapshots">snapshots</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="chart"><span class="editor-ribbon-label">chart editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-note-mode">select / move chart notes</button><button type="button" id="effect-note-delete">delete selected note</button><button type="button" id="effect-note-duplicate">duplicate selected note</button><button type="button" id="effect-note-quantize">quantize selected notes</button><button type="button" id="effect-note-clear">clear chart</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="slides"><span class="editor-ribbon-label">slide tools</span><div class="editor-ribbon-buttons"><button type="button" id="effect-slide-zigzag">zigzag selected slide</button><button type="button" id="effect-slide-straight">straighten selected slide</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="files"><span class="editor-ribbon-label">chart files</span><div class="editor-ribbon-buttons"><button type="button" id="effect-import">open .spd3</button><button type="button" id="effect-default">load built-in chart</button><button type="button" class="primary" id="effect-export">export .spd3</button></div></div>
@@ -2779,6 +2779,14 @@ const blockGameContextMenu = event => {
     editorSetStatus(section==="intro"?"intro flattened at zero intensity.":"outro flattened at its ending intensity.");
   }
   document.getElementById("effect-flat-intro").addEventListener("click",()=>editorFlattenEffectSection("intro"));
+  document.getElementById("effect-flat-middle").addEventListener("click",()=>{
+    const effect=editorEffects[editorEffectSelected];
+    if(!effect){editorSetStatus("select an effect first.");return;}
+    editorHistoryPush();
+    effect.curve[2].v=effect.curve[3].v;
+    editorDraw();
+    editorSetStatus("curve from the third point to the center peak is now perfectly flat.");
+  });
   document.getElementById("effect-flat-outro").addEventListener("click",()=>editorFlattenEffectSection("outro"));
 
   document.getElementById("effect-clear").addEventListener("click",()=>{
