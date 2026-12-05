@@ -159,7 +159,9 @@
     .chart-effect:active{cursor:grabbing}.chart-effect.selected{outline:2px solid #fff;outline-offset:-2px;box-shadow:0 0 0 2px #91baff66}
     .chart-effect-label{position:relative;z-index:2;pointer-events:none;white-space:nowrap}
     .effect-curve{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
-    .effect-curve polyline{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
+    .effect-curve path{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
+    .effect-curve-handle-line{stroke:#c9d8ef;stroke-width:1;stroke-dasharray:2 2;vector-effect:non-scaling-stroke;opacity:.85;pointer-events:none}
+    .effect-curve-control{position:absolute;z-index:4;width:8px;height:8px;border:1px solid #fff;border-radius:50%;background:#e6b65c;transform:translate(-50%,-50%);padding:0;cursor:crosshair;box-shadow:0 0 0 2px #10182799;touch-action:none}
     .effect-curve-dot{position:absolute;z-index:4;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:#17243a;transform:translate(-50%,-50%);padding:0;cursor:ns-resize;box-shadow:0 0 0 2px #10182799;touch-action:none}
     .effect-curve-dot.endpoint{background:#a8d5ff}
     .effect-resize{position:absolute;left:0;width:100%;height:8px;z-index:5;cursor:ns-resize;background:#fff5}
@@ -1349,9 +1351,15 @@ const blockGameContextMenu = event => {
   }
   function editorEffectCurveValue(effect,t){
     const points=Array.isArray(effect.curve)&&effect.curve.length?effect.curve:[{t:0,v:0},{t:.15,v:1},{t:.8,v:1},{t:1,v:0}];
+    const cubic=(a,b,c,d,u)=>{const q=1-u;return q*q*q*a+3*q*q*u*b+3*q*u*u*c+u*u*u*d;};
     if(t<=points[0].t)return points[0].v;
     for(let i=1;i<points.length;i++){
-      if(t<=points[i].t){const a=points[i-1],b=points[i],span=Math.max(.000001,b.t-a.t),mix=clampEditor((t-a.t)/span,0,1);return a.v+(b.v-a.v)*mix;}
+      const a=points[i-1],b=points[i];if(t>b.t&&i<points.length-1)continue;
+      const aOut=a.out||{t:a.t+(b.t-a.t)/3,v:a.v+(b.v-a.v)/3};
+      const bIn=b.in||{t:b.t-(b.t-a.t)/3,v:b.v-(b.v-a.v)/3};
+      let lo=0,hi=1,u=.5;
+      for(let n=0;n<18;n++){u=(lo+hi)/2;if(cubic(a.t,aOut.t,bIn.t,b.t,u)<t)lo=u;else hi=u;}
+      return clampEditor(cubic(a.v,aOut.v,bIn.v,b.v,u),0,1);
     }
     return points[points.length-1].v;
   }
@@ -1997,14 +2005,20 @@ const blockGameContextMenu = event => {
         marker.style.backgroundColor=effect.color+"26";
         marker.title=editorEffectLabel(effect.type)+" · beat "+(beat+1).toFixed(2)+" · "+duration+" beats · double-click to add curve dots";
         const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","effect-curve");svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("preserveAspectRatio","none");
-        const poly=document.createElementNS("http://www.w3.org/2000/svg","polyline");
-        poly.setAttribute("points",effect.curve.map(point=>(point.v*100)+","+(100-point.t*100)).join(" "));svg.appendChild(poly);marker.appendChild(svg);
+        const xy=p=>(p.v*100)+","+(100-p.t*100),path=[];
+        for(let i=0;i<effect.curve.length-1;i++){const a=effect.curve[i],b=effect.curve[i+1],ao=a.out||{t:a.t+(b.t-a.t)/3,v:a.v+(b.v-a.v)/3},bi=b.in||{t:b.t-(b.t-a.t)/3,v:b.v-(b.v-a.v)/3};path.push((i?"":"M ")+xy(a)+" C "+xy(ao)+" "+xy(bi)+" "+xy(b));}
+        const curvePath=document.createElementNS("http://www.w3.org/2000/svg","path");curvePath.setAttribute("d",path.join(" "));svg.appendChild(curvePath);
+        effect.curve.forEach((point,pointIndex)=>{
+          for(const side of ["in","out"]){const handle=point[side];if(!handle)continue;
+            const line=document.createElementNS("http://www.w3.org/2000/svg","line");line.setAttribute("class","effect-curve-handle-line");line.setAttribute("x1",point.v*100);line.setAttribute("y1",100-point.t*100);line.setAttribute("x2",handle.v*100);line.setAttribute("y2",100-handle.t*100);svg.appendChild(line);}
+        });
+        marker.appendChild(svg);
         const label=document.createElement("span");label.className="chart-effect-label";label.textContent=editorEffectLabel(effect.type)+" · beat "+(beat+1).toFixed(2);marker.appendChild(label);
         effect.curve.forEach((point,pointIndex)=>{
           const dot=document.createElement("button");dot.type="button";dot.className="effect-curve-dot"+(pointIndex===0||pointIndex===effect.curve.length-1?" endpoint":"");
           dot.dataset.curvePoint=String(pointIndex);dot.style.left=(point.v*100)+"%";dot.style.top=(100-point.t*100)+"%";
-          dot.title="curve point "+(pointIndex+1)+" · "+Math.round(point.t*100)+"% through · "+Math.round(point.v*100)+"% strength";
-          marker.appendChild(dot);
+          dot.title="anchor "+(pointIndex+1)+" · drag to move";marker.appendChild(dot);
+          for(const side of ["in","out"]){if(!point[side])point[side]={t:point.t,v:point.v};const handle=point[side],control=document.createElement("button");control.type="button";control.className="effect-curve-control";control.dataset.curveHandle=side;control.dataset.curvePoint=String(pointIndex);control.style.left=(handle.v*100)+"%";control.style.top=(100-handle.t*100)+"%";control.title=side+" bezier handle for anchor "+(pointIndex+1);marker.appendChild(control);}
         });
         const topHandle=document.createElement("div");topHandle.className="effect-resize end";topHandle.dataset.effectResize="end";topHandle.title="drag to resize effect end";marker.appendChild(topHandle);
         const bottomHandle=document.createElement("div");bottomHandle.className="effect-resize start";bottomHandle.dataset.effectResize="start";bottomHandle.title="drag to resize effect start";marker.appendChild(bottomHandle);
@@ -2029,9 +2043,9 @@ const blockGameContextMenu = event => {
       ?type==="lane-tilt"?clampEditor(rawIntensity,-30,30):clampEditor(rawIntensity,.1,30)
       :defaults[type];
     const durationBeats=clampEditor(Number(effect.durationBeats)||1,.125,64);
-    let curve=Array.isArray(effect.curve)?effect.curve.map(point=>({t:clampEditor(Number(point.t)||0,0,1),v:clampEditor(Number(point.v)||0,0,1)})).filter(point=>Number.isFinite(point.t)&&Number.isFinite(point.v)).sort((a,b)=>a.t-b.t):null;
+    let curve=Array.isArray(effect.curve)?effect.curve.map(point=>({t:clampEditor(Number(point.t)||0,0,1),v:clampEditor(Number(point.v)||0,0,1),in:point.in?{t:clampEditor(Number(point.in.t)||0,0,1),v:clampEditor(Number(point.in.v)||0,0,1)}:null,out:point.out?{t:clampEditor(Number(point.out.t)||0,0,1),v:clampEditor(Number(point.out.v)||0,0,1)}:null})).filter(point=>Number.isFinite(point.t)&&Number.isFinite(point.v)).sort((a,b)=>a.t-b.t):null;
     if(!curve||curve.length<2)curve=type==="background"?[{t:0,v:0},{t:.15,v:1},{t:1,v:1}]:[{t:0,v:0},{t:.15,v:1},{t:.8,v:1},{t:1,v:0}];
-    curve[0]={t:0,v:curve[0].v};curve[curve.length-1]={t:1,v:curve[curve.length-1].v};
+    curve[0].t=0;curve[curve.length-1].t=1;
     return {beat:Math.max(0,Number(effect.beat)||0),type,durationBeats,color,intensity,pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating",curve};
   }
   function editorEffectLabel(type){
@@ -2294,8 +2308,10 @@ const blockGameContextMenu = event => {
         const index=Number(effectTarget.dataset.effectIndex),effect=editorEffects[index];
         if(!effect)return;
         event.preventDefault();editorHistoryPush();editorEffectSelected=index;editorSelected=-1;editorSelection.clear();editorLoadEffectControls(effect);
-        const point=editorEventPoint(event),dot=event.target.closest("[data-curve-point]"),resize=event.target.closest("[data-effect-resize]");
-        if(dot){
+        const point=editorEventPoint(event),dot=event.target.closest("[data-curve-point]"),handle=event.target.closest("[data-curve-handle]"),resize=event.target.closest("[data-effect-resize]");
+        if(handle){
+          editorEffectDrag={effect,pointerId:event.pointerId,mode:"curve-handle",pointIndex:Number(handle.dataset.curvePoint),side:handle.dataset.curveHandle};
+        }else if(dot){
           editorEffectDrag={effect,pointerId:event.pointerId,mode:"curve",pointIndex:Number(dot.dataset.curvePoint)};
         }else if(resize){
           editorEffectDrag={effect,pointerId:event.pointerId,mode:resize.dataset.effectResize,startBeat:effect.beat,endBeat:effect.beat+effect.durationBeats};
@@ -2337,13 +2353,18 @@ const blockGameContextMenu = event => {
   document.addEventListener("pointermove",event=>{
     if(editorEffectDrag&&editorEffectDrag.pointerId===event.pointerId){
       const drag=editorEffectDrag,effect=drag.effect,point=editorEventPoint(event),snap=editorSnap();
-      if(drag.mode==="curve"){
+      if(drag.mode==="curve"||drag.mode==="curve-handle"){
         const rect=editor.timeline.getBoundingClientRect(),index=drag.pointIndex;
         const markerHeight=Math.max(1,effect.durationBeats*editorBeatPx()),localY=clampEditor((editor.timeline.clientHeight-12-point.y-(effect.beat*editorBeatPx()))/markerHeight,0,1);
-        const value=clampEditor(point.x/Math.max(1,rect.width),0,1),minGap=.015;
-        const previous=effect.curve[index-1],next=effect.curve[index+1];
-        effect.curve[index].v=value;
-        if(index>0&&index<effect.curve.length-1)effect.curve[index].t=clampEditor(localY,previous.t+minGap,next.t-minGap);
+        const value=clampEditor(point.x/Math.max(1,rect.width),0,1),minGap=.005;
+        if(drag.mode==="curve-handle"){
+          const anchor=effect.curve[index],previous=effect.curve[index-1],next=effect.curve[index+1],side=drag.side;
+          anchor[side]={t:clampEditor(localY,previous?previous.t+minGap:0,next?next.t-minGap:1),v:value};
+        }else{
+          const previous=effect.curve[index-1],next=effect.curve[index+1];
+          effect.curve[index].v=value;
+          if(index>0&&index<effect.curve.length-1){const shift=localY-effect.curve[index].t;effect.curve[index].t=clampEditor(localY,previous.t+minGap,next.t-minGap);const actual=effect.curve[index].t-(localY-shift);void actual;}
+        }
       }else if(drag.mode==="end"){
         const end=editorSnapBeat(editorBeatFromY(point.y));
         effect.durationBeats=clampEditor(end-effect.beat,snap,64);
@@ -2407,7 +2428,7 @@ const blockGameContextMenu = event => {
       const movedEffect=editorEffectDrag.effect,mode=editorEffectDrag.mode;editorEffectDrag=null;editorSortEffects();editorEffectSelected=editorEffects.indexOf(movedEffect);
       try{if(editor.timeline.hasPointerCapture(event.pointerId))editor.timeline.releasePointerCapture(event.pointerId);}catch(_){}
       document.getElementById("chart-effect-duration").value=String(movedEffect.durationBeats);
-      editorDraw();editorSaveLocal();editorSetStatus(mode==="curve"?"effect curve updated.":mode==="move"?"effect moved to beat "+(movedEffect.beat+1).toFixed(2)+".":"effect duration set to "+movedEffect.durationBeats.toFixed(2)+" beats.");return;
+      editorDraw();editorSaveLocal();editorSetStatus(mode==="curve"||mode==="curve-handle"?"effect curve updated.":mode==="move"?"effect moved to beat "+(movedEffect.beat+1).toFixed(2)+".":"effect duration set to "+movedEffect.durationBeats.toFixed(2)+" beats.");return;
     }
     if(editorMarquee&&editorMarquee.pointerId===event.pointerId){
       const m=editorMarquee;editorMarquee=null;
