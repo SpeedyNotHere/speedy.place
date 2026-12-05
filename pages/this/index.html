@@ -320,7 +320,7 @@
           </div>
           <div class="editor-ribbon-panels">
             <div class="editor-ribbon-group active" data-effect-ribbon-panel="history"><span class="editor-ribbon-label">record &amp; history</span><div class="editor-ribbon-buttons"><button type="button" id="effect-record" class="primary">record chart</button><button type="button" id="effect-undo" disabled>undo</button><button type="button" id="effect-redo" disabled>redo</button></div></div>
-            <div class="editor-ribbon-group" data-effect-ribbon-panel="edit"><span class="editor-ribbon-label">effect editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-delete">delete selected</button><button type="button" id="effect-duplicate">duplicate selected</button><button type="button" id="effect-quantize">quantize selected</button><button type="button" id="effect-flat-intro">flatten intro</button><button type="button" id="effect-flat-middle">flatten into peak</button><button type="button" id="effect-flat-outro">flatten outro</button><button type="button" id="effect-clear">clear effects</button><button type="button" id="effect-retime">retime to BPM</button><button type="button" id="effect-snapshots">snapshots</button></div></div>
+            <div class="editor-ribbon-group" data-effect-ribbon-panel="edit"><span class="editor-ribbon-label">effect editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-delete">delete selected</button><button type="button" id="effect-duplicate">duplicate selected</button><button type="button" id="effect-quantize">quantize selected</button><button type="button" id="effect-sharp-start">instant start</button><button type="button" id="effect-flat-intro">flatten intro</button><button type="button" id="effect-flat-middle">flatten into peak</button><button type="button" id="effect-flat-outro">flatten outro</button><button type="button" id="effect-clear">clear effects</button><button type="button" id="effect-retime">retime to BPM</button><button type="button" id="effect-snapshots">snapshots</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="chart"><span class="editor-ribbon-label">chart editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-note-mode">select / move chart notes</button><button type="button" id="effect-note-delete">delete selected note</button><button type="button" id="effect-note-duplicate">duplicate selected note</button><button type="button" id="effect-note-quantize">quantize selected notes</button><button type="button" id="effect-note-clear">clear chart</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="slides"><span class="editor-ribbon-label">slide tools</span><div class="editor-ribbon-buttons"><button type="button" id="effect-slide-zigzag">zigzag selected slide</button><button type="button" id="effect-slide-straight">straighten selected slide</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="files"><span class="editor-ribbon-label">chart files</span><div class="editor-ribbon-buttons"><button type="button" id="effect-import">open .spd3</button><button type="button" id="effect-default">load built-in chart</button><button type="button" class="primary" id="effect-export">export .spd3</button></div></div>
@@ -1376,6 +1376,7 @@ const blockGameContextMenu = event => {
     const lastValue=effect.type==="background"?1:0;
     const points=[{t:0,v:0},...(Array.isArray(effect.curve)?effect.curve:[]),{t:1,v:lastValue}];
     if(t<=0)return 0;if(t>=1)return lastValue;
+    if(effect.sharpStart&&t<=.5)return clampEditor(points[4].v,0,1);
     let index=1;while(index<points.length-1&&t>points[index].t)index++;
     const a=points[index-1],b=points[index],h=Math.max(.000001,b.t-a.t),u=clampEditor((t-a.t)/h,0,1);
     const slopeAt=i=>{
@@ -2079,7 +2080,7 @@ const blockGameContextMenu = event => {
     }
     const peak=curve[3].v;
     curve.forEach((point,i)=>{if(i!==3)point.v=Math.min(point.v,peak);});
-    return {beat:Math.max(0,Number(effect.beat)||0),type,durationBeats,color,intensity,pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating",curve,curveModel:EDITOR_EFFECT_CURVE_MODEL};
+    return {beat:Math.max(0,Number(effect.beat)||0),type,durationBeats,color,intensity,pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating",curve,sharpStart:!!effect.sharpStart,curveModel:EDITOR_EFFECT_CURVE_MODEL};
   }
     function editorEffectLabel(type){
     return ({flash:"flash",particles:"particles",background:"background","lane-tilt":"lane tilt",flicker:"flicker",saturation:"saturation"})[type]||"effect";
@@ -2778,6 +2779,12 @@ const blockGameContextMenu = event => {
     editorDraw();
     editorSetStatus(section==="intro"?"intro flattened at zero intensity.":"outro flattened at its ending intensity.");
   }
+  document.getElementById("effect-sharp-start").addEventListener("click",()=>{
+    const effect=editorEffects[editorEffectSelected];
+    if(!effect){editorSetStatus("select an effect first.");return;}
+    editorHistoryPush();effect.sharpStart=true;editorDraw();
+    editorSetStatus("instant start enabled · full intensity from the exact effect start, with no fade-in.");
+  });
   document.getElementById("effect-flat-intro").addEventListener("click",()=>editorFlattenEffectSection("intro"));
   document.getElementById("effect-flat-middle").addEventListener("click",()=>{
     const effect=editorEffects[editorEffectSelected];
