@@ -159,11 +159,12 @@
     .chart-effect:active{cursor:grabbing}.chart-effect.selected{outline:2px solid #fff;outline-offset:-2px;box-shadow:0 0 0 2px #91baff66}
     .chart-effect-label{position:relative;z-index:2;pointer-events:none;white-space:nowrap}
     .effect-curve{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
-    .effect-curve path{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
-    .effect-curve-handle-line{stroke:#c9d8ef;stroke-width:1;stroke-dasharray:2 2;vector-effect:non-scaling-stroke;opacity:.85;pointer-events:none}
-    .effect-curve-control{position:absolute;z-index:4;width:8px;height:8px;border:1px solid #fff;border-radius:50%;background:#e6b65c;transform:translate(-50%,-50%);padding:0;cursor:crosshair;box-shadow:0 0 0 2px #10182799;touch-action:none}
-    .effect-curve-dot{position:absolute;z-index:4;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:#17243a;transform:translate(-50%,-50%);padding:0;cursor:ns-resize;box-shadow:0 0 0 2px #10182799;touch-action:none}
-    .effect-curve-dot.endpoint{background:#a8d5ff}
+    .effect-curve path{fill:none;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
+    .effect-curve-guide{stroke:#d7e3f555;stroke-width:.75;stroke-dasharray:2 3;vector-effect:non-scaling-stroke;pointer-events:none}
+    .effect-curve-section-label{position:absolute;left:4px;z-index:0;color:#d7e3f5a8;font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;text-shadow:0 1px 2px #000}
+    .effect-curve-dot{position:absolute;z-index:4;width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#17243a;transform:translate(-50%,-50%);padding:0;cursor:ew-resize;box-shadow:0 0 0 2px #10182799;touch-action:none}
+    .effect-curve-dot.max{width:15px;height:15px;border-color:#fff;background:#ffc84a;box-shadow:0 0 0 3px #101827aa,0 0 9px #ffd45e99}
+    .chart-timeline.effects-note-mode .chart-effect,.chart-timeline.effects-note-mode .chart-effect *{pointer-events:none!important}
     .effect-resize{position:absolute;left:0;width:100%;height:8px;z-index:5;cursor:ns-resize;background:#fff5}
     .effect-resize.start{bottom:0}.effect-resize.end{top:0}
     .chart-effect.selected .effect-resize{background:#fff9}
@@ -306,18 +307,22 @@
             <label>vertical zoom <input id="effect-zoom" type="range" min="50" max="250" step="10" value="100"></label>
             <span id="effect-zoom-label">100%</span>
           </div>
-          <p class="editor-effect-help">click the timeline to add an effect. drag an effect band to move it. select one to edit its settings. chart notes remain visible underneath for timing reference.</p>
+          <p class="editor-effect-help">click empty timeline space to place an effect. drag the seven curve points horizontally to shape intro, execution, and outro. use chart editing to select and edit notes underneath.</p>
         </section>
         <div class="editor-actions" role="toolbar" aria-label="effects studio tools">
           <div class="editor-ribbon-tabs" role="tablist" aria-label="effects studio ribbon tabs">
-            <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="history" aria-selected="true">history</button>
+            <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="history" aria-selected="true">record &amp; history</button>
             <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="edit" aria-selected="false">effect editing</button>
+            <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="chart" aria-selected="false">chart editing</button>
+            <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="slides" aria-selected="false">slide tools</button>
             <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="files" aria-selected="false">chart files</button>
             <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="playback" aria-selected="false">playback</button>
           </div>
           <div class="editor-ribbon-panels">
-            <div class="editor-ribbon-group active" data-effect-ribbon-panel="history"><span class="editor-ribbon-label">history</span><div class="editor-ribbon-buttons"><button type="button" id="effect-undo" disabled>undo</button><button type="button" id="effect-redo" disabled>redo</button></div></div>
+            <div class="editor-ribbon-group active" data-effect-ribbon-panel="history"><span class="editor-ribbon-label">record &amp; history</span><div class="editor-ribbon-buttons"><button type="button" id="effect-record" class="primary">record chart</button><button type="button" id="effect-undo" disabled>undo</button><button type="button" id="effect-redo" disabled>redo</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="edit"><span class="editor-ribbon-label">effect editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-delete">delete selected</button><button type="button" id="effect-duplicate">duplicate selected</button><button type="button" id="effect-quantize">quantize selected</button><button type="button" id="effect-clear">clear effects</button><button type="button" id="effect-retime">retime to BPM</button><button type="button" id="effect-snapshots">snapshots</button></div></div>
+            <div class="editor-ribbon-group" data-effect-ribbon-panel="chart"><span class="editor-ribbon-label">chart editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-note-mode">select / move chart notes</button><button type="button" id="effect-note-delete">delete selected note</button><button type="button" id="effect-note-duplicate">duplicate selected note</button><button type="button" id="effect-note-quantize">quantize selected notes</button><button type="button" id="effect-note-clear">clear chart</button></div></div>
+            <div class="editor-ribbon-group" data-effect-ribbon-panel="slides"><span class="editor-ribbon-label">slide tools</span><div class="editor-ribbon-buttons"><button type="button" id="effect-slide-zigzag">zigzag selected slide</button><button type="button" id="effect-slide-straight">straighten selected slide</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="files"><span class="editor-ribbon-label">chart files</span><div class="editor-ribbon-buttons"><button type="button" id="effect-import">open .spd3</button><button type="button" id="effect-default">load built-in chart</button><button type="button" class="primary" id="effect-export">export .spd3</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="playback"><span class="editor-ribbon-label">playback</span><div class="editor-ribbon-buttons"><button type="button" class="primary" id="effect-preview">preview chart</button><button type="button" class="primary" id="effect-play">play this chart</button><button type="button" id="effect-select-song">use as selected song</button></div></div>
           </div>
@@ -1349,19 +1354,41 @@ const blockGameContextMenu = event => {
     ctx.fillText(String(combo),0,0);
     ctx.restore();
   }
-  function editorEffectCurveValue(effect,t){
-    const points=Array.isArray(effect.curve)&&effect.curve.length?effect.curve:[{t:0,v:0},{t:.15,v:1},{t:.8,v:1},{t:1,v:0}];
+  const EDITOR_EFFECT_CURVE_MODEL="intro-execution-outro-v1";
+  const EDITOR_EFFECT_CURVE_TIMES=[.125,.25,.375,.5,.625,.75,.875];
+  const EDITOR_EFFECT_CURVE_LABELS=["intro · point 1 of 2","intro · point 2 of 2","execution · point 1 of 2","maximum intensity","execution · point 2 of 2","outro · point 1 of 2","outro · point 2 of 2"];
+  function editorLegacyEffectCurveValue(curve,t){
+    if(!Array.isArray(curve)||curve.length<2)return 0;
     const cubic=(a,b,c,d,u)=>{const q=1-u;return q*q*q*a+3*q*q*u*b+3*q*u*u*c+u*u*u*d;};
-    if(t<=points[0].t)return points[0].v;
-    for(let i=1;i<points.length;i++){
-      const a=points[i-1],b=points[i];if(t>b.t&&i<points.length-1)continue;
-      const aOut=a.out||{t:a.t+(b.t-a.t)/3,v:a.v+(b.v-a.v)/3};
-      const bIn=b.in||{t:b.t-(b.t-a.t)/3,v:b.v-(b.v-a.v)/3};
+    if(t<=curve[0].t)return curve[0].v;
+    for(let i=1;i<curve.length;i++){
+      const a=curve[i-1],b=curve[i];if(t>b.t&&i<curve.length-1)continue;
+      if(!a.out&&!b.in){const span=Math.max(.000001,b.t-a.t),u=clampEditor((t-a.t)/span,0,1);return clampEditor(a.v+(b.v-a.v)*u,0,1);}
+      const ao=a.out||{t:a.t+(b.t-a.t)/3,v:a.v+(b.v-a.v)/3};
+      const bi=b.in||{t:b.t-(b.t-a.t)/3,v:b.v-(b.v-a.v)/3};
       let lo=0,hi=1,u=.5;
-      for(let n=0;n<18;n++){u=(lo+hi)/2;if(cubic(a.t,aOut.t,bIn.t,b.t,u)<t)lo=u;else hi=u;}
-      return clampEditor(cubic(a.v,aOut.v,bIn.v,b.v,u),0,1);
+      for(let n=0;n<20;n++){u=(lo+hi)/2;if(cubic(a.t,ao.t,bi.t,b.t,u)<t)lo=u;else hi=u;}
+      return clampEditor(cubic(a.v,ao.v,bi.v,b.v,u),0,1);
     }
-    return points[points.length-1].v;
+    return clampEditor(curve[curve.length-1].v,0,1);
+  }
+  function editorEffectCurveValue(effect,t){
+    const lastValue=effect.type==="background"?1:0;
+    const points=[{t:0,v:0},...(Array.isArray(effect.curve)?effect.curve:[]),{t:1,v:lastValue}];
+    if(t<=0)return 0;if(t>=1)return lastValue;
+    let index=1;while(index<points.length-1&&t>points[index].t)index++;
+    const a=points[index-1],b=points[index],h=Math.max(.000001,b.t-a.t),u=clampEditor((t-a.t)/h,0,1);
+    const slopeAt=i=>{
+      if(i===0)return (points[1].v-points[0].v)/Math.max(.000001,points[1].t-points[0].t);
+      if(i===points.length-1)return (points[i].v-points[i-1].v)/Math.max(.000001,points[i].t-points[i-1].t);
+      const left=(points[i].v-points[i-1].v)/Math.max(.000001,points[i].t-points[i-1].t);
+      const right=(points[i+1].v-points[i].v)/Math.max(.000001,points[i+1].t-points[i].t);
+      if(left*right<=0)return 0;
+      return 2*left*right/(left+right);
+    };
+    const m0=slopeAt(index-1),m1=slopeAt(index),u2=u*u,u3=u2*u;
+    const value=(2*u3-3*u2+1)*a.v+(u3-2*u2+u)*h*m0+(-2*u3+3*u2)*b.v+(u3-u2)*h*m1;
+    return clampEditor(value,Math.min(a.v,b.v),Math.max(a.v,b.v));
   }
   function editorMixHex(a,b,t){
     const parse=value=>{const hex=String(value||"#000000").replace("#","");return [0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)||0);};
@@ -1601,12 +1628,12 @@ const blockGameContextMenu = event => {
     zoom:document.getElementById("chart-zoom"),zoomLabel:document.getElementById("chart-zoom-label"),
     preview:document.getElementById("chart-preview")
   };
-  let editorNotes=[],editorEffects=[],editorAudioData=null,editorAudioName="",editorSelected=-1,editorEffectSelected=-1,editorMode="cursor";
+  let editorNotes=[],editorEffects=[],editorAudioData=null,editorAudioName="",editorSelected=-1,editorEffectSelected=-1,editorMode="cursor",editorEffectsNoteMode=false;
   let editorSelection=new Set(),editorMarquee=null,editorDrag=null,editorEffectDrag=null;
   let editorSongDuration=0,editorZoom=1;
   const editorUndoStack=[],editorRedoStack=[];
   const EDITOR_HISTORY_LIMIT=100;
-  function editorHistoryState(){return {notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),effects:editorEffects.map(e=>({...e})),selected:editorSelected,selectedEffect:editorEffectSelected,name:editor.name.value,bpm:editor.bpm.value,offset:editor.offset.value,duration:editor.duration.value,timingBpm:editorTimingBpm};}
+  function editorHistoryState(){return {notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),effects:editorEffects.map(editorCloneEffect),selected:editorSelected,selectedEffect:editorEffectSelected,name:editor.name.value,bpm:editor.bpm.value,offset:editor.offset.value,duration:editor.duration.value,timingBpm:editorTimingBpm};}
   function editorHistoryButtons(){
     const canUndo=!!editorUndoStack.length,canRedo=!!editorRedoStack.length;
     document.getElementById("chart-undo").disabled=!canUndo;document.getElementById("chart-redo").disabled=!canRedo;
@@ -1635,13 +1662,14 @@ const blockGameContextMenu = event => {
   const editorSnapSlidePosition=position=>Math.round(clampEditor(position,-1,3)*2)/2;
   function editorSort(){editorNotes.sort((a,b)=>a.beat-b.beat||a.lane-b.lane);}
   function editorSortEffects(){editorEffects.sort((a,b)=>a.beat-b.beat);}
+  function editorCloneEffect(effect){return {...effect,curve:Array.isArray(effect.curve)?effect.curve.map(point=>({...point})):[]};}
   const EDITOR_AUTOSAVE_KEY="speedyRhythmChartAutosave";
   const EDITOR_SNAPSHOT_KEY="speedyRhythmChartSnapshots";
   const EDITOR_SNAPSHOT_LIMIT=12;
   function editorSnapshotChart(doc){
     return {format:"spd3",version:3,name:doc.name,bpm:doc.bpm,offset:doc.offset,duration:doc.duration,
       notes:doc.notes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),
-      effects:(doc.effects||[]).map(e=>({...e}))};
+      effects:(doc.effects||[]).map(editorCloneEffect)};
   }
   function editorReadSnapshots(){
     try{const value=JSON.parse(localStorage.getItem(EDITOR_SNAPSHOT_KEY)||"[]");return Array.isArray(value)?value:[];}
@@ -1857,7 +1885,7 @@ const blockGameContextMenu = event => {
     recorderFinishKeyInputs(gameTime());if(recordingSlide)recorderFinishSlide(gameTime());
     chartRecording=false;recordingKeys.clear();recordingSlide=null;document.getElementById("record-stop").hidden=true;
     audio.pause();state="ready";pressedKeys.clear();activeHolds.clear();activeSlide=null;updateMobileButtons();
-    editorNotes.push(...recordedChartNotes);if(customChart){customChart.notes=editorNotes.map(n=>({...n,pathPositions:n.pathPositions?[...n.pathPositions]:undefined}));customChart.effects=editorEffects.map(e=>({...e}));}recordedChartNotes=[];editorSort();if(customChart){customChart.notes=editorNotes.map(n=>({...n,pathPositions:n.pathPositions?[...n.pathPositions]:undefined}));customChart.effects=editorEffects.map(e=>({...e}));}editorDraw();editorSaveLocal();
+    editorNotes.push(...recordedChartNotes);if(customChart){customChart.notes=editorNotes.map(n=>({...n,pathPositions:n.pathPositions?[...n.pathPositions]:undefined}));customChart.effects=editorEffects.map(editorCloneEffect);}recordedChartNotes=[];editorSort();if(customChart){customChart.notes=editorNotes.map(n=>({...n,pathPositions:n.pathPositions?[...n.pathPositions]:undefined}));customChart.effects=editorEffects.map(e=>({...e}));}editorDraw();editorSaveLocal();
     document.getElementById("chart-record").textContent="record chart";
     document.getElementById("chart-editor").hidden=false;
     document.getElementById("editor-toggle").textContent="hide chart studio";
@@ -1930,6 +1958,7 @@ const blockGameContextMenu = event => {
     timeline.style.backgroundImage=editorMode==="effects"?"none":"repeating-linear-gradient(to top, transparent 0px, transparent "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+beatLine+"px)";
     timeline.style.backgroundPosition="left bottom";
     timeline.classList.toggle("effects-onion",editorMode==="effects");
+    timeline.classList.toggle("effects-note-mode",editorMode==="effects"&&editorEffectsNoteMode);
     if(editorMode==="effects"){
       const beatOverlay=document.createElement("div");beatOverlay.className="chart-beat-overlay";
       beatOverlay.style.backgroundImage="repeating-linear-gradient(to top, transparent 0px, transparent "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+beatLine+"px)";
@@ -2003,22 +2032,17 @@ const blockGameContextMenu = event => {
         marker.style.height=Math.max(22,duration*beatPx)+"px";
         marker.style.borderColor=effect.color;
         marker.style.backgroundColor=effect.color+"26";
-        marker.title=editorEffectLabel(effect.type)+" · beat "+(beat+1).toFixed(2)+" · "+duration+" beats · double-click to add curve dots";
+        marker.title=editorEffectLabel(effect.type)+" · beat "+(beat+1).toFixed(2)+" · "+duration+" beats · drag the seven intensity points horizontally";
+        [{label:"outro",top:"16.5%"},{label:"execution",top:"50%"},{label:"intro",top:"83.5%"}].forEach(section=>{const tag=document.createElement("span");tag.className="effect-curve-section-label";tag.textContent=section.label;tag.style.top=section.top;marker.appendChild(tag);});
         const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","effect-curve");svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("preserveAspectRatio","none");
-        const xy=p=>(p.v*100)+","+(100-p.t*100),path=[];
-        for(let i=0;i<effect.curve.length-1;i++){const a=effect.curve[i],b=effect.curve[i+1],ao=a.out||{t:a.t+(b.t-a.t)/3,v:a.v+(b.v-a.v)/3},bi=b.in||{t:b.t-(b.t-a.t)/3,v:b.v-(b.v-a.v)/3};path.push((i?"":"M ")+xy(a)+" C "+xy(ao)+" "+xy(bi)+" "+xy(b));}
-        const curvePath=document.createElementNS("http://www.w3.org/2000/svg","path");curvePath.setAttribute("d",path.join(" "));svg.appendChild(curvePath);
+        [33.333,66.666].forEach(y=>{const guide=document.createElementNS("http://www.w3.org/2000/svg","line");guide.setAttribute("class","effect-curve-guide");guide.setAttribute("x1","0");guide.setAttribute("x2","100");guide.setAttribute("y1",String(y));guide.setAttribute("y2",String(y));svg.appendChild(guide);});
+        const coords=[];
+        for(let step=0;step<=120;step++){const t=step/120;coords.push((editorEffectCurveValue(effect,t)*100)+","+(100-t*100));}
+        const curvePath=document.createElementNS("http://www.w3.org/2000/svg","path");curvePath.setAttribute("d","M "+coords.join(" L "));svg.appendChild(curvePath);marker.appendChild(svg);
         effect.curve.forEach((point,pointIndex)=>{
-          for(const side of ["in","out"]){const handle=point[side];if(!handle)continue;
-            const line=document.createElementNS("http://www.w3.org/2000/svg","line");line.setAttribute("class","effect-curve-handle-line");line.setAttribute("x1",point.v*100);line.setAttribute("y1",100-point.t*100);line.setAttribute("x2",handle.v*100);line.setAttribute("y2",100-handle.t*100);svg.appendChild(line);}
-        });
-        marker.appendChild(svg);
-        const label=document.createElement("span");label.className="chart-effect-label";label.textContent=editorEffectLabel(effect.type)+" · beat "+(beat+1).toFixed(2);marker.appendChild(label);
-        effect.curve.forEach((point,pointIndex)=>{
-          const dot=document.createElement("button");dot.type="button";dot.className="effect-curve-dot"+(pointIndex===0||pointIndex===effect.curve.length-1?" endpoint":"");
+          const dot=document.createElement("button");dot.type="button";dot.className="effect-curve-dot"+(pointIndex===3?" max":"");
           dot.dataset.curvePoint=String(pointIndex);dot.style.left=(point.v*100)+"%";dot.style.top=(100-point.t*100)+"%";
-          dot.title="anchor "+(pointIndex+1)+" · drag to move";marker.appendChild(dot);
-          for(const side of ["in","out"]){if(!point[side])point[side]={t:point.t,v:point.v};const handle=point[side],control=document.createElement("button");control.type="button";control.className="effect-curve-control";control.dataset.curveHandle=side;control.dataset.curvePoint=String(pointIndex);control.style.left=(handle.v*100)+"%";control.style.top=(100-handle.t*100)+"%";control.title=side+" bezier handle for anchor "+(pointIndex+1);marker.appendChild(control);}
+          dot.title=EDITOR_EFFECT_CURVE_LABELS[pointIndex]+" · "+Math.round(point.v*100)+"% intensity · drag horizontally";marker.appendChild(dot);
         });
         const topHandle=document.createElement("div");topHandle.className="effect-resize end";topHandle.dataset.effectResize="end";topHandle.title="drag to resize effect end";marker.appendChild(topHandle);
         const bottomHandle=document.createElement("div");bottomHandle.className="effect-resize start";bottomHandle.dataset.effectResize="start";bottomHandle.title="drag to resize effect start";marker.appendChild(bottomHandle);
@@ -2043,12 +2067,21 @@ const blockGameContextMenu = event => {
       ?type==="lane-tilt"?clampEditor(rawIntensity,-30,30):clampEditor(rawIntensity,.1,30)
       :defaults[type];
     const durationBeats=clampEditor(Number(effect.durationBeats)||1,.125,64);
-    let curve=Array.isArray(effect.curve)?effect.curve.map(point=>({t:clampEditor(Number(point.t)||0,0,1),v:clampEditor(Number(point.v)||0,0,1),in:point.in?{t:clampEditor(Number(point.in.t)||0,0,1),v:clampEditor(Number(point.in.v)||0,0,1)}:null,out:point.out?{t:clampEditor(Number(point.out.t)||0,0,1),v:clampEditor(Number(point.out.v)||0,0,1)}:null})).filter(point=>Number.isFinite(point.t)&&Number.isFinite(point.v)).sort((a,b)=>a.t-b.t):null;
-    if(!curve||curve.length<2)curve=type==="background"?[{t:0,v:0},{t:.15,v:1},{t:1,v:1}]:[{t:0,v:0},{t:.15,v:1},{t:.8,v:1},{t:1,v:0}];
-    curve[0].t=0;curve[curve.length-1].t=1;
-    return {beat:Math.max(0,Number(effect.beat)||0),type,durationBeats,color,intensity,pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating",curve};
+    const legacyCurve=Array.isArray(effect.curve)?effect.curve.map(point=>({t:clampEditor(Number(point.t)||0,0,1),v:clampEditor(Number(point.v)||0,0,1),in:point.in?{t:clampEditor(Number(point.in.t)||0,0,1),v:clampEditor(Number(point.in.v)||0,0,1)}:null,out:point.out?{t:clampEditor(Number(point.out.t)||0,0,1),v:clampEditor(Number(point.out.v)||0,0,1)}:null})).filter(point=>Number.isFinite(point.t)&&Number.isFinite(point.v)).sort((a,b)=>a.t-b.t):null;
+    let curve;
+    if(effect.curveModel===EDITOR_EFFECT_CURVE_MODEL&&legacyCurve&&legacyCurve.length===7){
+      curve=EDITOR_EFFECT_CURVE_TIMES.map((t,i)=>({t,v:legacyCurve[i].v}));
+    }else if(legacyCurve&&legacyCurve.length>=2){
+      curve=EDITOR_EFFECT_CURVE_TIMES.map(t=>({t,v:editorLegacyEffectCurveValue(legacyCurve,t)}));
+    }else{
+      const values=type==="background"?[.55,.84,.97,1,1,1,1]:[.35,.82,.98,1,.98,.82,.3];
+      curve=EDITOR_EFFECT_CURVE_TIMES.map((t,i)=>({t,v:values[i]}));
+    }
+    const peak=curve[3].v;
+    curve.forEach((point,i)=>{if(i!==3)point.v=Math.min(point.v,peak);});
+    return {beat:Math.max(0,Number(effect.beat)||0),type,durationBeats,color,intensity,pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating",curve,curveModel:EDITOR_EFFECT_CURVE_MODEL};
   }
-  function editorEffectLabel(type){
+    function editorEffectLabel(type){
     return ({flash:"flash",particles:"particles",background:"background","lane-tilt":"lane tilt",flicker:"flicker",saturation:"saturation"})[type]||"effect";
   }
   function editorEffectDefaultIntensity(type){
@@ -2109,6 +2142,9 @@ const blockGameContextMenu = event => {
       document.getElementById("effect-zoom").value=editor.zoom.value;
       document.getElementById("effect-zoom-label").textContent=editor.zoomLabel.textContent;
     }
+    editorEffectsNoteMode=false;
+    const noteModeButton=document.getElementById("effect-note-mode");
+    if(noteModeButton){noteModeButton.classList.remove("active");noteModeButton.textContent="select / move chart notes";}
     editorSetMode(editorPage==="effects"?"effects":"cursor");
     if(editorPage==="effects"&&editorEffectSelected>=0&&editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);
     editorDraw();
@@ -2174,7 +2210,7 @@ const blockGameContextMenu = event => {
   });
   function editorDuplicateSelected(){
     if(editorMode==="effects"&&editorEffectSelected>=0&&editorEffects[editorEffectSelected]){
-      const original=editorEffects[editorEffectSelected],copy={...original,beat:Number((original.beat+editorSnap()).toFixed(4))};
+      const original=editorEffects[editorEffectSelected],copy={...editorCloneEffect(original),beat:Number((original.beat+editorSnap()).toFixed(4))};
       editorHistoryPush();editorEffects.push(copy);editorSortEffects();editorEffectSelected=editorEffects.indexOf(copy);
       editorLoadEffectControls(copy);editorDraw();editorSaveLocal();editorSetStatus("effect duplicated.");return;
     }
@@ -2264,19 +2300,8 @@ const blockGameContextMenu = event => {
   });
   editor.timeline.addEventListener("dblclick",event=>{
     if(editorMode==="effects"){
-      const marker=event.target.closest("[data-effect-index]");if(!marker)return;
-      const effect=editorEffects[Number(marker.dataset.effectIndex)];if(!effect)return;
-      const dot=event.target.closest("[data-curve-point]");
-      if(dot){
-        const index=Number(dot.dataset.curvePoint);
-        if(index===0||index===effect.curve.length-1)return;
-        editorHistoryPush();effect.curve.splice(index,1);editorEffectSelected=editorEffects.indexOf(effect);editorDraw();editorSaveLocal();editorSetStatus("curve dot removed.");return;
-      }
-      if(effect.curve.length>=16){editorSetStatus("an effect can have up to 16 curve dots.");return;}
-      const rect=marker.getBoundingClientRect(),t=clampEditor(1-(event.clientY-rect.top)/Math.max(1,rect.height),0,1),v=clampEditor((event.clientX-rect.left)/Math.max(1,rect.width),0,1);
-      const index=effect.curve.findIndex(point=>point.t>t);
-      if(index<=0){editorSetStatus("add curve dots between the existing endpoints.");return;}
-      editorHistoryPush();effect.curve.splice(index,0,{t,v});editorEffectSelected=editorEffects.indexOf(effect);editorDraw();editorSaveLocal();editorSetStatus("curve dot added. drag it to shape the effect.");return;
+      const marker=event.target.closest("[data-effect-index]");
+      if(marker){event.preventDefault();editorSetStatus("fixed curve: 2 intro points, 2 execution points, 2 outro points, and the center maximum. drag points horizontally.");return;}
     }
     const slide=event.target.closest(".chart-slide");if(!slide)return;
     const note=editorNotes[Number(slide.dataset.noteIndex)];if(!note||note.type!=="slide"||note.pathPositions.length>=64)return;
@@ -2303,15 +2328,21 @@ const blockGameContextMenu = event => {
   editor.timeline.addEventListener("pointerdown",event=>{
     editorPreviewHoldScrollUntil=performance.now()+1200;
     if(editorMode==="effects"){
+      if(editorEffectsNoteMode){
+        const noteTarget=event.target.closest("[data-note-index]");
+        if(noteTarget){
+          const index=Number(noteTarget.dataset.noteIndex),handle=event.target.closest("[data-path-point],[data-slide-duration],[data-hold-length]");
+          editorEffectSelected=-1;editorStartDrag(event,handle,index);return;
+        }
+        event.preventDefault();return;
+      }
       const effectTarget=event.target.closest("[data-effect-index]");
       if(effectTarget){
         const index=Number(effectTarget.dataset.effectIndex),effect=editorEffects[index];
         if(!effect)return;
         event.preventDefault();editorHistoryPush();editorEffectSelected=index;editorSelected=-1;editorSelection.clear();editorLoadEffectControls(effect);
-        const point=editorEventPoint(event),dot=event.target.closest("[data-curve-point]"),handle=event.target.closest("[data-curve-handle]"),resize=event.target.closest("[data-effect-resize]");
-        if(handle){
-          editorEffectDrag={effect,pointerId:event.pointerId,mode:"curve-handle",pointIndex:Number(handle.dataset.curvePoint),side:handle.dataset.curveHandle};
-        }else if(dot){
+        const point=editorEventPoint(event),dot=event.target.closest("[data-curve-point]"),resize=event.target.closest("[data-effect-resize]");
+        if(dot){
           editorEffectDrag={effect,pointerId:event.pointerId,mode:"curve",pointIndex:Number(dot.dataset.curvePoint)};
         }else if(resize){
           editorEffectDrag={effect,pointerId:event.pointerId,mode:resize.dataset.effectResize,startBeat:effect.beat,endBeat:effect.beat+effect.durationBeats};
@@ -2353,17 +2384,14 @@ const blockGameContextMenu = event => {
   document.addEventListener("pointermove",event=>{
     if(editorEffectDrag&&editorEffectDrag.pointerId===event.pointerId){
       const drag=editorEffectDrag,effect=drag.effect,point=editorEventPoint(event),snap=editorSnap();
-      if(drag.mode==="curve"||drag.mode==="curve-handle"){
+      if(drag.mode==="curve"){
         const rect=editor.timeline.getBoundingClientRect(),index=drag.pointIndex;
-        const markerHeight=Math.max(1,effect.durationBeats*editorBeatPx()),localY=clampEditor((editor.timeline.clientHeight-12-point.y-(effect.beat*editorBeatPx()))/markerHeight,0,1);
-        const value=clampEditor(point.x/Math.max(1,rect.width),0,1),minGap=.005;
-        if(drag.mode==="curve-handle"){
-          const anchor=effect.curve[index],previous=effect.curve[index-1],next=effect.curve[index+1],side=drag.side;
-          anchor[side]={t:clampEditor(localY,previous?previous.t+minGap:0,next?next.t-minGap:1),v:value};
-        }else{
-          const previous=effect.curve[index-1],next=effect.curve[index+1];
+        const value=clampEditor(point.x/Math.max(1,rect.width),0,1);
+        if(index===3){
           effect.curve[index].v=value;
-          if(index>0&&index<effect.curve.length-1){const shift=localY-effect.curve[index].t;effect.curve[index].t=clampEditor(localY,previous.t+minGap,next.t-minGap);const actual=effect.curve[index].t-(localY-shift);void actual;}
+          effect.curve.forEach((node,i)=>{if(i!==3)node.v=Math.min(node.v,value);});
+        }else{
+          effect.curve[index].v=Math.min(value,effect.curve[3].v);
         }
       }else if(drag.mode==="end"){
         const end=editorSnapBeat(editorBeatFromY(point.y));
@@ -2428,7 +2456,7 @@ const blockGameContextMenu = event => {
       const movedEffect=editorEffectDrag.effect,mode=editorEffectDrag.mode;editorEffectDrag=null;editorSortEffects();editorEffectSelected=editorEffects.indexOf(movedEffect);
       try{if(editor.timeline.hasPointerCapture(event.pointerId))editor.timeline.releasePointerCapture(event.pointerId);}catch(_){}
       document.getElementById("chart-effect-duration").value=String(movedEffect.durationBeats);
-      editorDraw();editorSaveLocal();editorSetStatus(mode==="curve"||mode==="curve-handle"?"effect curve updated.":mode==="move"?"effect moved to beat "+(movedEffect.beat+1).toFixed(2)+".":"effect duration set to "+movedEffect.durationBeats.toFixed(2)+" beats.");return;
+      editorDraw();editorSaveLocal();editorSetStatus(mode==="curve"?"effect curve updated.":mode==="move"?"effect moved to beat "+(movedEffect.beat+1).toFixed(2)+".":"effect duration set to "+movedEffect.durationBeats.toFixed(2)+" beats.");return;
     }
     if(editorMarquee&&editorMarquee.pointerId===event.pointerId){
       const m=editorMarquee;editorMarquee=null;
@@ -2707,8 +2735,28 @@ const blockGameContextMenu = event => {
       editorStopPreview();editorSetStatus("music could not play: "+error.message);
     });
   });
+  document.getElementById("effect-record").addEventListener("click",()=>document.getElementById("chart-record").click());
   document.getElementById("effect-undo").addEventListener("click",()=>document.getElementById("chart-undo").click());
   document.getElementById("effect-redo").addEventListener("click",()=>document.getElementById("chart-redo").click());
+  document.getElementById("effect-note-mode").addEventListener("click",()=>{
+    editorEffectsNoteMode=!editorEffectsNoteMode;
+    editorEffectSelected=-1;editorSelected=-1;editorSelection.clear();
+    const button=document.getElementById("effect-note-mode");
+    button.classList.toggle("active",editorEffectsNoteMode);
+    button.textContent=editorEffectsNoteMode?"finish chart note editing":"select / move chart notes";
+    editorDraw();
+    editorSetStatus(editorEffectsNoteMode?"chart note editing active · click and drag notes underneath the effects.":"effect editing active · click the timeline to add or adjust effects.");
+  });
+  const requireEffectNoteMode=()=>{
+    if(!editorEffectsNoteMode){editorSetStatus("turn on chart note editing first.");return false;}
+    return true;
+  };
+  document.getElementById("effect-note-delete").addEventListener("click",()=>{if(requireEffectNoteMode())editorRemoveSelected();});
+  document.getElementById("effect-note-duplicate").addEventListener("click",()=>{if(requireEffectNoteMode())editorDuplicateSelected();});
+  document.getElementById("effect-note-quantize").addEventListener("click",()=>{if(requireEffectNoteMode())editorQuantizeSelected();});
+  document.getElementById("effect-note-clear").addEventListener("click",()=>{if(requireEffectNoteMode())document.getElementById("chart-clear").click();});
+  document.getElementById("effect-slide-zigzag").addEventListener("click",()=>{if(requireEffectNoteMode())document.getElementById("chart-zigzag").click();});
+  document.getElementById("effect-slide-straight").addEventListener("click",()=>{if(requireEffectNoteMode())document.getElementById("chart-straight").click();});
   document.getElementById("effect-delete").addEventListener("click",editorRemoveSelectedEffect);
   document.getElementById("effect-duplicate").addEventListener("click",editorDuplicateSelected);
   document.getElementById("effect-quantize").addEventListener("click",editorQuantizeSelected);
