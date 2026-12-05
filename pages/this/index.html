@@ -1368,14 +1368,17 @@ const blockGameContextMenu = event => {
       const start=SONG_START_OFFSET+(Number(effect.beat)||0)*BEAT;
       const duration=Math.max(.05,(Number(effect.durationBeats)||1)*BEAT);
       const age=elapsed-start;
-      if(effect.type==="background"&&age>=0)visual.background=effect.color||BG;
-      if(age<0||age>=duration)continue;
+      if(age<0)continue;
+      if(effect.type==="background"){
+        const progress=clampEditor(age/duration,0,1),envelope=editorEffectCurveValue(effect,progress);
+        visual.background=editorMixHex(visual.background,effect.color||BG,age>=duration?1:envelope);
+        continue;
+      }
+      if(age>=duration)continue;
       const progress=clampEditor(age/duration,0,1);
       const envelope=editorEffectCurveValue(effect,progress);
       const intensity=Number.isFinite(Number(effect.intensity))?Number(effect.intensity):1;
-      if(effect.type==="background"){
-        visual.background=editorMixHex(BG,effect.color||BG,envelope);
-      }else if(effect.type==="lane-tilt")visual.tilt=clampEditor(visual.tilt+intensity*envelope,-35,35);
+      if(effect.type==="lane-tilt")visual.tilt=clampEditor(visual.tilt+intensity*envelope,-35,35);
       else if(effect.type==="saturation")visual.saturation=clampEditor(visual.saturation*(1+Math.max(0,intensity-1)*envelope),1,5);
       else if(effect.type==="flash")visual.flash={color:effect.color||"#ffffff",alpha:clampEditor(intensity,0,1)*envelope};
       else if(effect.type==="flicker"){
@@ -2403,6 +2406,7 @@ const blockGameContextMenu = event => {
     if(editorEffectDrag&&editorEffectDrag.pointerId===event.pointerId){
       const movedEffect=editorEffectDrag.effect,mode=editorEffectDrag.mode;editorEffectDrag=null;editorSortEffects();editorEffectSelected=editorEffects.indexOf(movedEffect);
       try{if(editor.timeline.hasPointerCapture(event.pointerId))editor.timeline.releasePointerCapture(event.pointerId);}catch(_){}
+      document.getElementById("chart-effect-duration").value=String(movedEffect.durationBeats);
       editorDraw();editorSaveLocal();editorSetStatus(mode==="curve"?"effect curve updated.":mode==="move"?"effect moved to beat "+(movedEffect.beat+1).toFixed(2)+".":"effect duration set to "+movedEffect.durationBeats.toFixed(2)+" beats.");return;
     }
     if(editorMarquee&&editorMarquee.pointerId===event.pointerId){
