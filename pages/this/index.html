@@ -2033,15 +2033,15 @@ const blockGameContextMenu = event => {
         marker.style.borderColor=effect.color;
         marker.style.backgroundColor=effect.color+"26";
         marker.title=editorEffectLabel(effect.type)+" · beat "+(beat+1).toFixed(2)+" · "+duration+" beats · drag the seven intensity points horizontally";
-        [{label:"outro",top:"16.5%"},{label:"execution",top:"50%"},{label:"intro",top:"83.5%"}].forEach(section=>{const tag=document.createElement("span");tag.className="effect-curve-section-label";tag.textContent=section.label;tag.style.top=section.top;marker.appendChild(tag);});
+        if(Math.max(22,duration*beatPx)>=90)[{label:"outro",top:"16.5%"},{label:"execution",top:"50%"},{label:"intro",top:"83.5%"}].forEach(section=>{const tag=document.createElement("span");tag.className="effect-curve-section-label";tag.textContent=section.label;tag.style.top=section.top;marker.appendChild(tag);});
         const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","effect-curve");svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("preserveAspectRatio","none");
         [33.333,66.666].forEach(y=>{const guide=document.createElementNS("http://www.w3.org/2000/svg","line");guide.setAttribute("class","effect-curve-guide");guide.setAttribute("x1","0");guide.setAttribute("x2","100");guide.setAttribute("y1",String(y));guide.setAttribute("y2",String(y));svg.appendChild(guide);});
         const coords=[];
-        for(let step=0;step<=120;step++){const t=step/120;coords.push((editorEffectCurveValue(effect,t)*100)+","+(100-t*100));}
+        for(let step=0;step<=120;step++){const t=step/120;coords.push((5+editorEffectCurveValue(effect,t)*90)+","+(100-t*100));}
         const curvePath=document.createElementNS("http://www.w3.org/2000/svg","path");curvePath.setAttribute("d","M "+coords.join(" L "));svg.appendChild(curvePath);marker.appendChild(svg);
         effect.curve.forEach((point,pointIndex)=>{
           const dot=document.createElement("button");dot.type="button";dot.className="effect-curve-dot"+(pointIndex===3?" max":"");
-          dot.dataset.curvePoint=String(pointIndex);dot.style.left=(point.v*100)+"%";dot.style.top=(100-point.t*100)+"%";
+          dot.dataset.curvePoint=String(pointIndex);dot.style.left=(5+point.v*90)+"%";dot.style.top=(100-point.t*100)+"%";
           dot.title=EDITOR_EFFECT_CURVE_LABELS[pointIndex]+" · "+Math.round(point.v*100)+"% intensity · drag horizontally";marker.appendChild(dot);
         });
         const topHandle=document.createElement("div");topHandle.className="effect-resize end";topHandle.dataset.effectResize="end";topHandle.title="drag to resize effect end";marker.appendChild(topHandle);
@@ -2334,7 +2334,16 @@ const blockGameContextMenu = event => {
           const index=Number(noteTarget.dataset.noteIndex),handle=event.target.closest("[data-path-point],[data-slide-duration],[data-hold-length]");
           editorEffectSelected=-1;editorStartDrag(event,handle,index);return;
         }
-        event.preventDefault();return;
+        event.preventDefault();
+        const point=editorEventPoint(event);
+        if(!event.shiftKey){editorSelection.clear();editorSelected=-1;}
+        editorDraw();
+        editorMarquee={pointerId:event.pointerId,startX:point.x,startY:point.y,x:point.x,y:point.y};
+        const box=document.createElement("div");box.className="editor-marquee";box.id="editor-marquee";
+        box.style.left=point.x+"px";box.style.top=point.y+"px";box.style.width="0px";box.style.height="0px";
+        editor.timeline.appendChild(box);
+        try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
+        return;
       }
       const effectTarget=event.target.closest("[data-effect-index]");
       if(effectTarget){
@@ -2386,7 +2395,7 @@ const blockGameContextMenu = event => {
       const drag=editorEffectDrag,effect=drag.effect,point=editorEventPoint(event),snap=editorSnap();
       if(drag.mode==="curve"){
         const rect=editor.timeline.getBoundingClientRect(),index=drag.pointIndex;
-        const value=clampEditor(point.x/Math.max(1,rect.width),0,1);
+        const value=clampEditor((point.x/Math.max(1,rect.width)*100-5)/90,0,1);
         if(index===3){
           effect.curve[index].v=value;
           effect.curve.forEach((node,i)=>{if(i!==3)node.v=Math.min(node.v,value);});
