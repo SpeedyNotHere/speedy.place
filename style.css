@@ -452,3 +452,15 @@ footer {
         transition-duration: 0.01ms !important;
     }
 }
+
+
+.site-disclaimer {
+    margin: -42px 0 30px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    background: var(--panel);
+    font-size: 12px;
+    text-align: center;
+}
