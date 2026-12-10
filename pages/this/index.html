@@ -352,6 +352,10 @@
     .editor-ribbon-tabs{order:2;border-bottom:0;border-top:1px solid #2d3b54;padding:7px 0 0}
     .editor-shell:fullscreen .editor-ribbon-tabs,.editor-shell.editor-fullscreen .editor-ribbon-tabs,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-tabs{order:2;border-bottom:0;border-top:1px solid #2d3b54;padding:5px 0 0}
     .editor-shell:fullscreen .editor-ribbon-panels,.editor-shell.editor-fullscreen .editor-ribbon-panels,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-panels{order:1}
+    .chart-audio-visualizer{position:absolute;left:50%;height:3px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(90deg,transparent,#7ebcff,#d5eaff,#7ebcff,transparent);pointer-events:none;z-index:1}
+    .editor-bookmark-line{position:absolute;left:0;right:0;height:0;border-top:2px solid;z-index:4;pointer-events:none;opacity:.82}
+    .editor-bookmark-label{position:absolute;left:2px;bottom:2px;max-width:18%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 5px;border-radius:3px;color:#111827;font-size:9px;font-weight:800;pointer-events:auto;cursor:pointer;box-shadow:0 1px 5px #0008}
+    #chart-autosave-state{color:#8ca4c6;font-size:9px}
     /* fullscreen player */
     #player-fullscreen-toggle{position:absolute;z-index:60;top:10px;right:10px;padding:6px 9px;border:1px solid #52698b;border-radius:7px;background:#101a2bdd;color:#e8efff;font:700 10px "Segoe UI",system-ui;cursor:pointer;opacity:.72;transition:opacity .15s}
     #player-fullscreen-toggle:hover{opacity:1;background:#1b2d49}
@@ -547,7 +551,7 @@
           </section>
         </aside>
       </div>
-      <div class="editor-footer"><span id="chart-editor-status">load a song, then click in the z / x / c columns to place notes.</span><span class="editor-note">1 select · 2 draw · 3 erase · 4 effects · Backspace delete · Ctrl+Enter play</span></div>
+      <div class="editor-footer"><span id="chart-editor-status">load a song, then click in the z / x / c columns to place notes.</span><span id="chart-autosave-state">autosave on</span><span class="editor-note">1 select · 2 draw · 3 erase · 4 effects · Backspace delete · Ctrl+Enter play</span></div>
     </section>
 
     <section class="game-shell" aria-label="three key rhythm game">
@@ -1035,6 +1039,7 @@ const blockGameContextMenu = event => {
       statusEl.textContent = "audio playback blocked";
     });
   }
+  practiceSpeedEl.addEventListener("change",()=>{const rate=clampEditor(Number(practiceSpeedEl.value)||1,.2,1);try{localStorage.setItem("speedyRhythmPracticeSpeed",String(rate));}catch(_){}audio.playbackRate=rate;if("preservesPitch" in audio)audio.preservesPitch=true;if("mozPreservesPitch" in audio)audio.mozPreservesPitch=true;if("webkitPreservesPitch" in audio)audio.webkitPreservesPitch=true;});
   function startCountdown(startAt = null, restartRequest = false) {
     clearTimeout(achievementResultTimeout);achievementResultTimeout=0;
     clearTimeout(editorResultsReturnTimeout);editorResultsReturnTimeout=0;
@@ -2005,7 +2010,7 @@ const blockGameContextMenu = event => {
         audioStored=true;
       }
       const payloadDoc={...doc,audio:audioData?{name:doc.audio.name,data:null,storage:"indexeddb"}:doc.audio};
-      localStorage.setItem(EDITOR_AUTOSAVE_KEY,JSON.stringify(payloadDoc));
+      localStorage.setItem(EDITOR_AUTOSAVE_KEY,JSON.stringify(payloadDoc));const saveState=document.getElementById("chart-autosave-state");if(saveState)saveState.textContent="autosaved · "+new Date().toLocaleTimeString();
     }catch(error){
       try{
         const fallback={...doc,audio:{name:doc.audio?.name||editorAudioName,data:null,...(audioData&&audioStored?{storage:"indexeddb"}:{})}};
@@ -2037,7 +2042,7 @@ const blockGameContextMenu = event => {
         if(saved){editorAudioData=saved.data;editorAudioName=doc.audio.name||saved.name;editorAudioPersistedData=editorAudioData;}
         else editorSetStatus("chart restored, but its saved music file is missing from browser storage.");
       }else if(editorAudioData){editorAudioPersistedData=editorAudioData;}
-      editorSort();editorSortEffects();return true;
+      editorSort();editorSortEffects();editorBuildVisualizer();return true;
     }catch(error){editorSetStatus("could not fully restore autosave: "+(error.message||"browser storage error"));return false;}
   }
   function editorRenderSnapshots(){
@@ -2232,6 +2237,24 @@ const blockGameContextMenu = event => {
     const target=editor.timeline.offsetTop+top-editor.scroll.clientHeight*.45;
     editor.scroll.scrollTop=clampEditor(target,0,Math.max(0,editor.scroll.scrollHeight-editor.scroll.clientHeight));
   }
+  async function editorBuildVisualizer(){
+    editorVisualizerLevels=[];if(!editorAudioData){editorDraw();return;}
+    try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;const context=new AudioCtx();
+      const decoded=await context.decodeAudioData(await (await fetch(editorAudioData)).arrayBuffer());
+      const beatSeconds=editorBeatSeconds(),offset=Number(editor.offset.value)||0,total=editorSongBeats(),channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i));
+      for(let beat=0;beat<total;beat++){const start=Math.max(0,offset+beat*beatSeconds),end=Math.min(decoded.duration,start+beatSeconds),first=Math.floor(start*decoded.sampleRate),last=Math.max(first+1,Math.floor(end*decoded.sampleRate));let sum=0,count=0;
+        for(let i=first;i<last;i+=Math.max(1,Math.floor((last-first)/96))){let sample=0;for(const channel of channels)sample+=channel[i]||0;sample/=channels.length;sum+=sample*sample;count++;}
+        editorVisualizerLevels[beat]=count?Math.min(1,Math.sqrt(sum/count)*3.2):0;
+      }await context.close();editorDraw();
+    }catch(error){editorVisualizerLevels=[];editorSetStatus("audio visualizer unavailable: "+error.message);editorDraw();}
+  }
+  function editorAddBookmark(){
+    const selected=editorNotes[editorSelected],contentY=editor.scroll.scrollTop+editor.scroll.clientHeight*.5-editor.timeline.offsetTop;
+    const beat=selected?selected.beat:editorBeatFromY(contentY),label=prompt("bookmark label:","section "+(editorBookmarks.length+1));if(label===null||!label.trim())return;
+    editorBookmarks.push({id:"bm-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),beat:editorSnapBeat(beat),text:label.trim().slice(0,80),color:"#e5b94f"});
+    editorDraw();editorSaveLocal();editorSetStatus("bookmark added at beat "+(editorBookmarks[editorBookmarks.length-1].beat+1).toFixed(2)+".");
+  }
+  document.getElementById("chart-add-bookmark").addEventListener("click",editorAddBookmark);
   function editorDraw(){
     const timeline=editor.timeline;if(!timeline)return;
     const totalBeats=editorSongBeats(),height=editorTimelineHeight(),beatPx=editorBeatPx();
@@ -2243,6 +2266,8 @@ const blockGameContextMenu = event => {
       const bg=document.createElement("div");bg.className="chart-column";bg.style.left=(col*20)+"%";timeline.appendChild(bg);
     }
     timeline.style.backgroundImage="none";
+    editorVisualizerLevels.forEach((level,beat)=>{if(level<.025)return;const bar=document.createElement("div");bar.className="chart-audio-visualizer";bar.style.top=(height-12-beat*beatPx)+"px";bar.style.width=(Math.max(2,level*76))+"%";bar.style.opacity=String(.025+level*.055);timeline.appendChild(bar);});
+    editorBookmarks.forEach(mark=>{const line=document.createElement("div");line.className="editor-bookmark-line";line.style.top=(height-12-mark.beat*beatPx)+"px";line.style.borderColor=mark.color;const tag=document.createElement("div");tag.className="editor-bookmark-label";tag.textContent=mark.text;tag.style.background=mark.color;tag.dataset.bookmarkId=mark.id;line.appendChild(tag);timeline.appendChild(line);});
     timeline.classList.toggle("effects-onion",editorMode==="effects");
     timeline.classList.toggle("effects-note-mode",editorMode==="effects"&&editorEffectsNoteMode);
     editorAppendBeatGuides(timeline,height,beatPx,totalBeats);
@@ -2668,6 +2693,8 @@ const blockGameContextMenu = event => {
     editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();editorSetStatus("slide dot removed.");
   });
   editor.timeline.addEventListener("dblclick",event=>{
+    const bookmark=event.target.closest("[data-bookmark-id]");
+    if(bookmark){event.preventDefault();const mark=editorBookmarks.find(item=>item.id===bookmark.dataset.bookmarkId);if(!mark)return;const next=prompt("edit bookmark text (blank deletes):",mark.text);if(next===null)return;if(!next.trim())editorBookmarks=editorBookmarks.filter(item=>item.id!==mark.id);else mark.text=next.trim().slice(0,80);editorDraw();editorSaveLocal();editorSetStatus("bookmark updated.");return;}
     if(editorMode==="effects"){
       const marker=event.target.closest("[data-effect-index]");
       if(marker){event.preventDefault();editorSetStatus("fixed curve: 2 intro points, 2 execution points, 2 outro points, and the center maximum. drag points horizontally.");return;}
@@ -3012,7 +3039,7 @@ const blockGameContextMenu = event => {
       const probe=new Audio();probe.src=editorAudioData;
       probe.onloadedmetadata=()=>{editorSongDuration=Number.isFinite(probe.duration)?probe.duration:0;editorDraw();editorSaveLocal();editor.scroll.scrollTop=editor.scroll.scrollHeight;};
       probe.onerror=()=>{editorSetStatus("audio loaded, but its duration could not be read.");editorDraw();};
-      await editorSaveLocal();editorSetStatus("music loaded and saved with the chart.");
+      await editorSaveLocal();editorBuildVisualizer();editorSetStatus("music loaded and saved with the chart.");
     }catch(error){editorSetStatus("could not load music: "+error.message);}
   });
   function editorDocument(){
