@@ -425,6 +425,19 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
     }
+
+    .account-button{border:1px solid #3a5274;background:#18283e;color:#e8efff;border-radius:8px;padding:8px 12px;font:700 12px "Segoe UI",system-ui;cursor:pointer}
+    .account-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:#050914d9;backdrop-filter:blur(8px)}
+    .account-modal[hidden]{display:none}
+    .account-card{width:min(420px,100%);border:1px solid #35445f;border-radius:14px;background:#141c2c;padding:20px;box-shadow:0 24px 80px #0009}
+    .account-card h2{margin:0 0 5px;font-size:20px}.account-muted{margin:0 0 16px;color:#9eacc5;font-size:12px;line-height:1.5}
+    .account-card label{display:block;margin:10px 0 5px;color:#b9c7df;font-size:11px;font-weight:700}
+    .account-card input{width:100%;min-height:42px;border:1px solid #35445c;border-radius:8px;background:#0b1220;color:#eef4ff;padding:9px 11px;font:14px "Segoe UI",system-ui}
+    .account-actions{display:flex;gap:8px;margin-top:15px}.account-actions button{flex:1;min-height:40px;font-size:12px;cursor:pointer}
+    .account-primary{background:#294b75!important;border-color:#547cad!important}.account-switch{width:100%;margin-top:10px;background:transparent!important;border:0!important;color:#a9caff!important;font-size:11px!important;min-height:30px!important;cursor:pointer}
+    .account-status{min-height:18px;margin:10px 0 0;color:#9eacc5;font-size:11px;overflow-wrap:anywhere}.account-status[data-kind="error"]{color:#ff9b9b}.account-status[data-kind="success"]{color:#7de4bf}
+    .account-user{padding:12px;border:1px solid #30415d;border-radius:9px;background:#0b1423;font-size:13px}
+    @media(max-width:520px){.top-actions{gap:8px}.account-button{padding:7px 9px;font-size:11px}.account-card{padding:16px}}
   </style>
 </head>
 <body>
@@ -432,9 +445,32 @@
     <a class="brand" href="/">speedy.place</a>
     <div class="top-actions">
 
+      <button type="button" class="account-button" id="account-open">account</button>
       <a class="back" href="/">← back home</a>
     </div>
   </header>
+  <div class="account-modal" id="account-modal" hidden>
+    <section class="account-card" role="dialog" aria-modal="true" aria-labelledby="account-title">
+      <h2 id="account-title">your speedy account</h2>
+      <p class="account-muted" id="account-description">create an account to save your charts online, or log in to an existing one.</p>
+      <div id="account-form-wrap">
+        <label for="account-username">username</label>
+        <input id="account-username" name="username" autocomplete="username" minlength="3" maxlength="20" placeholder="letters, numbers, underscores">
+        <label for="account-password">password</label>
+        <input id="account-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="at least 10 characters">
+        <div class="account-actions">
+          <button type="button" class="account-primary" id="account-submit">create account</button>
+          <button type="button" id="account-close">close</button>
+        </div>
+        <button type="button" class="account-switch" id="account-switch">already have an account? log in</button>
+      </div>
+      <div id="account-signed-in" hidden>
+        <div class="account-user" id="account-user-label"></div>
+        <div class="account-actions"><button type="button" id="account-logout">log out</button><button type="button" id="account-close-signed">close</button></div>
+      </div>
+      <p class="account-status" id="account-status" role="status" aria-live="polite"></p>
+    </section>
+  </div>
   <main>
     <div class="intro">
       <div>
@@ -3361,6 +3397,71 @@ const blockGameContextMenu = event => {
   skipRestartCountdownEl.checked=localStorage.getItem("speedySkipRestartCountdown")==="true";
   skipRestartCountdownEl.addEventListener("change",()=>localStorage.setItem("speedySkipRestartCountdown",String(skipRestartCountdownEl.checked)));
   playerVolumeEl.addEventListener("input",()=>{audio.volume=Number(playerVolumeEl.value)/100;});
+
+  const accountApi="https://api.speedy.place";
+  const accountModal=document.getElementById("account-modal");
+  const accountOpen=document.getElementById("account-open");
+  const accountFormWrap=document.getElementById("account-form-wrap");
+  const accountSignedIn=document.getElementById("account-signed-in");
+  const accountUsername=document.getElementById("account-username");
+  const accountPassword=document.getElementById("account-password");
+  const accountSubmit=document.getElementById("account-submit");
+  const accountSwitch=document.getElementById("account-switch");
+  const accountStatus=document.getElementById("account-status");
+  const accountDescription=document.getElementById("account-description");
+  let accountMode="register";
+  let accountUser=null;
+  function accountMessage(message,kind=""){accountStatus.textContent=message;accountStatus.dataset.kind=kind;}
+  function accountSetMode(mode){
+    accountMode=mode;
+    accountSubmit.textContent=mode==="register"?"create account":"log in";
+    accountSwitch.textContent=mode==="register"?"already have an account? log in":"need an account? create one";
+    accountPassword.autocomplete=mode==="register"?"new-password":"current-password";
+    accountDescription.textContent=mode==="register"?"create an account to save your charts online.":"log in to access your account and saved charts.";
+    accountMessage(mode==="register"?"passwords must be at least 10 characters.":"");
+  }
+  function accountRender(){
+    accountFormWrap.hidden=!!accountUser;
+    accountSignedIn.hidden=!accountUser;
+    accountOpen.textContent=accountUser?accountUser.username:"account";
+    if(accountUser)document.getElementById("account-user-label").textContent="signed in as "+accountUser.username+" · "+accountUser.role;
+  }
+  async function accountRequest(path,options={}){
+    const response=await fetch(accountApi+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})}});
+    const data=await response.json().catch(()=>({error:"invalid_server_response"}));
+    if(!response.ok)throw new Error(data.error||("request_failed_"+response.status));
+    return data;
+  }
+  async function accountRefresh(){
+    try{const data=await accountRequest("/api/me",{method:"GET"});accountUser=data.user||null;accountRender();}
+    catch(_){accountUser=null;accountRender();}
+  }
+  accountOpen.addEventListener("click",async()=>{accountModal.hidden=false;accountMessage("checking session…");await accountRefresh();if(accountUser)accountMessage("your account is signed in.","success");else accountMessage("");accountUsername.focus();});
+  document.getElementById("account-close").addEventListener("click",()=>accountModal.hidden=true);
+  document.getElementById("account-close-signed").addEventListener("click",()=>accountModal.hidden=true);
+  accountModal.addEventListener("click",event=>{if(event.target===accountModal)accountModal.hidden=true;});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!accountModal.hidden)accountModal.hidden=true;});
+  accountSwitch.addEventListener("click",()=>{accountSetMode(accountMode==="register"?"login":"register");accountPassword.value="";});
+  accountSubmit.addEventListener("click",async()=>{
+    const username=accountUsername.value.trim().toLowerCase(),password=accountPassword.value;
+    if(!/^[a-z0-9_]{3,20}$/.test(username)){accountMessage("username must be 3–20 characters: letters, numbers, or underscores.","error");return;}
+    if(password.length<10||password.length>128){accountMessage("password must be 10–128 characters.","error");return;}
+    accountSubmit.disabled=true;accountMessage(accountMode==="register"?"creating account…":"logging in…");
+    try{
+      const data=await accountRequest(accountMode==="register"?"/api/register":"/api/login",{method:"POST",body:JSON.stringify({username,password})});
+      accountUser=data.user;accountPassword.value="";accountRender();accountMessage("signed in successfully.","success");
+    }catch(error){const messages={username_unavailable:"that username is already taken.",username_must_be_3_to_20_characters_using_letters_numbers_or_underscores:"username must be 3–20 characters.",password_must_be_10_to_128_characters:"password must be 10–128 characters.",invalid_credentials:"incorrect username or password."};accountMessage(messages[error.message]||error.message.replaceAll("_"," "),"error");}
+    finally{accountSubmit.disabled=false;}
+  });
+  accountPassword.addEventListener("keydown",event=>{if(event.key==="Enter")accountSubmit.click();});
+  accountUsername.addEventListener("keydown",event=>{if(event.key==="Enter")accountPassword.focus();});
+  document.getElementById("account-logout").addEventListener("click",async()=>{
+    try{await accountRequest("/api/logout",{method:"POST",body:"{}"});accountUser=null;accountRender();accountSetMode("login");accountMessage("you are logged out.","success");}
+    catch(error){accountMessage(error.message.replaceAll("_"," "),"error");}
+  });
+  accountSetMode("register");
+  accountRefresh();
+
   overlayTitle.textContent="ready";overlayTitle.hidden=true;
   overlayNumber.hidden=true;overlayCopy.hidden=true;overlaySmall.hidden=true;
   overlayHomeEl.hidden=true;homeMenuEl.hidden=false;songMenuEl.hidden=true;settingsMenuEl.hidden=true;
