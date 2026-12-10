@@ -545,6 +545,51 @@
       .editor-ribbon-tabs {flex-wrap:wrap}
       .editor-ribbon-buttons {flex-wrap:wrap !important}
     }
+
+    /* comfortable native-zoom layout */
+    main{width:min(1480px,calc(100% - 32px));padding-top:22px}
+    .topbar{padding-left:max(16px,calc((100vw - 1480px)/2));padding-right:max(16px,calc((100vw - 1480px)/2))}
+    .intro h1{font-size:26px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen){padding:14px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-head{margin:4px 0 8px;gap:10px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-head h2{font-size:16px;line-height:1.3}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-head p{font-size:11px;line-height:1.4}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-actions{display:flex;flex-direction:column;gap:7px;margin:7px 0 9px;padding:7px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-tabs{order:1;flex-wrap:wrap;gap:5px;padding:0 0 6px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-tab{padding:7px 10px;font-size:10px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-panels{order:2;min-height:0}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-group{min-height:0;padding:5px;gap:5px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-label{display:block;font-size:10px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-buttons{flex-wrap:wrap;gap:5px;overflow:visible}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-buttons button{padding:7px 9px;font-size:10px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:52px minmax(0,1fr) 220px;gap:8px;margin-top:8px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-tool-rail,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-note-sidebar{padding:7px;gap:7px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .tool-rail-label,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-panel-heading{font-size:10px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-icon-tool{padding:8px 4px!important}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-icon-tool small{font-size:10px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-type-tool{padding:8px 7px!important}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-type-tool small{font-size:10px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-type-palette,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-property-panel{padding:8px;gap:7px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-property-control{font-size:11px;gap:4px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-property-control input,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-property-control select{font-size:12px;padding:6px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-scroll{height:min(76vh,1000px);min-height:560px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-footer{font-size:10px}
+    @media(max-width:1100px){
+      main{width:calc(100% - 24px)}
+      .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:46px minmax(0,1fr) 195px}
+    }
+    @media(max-width:900px){
+      .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:44px minmax(0,1fr)}
+    }
+    @media(max-width:600px){
+      main{width:calc(100% - 14px)}
+      .editor-shell:not(:fullscreen):not(.editor-fullscreen){padding:8px}
+      .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:36px minmax(0,1fr)}
+    }
 </style>
 </head>
 <body>
