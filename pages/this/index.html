@@ -2467,10 +2467,12 @@ const blockGameContextMenu = event => {
     editor.timeline.appendChild(editorPreviewPlayhead);
   }
   function editorAppendBeatGuides(target,height,beatPx,totalBeats){
+    const pixelRatio=Math.max(1,window.devicePixelRatio||1);
     for(let beat=0;beat<=totalBeats;beat++){
       const line=document.createElement("div");
-      line.className="chart-beat-line";
-      line.style.top=(height-12-beat*beatPx)+"px";
+      line.className="chart-beat-line"+(beat%4===0?" major":"");
+      const y=height-12-beat*beatPx;
+      line.style.top=(Math.round(y*pixelRatio)/pixelRatio)+"px";
       target.appendChild(line);
     }
   }
@@ -2510,7 +2512,7 @@ const blockGameContextMenu = event => {
       const bg=document.createElement("div");bg.className="chart-column";bg.style.left=(col*20)+"%";timeline.appendChild(bg);
     }
     timeline.style.backgroundImage="none";
-    editorVisualizerLevels.forEach((level,beat)=>{if(level<.025)return;const bar=document.createElement("div");bar.className="chart-audio-visualizer";bar.style.top=(height-12-beat*beatPx)+"px";bar.style.width=(Math.max(2,level*76))+"%";bar.style.opacity=String(.025+level*.055);timeline.appendChild(bar);});
+    if(beatPx>=8)editorVisualizerLevels.forEach((level,beat)=>{if(level<.025)return;const bar=document.createElement("div");bar.className="chart-audio-visualizer";bar.style.top=(height-12-beat*beatPx)+"px";bar.style.width=(Math.max(2,level*76))+"%";bar.style.opacity=String(.025+level*.055);timeline.appendChild(bar);});
     editorBookmarks.forEach(mark=>{const line=document.createElement("div");line.className="editor-bookmark-line";line.style.top=(height-12-mark.beat*beatPx)+"px";line.style.borderColor=mark.color;const tag=document.createElement("div");tag.className="editor-bookmark-label";tag.textContent=mark.text;tag.style.background=mark.color;tag.dataset.bookmarkId=mark.id;line.appendChild(tag);timeline.appendChild(line);});
     timeline.classList.toggle("effects-onion",editorMode==="effects");
     timeline.classList.toggle("effects-note-mode",editorMode==="effects"&&editorEffectsNoteMode);
