@@ -244,6 +244,11 @@
     .note-property-control[hidden],#note-prop-controls[hidden]{display:none}
     .editor-shell:fullscreen,.editor-shell.editor-fullscreen{position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;padding:10px;border:0;border-radius:0;overflow:hidden;background:#080e18;display:flex;flex-direction:column}
     .editor-shell:fullscreen #chart-editor-page,.editor-shell.editor-fullscreen #chart-editor-page{display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}
+    .editor-shell:fullscreen #chart-editor-page,.editor-shell.editor-fullscreen #chart-editor-page{flex:0 0 auto;overflow:visible}
+    .editor-shell:fullscreen > .chart-editor-workspace,.editor-shell.editor-fullscreen > .chart-editor-workspace{flex:1 1 0;min-height:0;margin-top:2px}
+    .editor-shell:fullscreen > .editor-footer,.editor-shell.editor-fullscreen > .editor-footer{flex:0 0 auto}
+    .editor-shell:fullscreen > .chart-editor-workspace .editor-timeline-column,.editor-shell.editor-fullscreen > .chart-editor-workspace .editor-timeline-column{display:flex;min-height:0;height:100%}
+    .editor-shell:fullscreen > .chart-editor-workspace .chart-scroll,.editor-shell.editor-fullscreen > .chart-editor-workspace .chart-scroll{flex:1;height:100%;min-height:0}
     .editor-shell:fullscreen #chart-editor-page[hidden],.editor-shell.editor-fullscreen #chart-editor-page[hidden]{display:none}
     .editor-shell:fullscreen .editor-settings-grid,.editor-shell.editor-fullscreen .editor-settings-grid{grid-template-columns:minmax(0,1fr);flex:0 0 auto}
     .editor-shell:fullscreen .editor-actions,.editor-shell.editor-fullscreen .editor-actions{flex:0 0 auto;margin:5px 0;padding:6px;gap:5px}
