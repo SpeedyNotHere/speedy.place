@@ -289,6 +289,29 @@
     .editor-shell:fullscreen .chart-scroll,.editor-shell.editor-fullscreen .chart-scroll{height:100%;min-height:0}
     @media(max-width:850px){.editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:36px minmax(0,1fr) 155px}}
 
+    /* tighter fullscreen controls; let the chart occupy the screen */
+    .editor-shell:fullscreen .editor-head,.editor-shell.editor-fullscreen .editor-head{min-height:18px;margin:0 0 2px}
+    .editor-shell:fullscreen .editor-head p,.editor-shell.editor-fullscreen .editor-head p{display:none}
+    .editor-shell:fullscreen .editor-head h2,.editor-shell.editor-fullscreen .editor-head h2{font-size:11px}
+    .editor-shell:fullscreen .editor-settings-grid,.editor-shell.editor-fullscreen .editor-settings-grid{margin:1px 0 2px;gap:3px}
+    .editor-shell:fullscreen .editor-settings-grid .editor-section,.editor-shell.editor-fullscreen .editor-settings-grid .editor-section{padding:2px 5px;gap:5px}
+    .editor-shell:fullscreen .editor-actions,.editor-shell.editor-fullscreen .editor-actions{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px;margin:1px 0 2px;padding:2px}
+    .editor-shell:fullscreen .editor-ribbon-tabs,.editor-shell.editor-fullscreen .editor-ribbon-tabs{border:0;padding:0;flex-wrap:nowrap;gap:2px}
+    .editor-shell:fullscreen .editor-ribbon-tab,.editor-shell.editor-fullscreen .editor-ribbon-tab{padding:3px 5px;font-size:8px}
+    .editor-shell:fullscreen .editor-ribbon-panels,.editor-shell.editor-fullscreen .editor-ribbon-panels{min-width:0}
+    .editor-shell:fullscreen .editor-ribbon-group,.editor-shell.editor-fullscreen .editor-ribbon-group{padding:1px 2px}
+    .editor-shell:fullscreen .editor-ribbon-buttons,.editor-shell.editor-fullscreen .editor-ribbon-buttons{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+    .editor-shell:fullscreen .editor-ribbon-buttons button,.editor-shell.editor-fullscreen .editor-ribbon-buttons button{padding:3px 6px;font-size:8px}
+    .editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:38px minmax(0,1fr) 165px;gap:4px;margin-top:1px}
+    .editor-shell:fullscreen .note-type-buttons,.editor-shell.editor-fullscreen .note-type-buttons{grid-template-columns:minmax(0,1fr);gap:4px}
+    .editor-shell:fullscreen .note-type-tool,.editor-shell.editor-fullscreen .note-type-tool{flex-direction:row;justify-content:flex-start;gap:7px;padding:5px 7px!important}
+    .editor-shell:fullscreen .note-type-tool .tool-glyph,.editor-shell.editor-fullscreen .note-type-tool .tool-glyph{width:18px;font-size:16px}
+    .editor-shell:fullscreen .note-type-tool small,.editor-shell.editor-fullscreen .note-type-tool small{font-size:9px}
+    .editor-shell:fullscreen #chart-editor-page > .chart-editor-workspace,.editor-shell.editor-fullscreen #chart-editor-page > .chart-editor-workspace{flex:1;min-height:0}
+    .editor-shell:fullscreen .editor-timeline-column,.editor-shell.editor-fullscreen .editor-timeline-column{display:flex;min-height:0;height:100%}
+    .editor-shell:fullscreen .chart-scroll,.editor-shell.editor-fullscreen .chart-scroll{flex:1;height:auto;min-height:0}
+    @media(max-width:850px){.editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:34px minmax(0,1fr) 150px}.editor-shell:fullscreen .editor-ribbon-tabs,.editor-shell.editor-fullscreen .editor-ribbon-tabs{flex-wrap:wrap}}
+
     @media(max-width:900px){.chart-editor-workspace{grid-template-columns:44px minmax(0,1fr)}.editor-note-sidebar{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-height:none;overflow:visible}.note-type-buttons{grid-template-columns:repeat(5,minmax(0,1fr))}.editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:44px minmax(0,1fr)}}
     @media(max-width:600px){.editor-note-sidebar{grid-template-columns:1fr}.editor-shell:fullscreen .editor-settings-grid,.editor-shell.editor-fullscreen .editor-settings-grid{grid-template-columns:1fr;overflow:auto;max-height:27vh}.editor-shell:fullscreen .editor-actions,.editor-shell.editor-fullscreen .editor-actions{max-height:26vh;overflow:auto}}
 
