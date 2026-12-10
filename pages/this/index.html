@@ -2820,7 +2820,7 @@ const blockGameContextMenu = event => {
   function editorShowNoteMenu(note,index,x,y){
     editorNoteMenu.replaceChildren();
     const add=(label,action,danger=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=danger?"menu-danger":"";b.onclick=()=>{editorNoteMenu.hidden=true;action();};editorNoteMenu.appendChild(b);};
-    if(note.type==="flick")add("change direction",()=>{editorHistoryPush();note.direction=note.direction===1?-1:note.direction===-1?0:1;document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction);editorDraw();editorSaveLocal();});
+    if(note.type==="flick")add("cycle direction · left / right / omni",()=>{editorHistoryPush();note.direction=note.direction===1?-1:note.direction===-1?0:1;document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction);editorDraw();editorSaveLocal();editorSetStatus("flick direction: "+(note.direction===0?"omnidirectional":note.direction<0?"left":"right")+".");});
     if(note.type==="slide"){
       add("zigzag",()=>{editorHistoryPush();const p=note.pathPositions,a=p[0],b=p[p.length-1];for(let i=1;i<p.length-1;i++)p[i]=editorSnapSlidePosition(i%2?a+.5:b-.5);editorDraw();editorSaveLocal();});
       add("reset / straighten",()=>{editorHistoryPush();const p=note.pathPositions,a=p[0],b=p[p.length-1];for(let i=1;i<p.length-1;i++)p[i]=editorSnapSlidePosition(a+(b-a)*i/(p.length-1));editorDraw();editorSaveLocal();});
@@ -2921,19 +2921,6 @@ const blockGameContextMenu = event => {
     editorDraw();
   }
   editor.timeline.addEventListener("contextmenu",event=>{
-    const flickEl=event.target.closest(".chart-flick");
-    if(flickEl){
-      const note=editorNotes[Number(flickEl.dataset.noteIndex)];
-      if(!note||note.type!=="flick")return;
-      event.preventDefault();editorHistoryPush();
-      note.direction=Number(note.direction)===0?1:-Number(note.direction);
-      editorSelected=editorNotes.indexOf(note);editorSelection=new Set([editorSelected]);
-      editor.kind.value="flick";
-      document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction<0?-1:1);
-      editorDraw();editorSaveLocal();
-      editorSetStatus(note.direction===0?"omnidirectional flick selected · right-click again to keep it any direction.":"flick direction changed to "+(note.direction<0?"left":"right")+".");
-      return;
-    }
     const handle=event.target.closest("[data-path-point]");
     if(!handle)return;
     const slide=handle.closest("[data-note-index]");if(!slide)return;
