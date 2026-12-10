@@ -215,6 +215,7 @@
 
 
     .editor-head-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+    .editor-settings-grid{grid-template-columns:minmax(0,1fr)}
     .chart-editor-workspace{display:grid;grid-template-columns:48px minmax(0,1fr) 230px;gap:8px;align-items:stretch;margin-top:8px}
     .editor-tool-rail,.editor-note-sidebar{min-width:0;border:1px solid #2d3b54;border-radius:9px;background:#0b1220;padding:7px}
     .editor-tool-rail{display:flex;flex-direction:column;align-items:stretch;gap:6px}
@@ -235,6 +236,7 @@
     .note-type-tool{padding:7px 1px!important}
     .note-type-tool .tool-glyph{font-size:18px}
     .note-property-panel{display:grid;gap:7px}
+    .note-default-settings{display:grid;gap:8px;padding-top:7px;border-top:1px solid #34435e}
     .note-prop-empty{margin:0;color:#8296b6;font-size:10px;line-height:1.45}
     .note-prop-selection{color:#dce8ff;font-size:11px;font-weight:800;padding-bottom:5px;border-bottom:1px solid #34435e}
     .note-property-control{display:grid;gap:4px;color:#9eacc5;font-size:10px}
@@ -242,7 +244,7 @@
     .note-property-control[hidden],#note-prop-controls[hidden]{display:none}
     .editor-shell:fullscreen,.editor-shell.editor-fullscreen{position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;padding:10px;border:0;border-radius:0;overflow:hidden;background:#080e18;display:flex;flex-direction:column}
     .editor-shell:fullscreen #chart-editor-page,.editor-shell.editor-fullscreen #chart-editor-page{display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}
-    .editor-shell:fullscreen .editor-settings-grid,.editor-shell.editor-fullscreen .editor-settings-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);flex:0 0 auto}
+    .editor-shell:fullscreen .editor-settings-grid,.editor-shell.editor-fullscreen .editor-settings-grid{grid-template-columns:minmax(0,1fr);flex:0 0 auto}
     .editor-shell:fullscreen .editor-actions,.editor-shell.editor-fullscreen .editor-actions{flex:0 0 auto;margin:5px 0;padding:6px;gap:5px}
     .editor-shell:fullscreen .editor-ribbon-panels,.editor-shell.editor-fullscreen .editor-ribbon-panels{min-height:48px}
     .editor-shell:fullscreen .editor-ribbon-group,.editor-shell.editor-fullscreen .editor-ribbon-group{min-height:44px;gap:4px;padding:2px 5px}
@@ -400,7 +402,9 @@
               <div id="note-prop-selection" class="note-prop-selection">selected note</div>
               <label class="note-property-control" id="note-prop-beat-row">beat<input id="note-prop-beat" type="number" min="0" max="100000" step="0.001"></label>
               <label class="note-property-control" id="note-prop-lane-row">lane<select id="note-prop-lane"><option value="0">z · left</option><option value="1">x · middle</option><option value="2">c · right</option></select></label>
-              <label class="note-property-control" id="note-prop-length-row">length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
+            </div>
+            <div class="note-default-settings">
+              <label class="note-property-control" id="note-prop-length-row"><span id="note-prop-length-label">default hold/slide length (beats)</span><input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
               <label class="note-property-control" id="note-prop-flick-row">flick direction<select id="flick-direction"><option value="1">right →</option><option value="-1">left ←</option><option value="any">any direction ↗</option></select></label>
               <label class="note-property-control" id="note-prop-slide-row">slide end lane<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
             </div>
@@ -2139,12 +2143,17 @@ const blockGameContextMenu = event => {
     const indexes=editorSelectedNoteIndexes(),single=indexes.length===1?editorNotes[indexes[0]]:null;
     controls.hidden=!single;empty.hidden=!!single;
     if(!single){
-      empty.textContent=indexes.length>1?indexes.length+" notes selected. select one note to edit its properties.":"select a note to inspect and edit it. the note buttons above also set the active drawing type.";
+      document.getElementById("note-prop-length-label").textContent="default hold/slide length (beats)";
+      document.getElementById("note-prop-lane-row").hidden=false;
+      document.getElementById("note-prop-flick-row").hidden=false;
+      document.getElementById("note-prop-slide-row").hidden=true;
+      empty.textContent=indexes.length>1?indexes.length+" notes selected. select one note to edit its properties.":"select a note to inspect and edit it.";
     }else{
       document.getElementById("note-prop-selection").textContent=single.type.toUpperCase()+" · beat "+(Number(single.beat)+1).toFixed(3);
       document.getElementById("note-prop-beat").value=Number(single.beat).toFixed(3);
       document.getElementById("note-prop-lane").value=String(clampEditor(Number(single.lane)||0,0,2));
-      document.getElementById("note-prop-length-row").hidden=single.type!=="hold"&&single.type!=="slide";
+      document.getElementById("note-prop-length-label").textContent=single.type==="hold"||single.type==="slide"?"length (beats)":"default hold/slide length (beats)";
+      document.getElementById("note-prop-lane-row").hidden=single.type==="start";
       document.getElementById("note-prop-flick-row").hidden=single.type!=="flick";
       document.getElementById("note-prop-slide-row").hidden=single.type!=="slide";
       if(single.type==="hold"||single.type==="slide")editor.duration.value=String(Number(single.durationBeats)||2);
