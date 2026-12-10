@@ -3344,8 +3344,7 @@ const blockGameContextMenu = event => {
   async function editorImportFile(file){
     editorStopPreview();
     if(!file)return;
-    try{
-      const doc=JSON.parse(await file.text());
+    const doc=JSON.parse(await file.text());
       if(doc.format!=="spd3"||![1,2,3].includes(doc.version)||!Array.isArray(doc.notes)||!Number.isFinite(Number(doc.bpm)))throw new Error("not a supported .spd3 chart");
       editorHistoryPush();editor.name.value=doc.name||"imported chart";editor.bpm.value=doc.bpm;editorTimingBpm=Number(doc.bpm)||120;editor.offset.value=doc.offset||0;
       editorNotes=doc.notes.map(n=>{
@@ -3371,9 +3370,6 @@ const blockGameContextMenu = event => {
       }
       editorSelected=-1;editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;await editorSaveLocal();
       editorSetStatus("opened "+file.name+" · "+editorNotes.length+" notes"+(editorAudioData?" · embedded audio restored":" · no embedded audio"));
-    }catch(error){editorSetStatus("could not open file: "+error.message);}
-    editor.file.value="";
-
   }
   editor.file.addEventListener("change",async()=>{
     const file=editor.file.files[0];if(!file)return;
