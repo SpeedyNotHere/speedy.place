@@ -590,6 +590,55 @@
       .editor-shell:not(:fullscreen):not(.editor-fullscreen){padding:8px}
       .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:36px minmax(0,1fr)}
     }
+
+    /* compact, balanced sizing at normal browser zoom */
+    body{font-size:13px}
+    .topbar{height:52px;padding-left:max(14px,calc((100vw - 1080px)/2));padding-right:max(14px,calc((100vw - 1080px)/2))}
+    main{width:min(1080px,calc(100% - 28px));padding:16px 0 22px}
+    .intro{gap:12px;margin-bottom:11px}
+    h1{font-size:23px}
+    .subtitle{font-size:11px}
+    .hint{font-size:10px}
+    .hint button{padding:6px 9px;font-size:10px}
+    .chart-launcher{margin-bottom:12px;padding:16px;border-radius:11px;box-shadow:0 8px 24px #0003}
+    .chart-launcher h2{font-size:23px;letter-spacing:-.5px}
+    .chart-launcher p{margin:4px 0 12px;font-size:11px}
+    .chart-launcher-actions{gap:9px}
+    .chart-launch-choice{min-height:104px;padding:13px;gap:9px;border-radius:9px}
+    .chart-launch-choice strong{font-size:14px}
+    .chart-launch-choice small{font-size:10px}
+    .chart-library-list{gap:6px;margin-top:10px;max-height:260px}
+    .chart-library-item{padding:8px 10px;gap:8px}
+    .chart-library-item small{font-size:9px}
+    .chart-library-delete{padding:5px 8px;font-size:10px}
+    .chart-launch-form{gap:8px;max-width:480px;margin-top:12px;padding:12px}
+    .chart-launch-form input{padding:8px;font-size:12px}
+    .chart-launch-form button{padding:7px 10px;font-size:11px}
+    .editor-shell{padding:11px;margin-bottom:12px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen){padding:11px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:44px minmax(0,1fr) 190px;gap:7px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-scroll{height:min(68vh,760px);min-height:460px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-buttons button{padding:5px 7px;font-size:9px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-tab{padding:5px 8px;font-size:9px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-icon-tool{padding:6px 3px!important}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-type-tool{padding:6px 5px!important}
+    .game-shell{border-radius:11px}
+    .hud{gap:16px;padding:10px 14px 8px}
+    .hud-value{font-size:16px}
+    #combo{font-size:18px}
+    .progress-wrap{padding:0 14px 8px}
+    .stage{height:min(72vh,760px);min-height:480px}
+    .home-menu,.home-submenu{gap:8px}
+    .home-menu h2,.home-submenu h2{font-size:32px}
+    .home-menu button,.home-submenu button,.overlay-home{min-width:180px;padding:9px 14px;font-size:12px}
+    @media(max-width:900px){
+      .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:40px minmax(0,1fr)}
+    }
+    @media(max-width:650px){
+      main{width:calc(100% - 16px);padding-top:12px}
+      .chart-launch-choice{min-height:90px}
+      .stage{height:70vh;min-height:420px}
+    }
 </style>
 </head>
 <body>
