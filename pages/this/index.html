@@ -1952,7 +1952,7 @@ const blockGameContextMenu = event => {
     return true;
   }
   const EDITOR_AUDIO_DB="speedyRhythmAudio";
-  let editorAudioPersistedData=null,editorAudioSavePromise=null,editorRestorePending=true;
+  let editorAudioPersistedData=null,editorAudioSavePromise=null,editorRestorePending=true,editorDirty=false;
   function editorOpenAudioDb(){
     return new Promise((resolve,reject)=>{
       if(!("indexedDB" in window)){reject(new Error("IndexedDB is unavailable"));return;}
@@ -1986,7 +1986,7 @@ const blockGameContextMenu = event => {
     return {data,name:record.name||"music"};
   }
   async function editorSaveLocal(){
-    const doc=editorDocument();doc.bookmarks=editorBookmarks.map(mark=>({...mark}));doc.editorView={zoom:editorZoom,scrollTop:editor.scroll.scrollTop};editorDirty=true;
+    const doc=editorDocument();doc.bookmarks=editorBookmarks.map(mark=>({...mark}));doc.editorView={zoom:editorZoom,scrollTop:editor.scroll.scrollTop,snap:editor.snap.value,duration:editor.duration.value};editorDirty=true;
     const audioData=doc.audio?.data||null;
     let audioStored=!audioData;
     try{
@@ -2035,7 +2035,7 @@ const blockGameContextMenu = event => {
         if(saved){editorAudioData=saved.data;editorAudioName=doc.audio.name||saved.name;editorAudioPersistedData=editorAudioData;}
         else editorSetStatus("chart restored, but its saved music file is missing from browser storage.");
       }else if(editorAudioData){editorAudioPersistedData=editorAudioData;}
-      editorSort();editorSortEffects();editorBuildVisualizer();if(doc.editorView){editorZoom=clampEditor(Number(doc.editorView.zoom)||1,.5,3);editor.scroll.scrollTop=Math.max(0,Number(doc.editorView.scrollTop)||0);}return true;
+      editorSort();editorSortEffects();editorBuildVisualizer();if(doc.editorView){editorZoom=clampEditor(Number(doc.editorView.zoom)||1,.5,3);editor.scroll.scrollTop=Math.max(0,Number(doc.editorView.scrollTop)||0);if(doc.editorView.snap)editor.snap.value=doc.editorView.snap;if(doc.editorView.duration)editor.duration.value=doc.editorView.duration;}return true;
     }catch(error){editorSetStatus("could not fully restore autosave: "+(error.message||"browser storage error"));return false;}
   }
   function editorRenderSnapshots(){
