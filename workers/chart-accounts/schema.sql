@@ -39,3 +39,13 @@ CREATE TABLE IF NOT EXISTS chart_revisions (
 );
 
 CREATE INDEX IF NOT EXISTS chart_revisions_chart_created_idx ON chart_revisions(chart_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS scores (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  song_key TEXT NOT NULL,
+  score_json TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS scores_user_song_created_idx ON scores(user_id, song_key, created_at DESC);
