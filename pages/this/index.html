@@ -132,9 +132,12 @@
     .chart-launch-choice strong{font-size:17px}.chart-launch-choice small{color:#aabbd4;font-size:11px;line-height:1.5}
     .chart-launch-choice:hover{border-color:#91baff;transform:translateY(-2px)}
     .chart-library-list{display:grid;gap:8px;margin-top:14px;max-height:330px;overflow:auto}
-    .chart-library-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid #34435e;border-radius:9px;background:#0d1625;color:#e8efff;text-align:left;cursor:pointer}
+    .chart-library-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid #34435e;border-radius:9px;background:#0d1625;color:#e8efff}
     .chart-library-item:hover{border-color:#91baff;background:#172943}
     .chart-library-item small{display:block;color:#91a4c1;font-size:10px;margin-top:3px}
+    .chart-library-open{flex:1;min-width:0;padding:2px 4px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}
+    .chart-library-delete{flex:0 0 auto;padding:7px 10px;border:1px solid #784653;border-radius:7px;background:#321d2a;color:#ffc1c9;font:700 11px "Segoe UI",system-ui;cursor:pointer}
+    .chart-library-delete:hover{background:#512535;border-color:#ff819e}
     .chart-launch-form{display:grid;gap:10px;max-width:560px;margin-top:18px;padding:16px;border:1px solid #34435e;border-radius:11px;background:#0d1625}
     .chart-launch-form[hidden]{display:none}
     .chart-launch-form label{display:grid;gap:5px;color:#aebbd1;font-size:11px}
@@ -160,7 +163,7 @@
     .editor-tools input,.editor-tools select,.editor-actions button,.editor-head button,#editor-toggle,.editor-mode button{background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:7px;padding:7px 9px;font:12px "Segoe UI",system-ui}
     .editor-tools input[type=number]{width:78px}.editor-tools input[type=file]{max-width:190px}
     .editor-zoom-tools{align-items:center;margin:0 0 0 5px;color:#9eacc5;font-size:10px;white-space:nowrap}.editor-zoom-tools label{display:flex;align-items:center;gap:5px}.editor-zoom-tools input{width:100px;vertical-align:middle;accent-color:#91baff}
-    .editor-mode{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0 4px}.editor-actions{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px;padding:8px;border:1px solid #2d3b54;border-radius:9px;background:#0b1220}.editor-ribbon-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #2d3b54;padding-bottom:8px}.editor-ribbon-tab{background:#111a2a;color:#9eacc5;border:1px solid #34435e;border-radius:7px;padding:7px 11px;font:700 11px "Segoe UI",system-ui;white-space:nowrap;cursor:pointer}.editor-ribbon-tab[aria-selected=true]{background:#29466b;border-color:#91baff;color:#fff;box-shadow:inset 0 -2px #91baff}.editor-ribbon-panels{min-height:64px}.editor-ribbon-group{display:none;flex-direction:column;justify-content:center;gap:8px;min-height:64px;padding:5px 7px}.editor-ribbon-group.active{display:flex}.editor-ribbon-label{color:#8296b6;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}.editor-ribbon-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.editor-ribbon-buttons button{white-space:nowrap}.editor-ribbon-group button{padding:7px 10px}
+    .editor-mode{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0 4px}.editor-actions{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px;padding:8px;border:1px solid #2d3b54;border-radius:9px;background:#0b1220}.editor-ribbon-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #2d3b54;padding-bottom:8px}.editor-ribbon-tab{background:#111a2a;color:#9eacc5;border:1px solid #34435e;border-radius:7px;padding:7px 11px;font:700 11px "Segoe UI",system-ui;white-space:nowrap;cursor:pointer}.editor-ribbon-tab[aria-selected=true]{background:#29466b;border-color:#91baff;color:#fff;box-shadow:inset 0 -2px #91baff}.editor-ribbon-panels{min-height:64px}.editor-ribbon-group{display:none;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;min-height:64px;padding:5px 7px}.editor-ribbon-group.active{display:flex}.editor-ribbon-label{display:block;color:#8296b6;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}.editor-ribbon-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%}.editor-ribbon-buttons button{white-space:nowrap}.editor-ribbon-group button{padding:7px 10px}
     .editor-actions button.primary{background:#29466b;border-color:#5279a8}
     .editor-shell button,#editor-toggle{position:relative;z-index:8;cursor:pointer;pointer-events:auto;touch-action:manipulation}
     .editor-shell button:hover,#editor-toggle:hover{border-color:#91baff;background:#1c2b43}
@@ -265,8 +268,7 @@
     .note-property-control input,.note-property-control select{box-sizing:border-box;width:100%;min-width:0;padding:6px 7px;background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:6px;font:11px "Segoe UI",system-ui}
     .note-property-control[hidden],#note-prop-controls[hidden]{display:none}
     .editor-shell:fullscreen,.editor-shell.editor-fullscreen{position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;padding:10px;border:0;border-radius:0;overflow:hidden;background:#080e18;display:flex;flex-direction:column}
-    .editor-shell:fullscreen #chart-editor-page,.editor-shell.editor-fullscreen #chart-editor-page{display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}
-    .editor-shell:fullscreen #chart-editor-page,.editor-shell.editor-fullscreen #chart-editor-page{flex:0 0 auto;overflow:visible}
+    .editor-shell:fullscreen #chart-editor-page,.editor-shell.editor-fullscreen #chart-editor-page{display:flex;flex:0 0 auto;min-height:0;flex-direction:column;overflow:visible}
     .editor-shell:fullscreen > .chart-editor-workspace,.editor-shell.editor-fullscreen > .chart-editor-workspace{flex:1 1 0;min-height:0;margin-top:2px}
     .editor-shell:fullscreen > .editor-footer,.editor-shell.editor-fullscreen > .editor-footer{flex:0 0 auto}
     .editor-shell:fullscreen > .chart-editor-workspace .editor-timeline-column,.editor-shell.editor-fullscreen > .chart-editor-workspace .editor-timeline-column{display:flex;min-height:0;height:100%}
@@ -302,7 +304,10 @@
     .editor-shell:fullscreen .editor-ribbon-label,.editor-shell.editor-fullscreen .editor-ribbon-label{display:none}
     .editor-shell:fullscreen .editor-ribbon-buttons,.editor-shell.editor-fullscreen .editor-ribbon-buttons{gap:4px}
     .editor-shell:fullscreen .editor-ribbon-buttons button,.editor-shell.editor-fullscreen .editor-ribbon-buttons button{padding:4px 7px;font-size:9px}
-    .editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:40px minmax(0,1fr) 185px;gap:5px;flex:1;min-height:0;margin-top:2px}
+    .editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:40px minmax(0,1fr) 185px;gap:5px;flex:1 1 auto;min-height:0;min-width:0;margin:0;align-items:stretch}
+    .editor-shell:fullscreen > .chart-editor-workspace,.editor-shell.editor-fullscreen > .chart-editor-workspace{min-height:0}
+    .editor-shell:fullscreen .editor-timeline-column,.editor-shell.editor-fullscreen .editor-timeline-column{min-width:0;min-height:0}
+    .editor-shell:fullscreen .chart-scroll,.editor-shell.editor-fullscreen .chart-scroll{min-width:0;width:100%}
     .editor-shell:fullscreen .editor-tool-rail,.editor-shell.editor-fullscreen .editor-tool-rail{padding:4px;gap:4px}
     .editor-shell:fullscreen .editor-note-sidebar,.editor-shell.editor-fullscreen .editor-note-sidebar{padding:5px;gap:5px}
     .editor-shell:fullscreen .note-type-palette,.editor-shell:fullscreen .note-property-panel,.editor-shell.editor-fullscreen .note-type-palette,.editor-shell.editor-fullscreen .note-property-panel{padding:5px;gap:5px}
@@ -1767,7 +1772,7 @@ const blockGameContextMenu = event => {
       else if(effect.type==="flash")visual.flash={color:effect.color||"#ffffff",alpha:clampEditor(intensity,0,1)*envelope};
       else if(effect.type==="flicker"){
         const pattern=effect.pattern||"alternating",phase=Math.floor(age*Math.max(1,intensity)*2);
-        visual.flicker=envelope>.02?(pattern==="white"?"#ffffff":pattern==="black"?"#000000":phase%2===0?"#ffffff":"#000000"):null;
+        visual.flicker=envelope>.005?{color:pattern==="white"?"#ffffff":pattern==="black"?"#000000":phase%2===0?"#ffffff":"#000000",alpha:clampEditor(envelope,0,1)}:null;
       }else if(effect.type==="particles")visual.particles.push({effect,progress:envelope});
     }
     return visual;
@@ -1789,7 +1794,7 @@ const blockGameContextMenu = event => {
   function drawChartEffectOverlays(visual){
     drawChartEffectParticles(visual.particles);
     if(visual.flash&&visual.flash.alpha>.005){ctx.globalAlpha=visual.flash.alpha;ctx.fillStyle=visual.flash.color;ctx.fillRect(0,0,width,height);}
-    if(visual.flicker){ctx.globalAlpha=.96;ctx.fillStyle=visual.flicker;ctx.fillRect(0,0,width,height);}
+    if(visual.flicker){ctx.globalAlpha=visual.flicker.alpha;ctx.fillStyle=visual.flicker.color;ctx.fillRect(0,0,width,height);}
     ctx.globalAlpha=1;
   }
   function draw() {
@@ -2163,13 +2168,29 @@ const blockGameContextMenu = event => {
       const empty=document.createElement("p");empty.className="chart-library-empty";empty.textContent="you don’t have any cloud charts yet. create one with “start from scratch” or import a .spd3 file.";empty.style.color="#ffbd79";empty.style.fontSize="12px";list.appendChild(empty);document.getElementById("chart-launch-status").textContent="no existing charts found for this account.";return;
     }
     cloudChartList.forEach(chart=>{
-      const button=document.createElement("button");button.type="button";button.className="chart-library-item";
+      const row=document.createElement("div");row.className="chart-library-item";
+      const open=document.createElement("button");open.type="button";open.className="chart-library-open";
       const info=document.createElement("span"),name=document.createElement("strong"),meta=document.createElement("small"),arrow=document.createElement("span");
       name.textContent=chart.title||"untitled chart";
       meta.textContent="updated "+(chart.updated_at?new Date(chart.updated_at).toLocaleString():"date unavailable");
-      info.append(name,meta);arrow.textContent="open ›";button.append(info,arrow);
-      button.addEventListener("click",()=>editorOpenCloudChart(chart.id,button));
-      list.appendChild(button);
+      info.append(name,meta);arrow.textContent="open ›";open.append(info,arrow);
+      open.addEventListener("click",()=>editorOpenCloudChart(chart.id,open));
+      const remove=document.createElement("button");remove.type="button";remove.className="chart-library-delete";remove.textContent="delete";
+      remove.addEventListener("click",async()=>{
+        if(!confirm("permanently delete “"+(chart.title||"untitled chart")+"” and its saved revisions? this cannot be undone."))return;
+        remove.disabled=true;open.disabled=true;remove.textContent="deleting…";
+        try{
+          await accountRequest("/api/charts/"+encodeURIComponent(chart.id),{method:"DELETE",body:"{}"});
+          cloudChartList=cloudChartList.filter(item=>String(item.id)!==String(chart.id));
+          row.remove();
+          document.getElementById("chart-launch-status").textContent="chart deleted.";
+          if(!cloudChartList.length)editorRenderCloudLibrary();
+        }catch(error){
+          remove.disabled=false;open.disabled=false;remove.textContent="delete";
+          document.getElementById("chart-launch-status").textContent="could not delete chart: "+(error.message||"unknown error");
+        }
+      });
+      row.append(open,remove);list.appendChild(row);
     });
   }
   async function editorShowLauncher(){
@@ -3259,56 +3280,58 @@ const blockGameContextMenu = event => {
     if(document.getElementById("chart-editor").hidden)return;
     const target=event.target;
     const typing=target instanceof HTMLElement&&(target.isContentEditable||target.matches("input,textarea,select"));
+    if(typing)return;
     if(event.ctrlKey&&!event.altKey&&!event.metaKey){
       const key=event.key.toLowerCase();
-      if(!typing&&(key==="z"||key==="y")){
-        event.preventDefault();
-        if(key==="z")editorUndo();else editorRedo();
-        return;
-      }
-      if(!typing&&key==="d"){event.preventDefault();editorDuplicateSelected();return;}
-      if(key==="enter"){event.preventDefault();document.getElementById("chart-play").click();return;}
+      if(key==="z"||key==="y"){event.preventDefault();event.stopImmediatePropagation();if(key==="z")editorUndo();else editorRedo();return;}
+      if(key==="d"){event.preventDefault();event.stopImmediatePropagation();editorDuplicateSelected();return;}
+      if(key==="enter"){event.preventDefault();event.stopImmediatePropagation();document.getElementById("chart-play").click();return;}
       return;
     }
     if(event.altKey||event.metaKey)return;
     if(event.key==="1"||event.key==="2"||event.key==="3"){
-      event.preventDefault();editorSetPage("chart");editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);return;
+      event.preventDefault();event.stopImmediatePropagation();editorSetPage("chart");editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);return;
     }
-    if(event.key==="4"){
-      event.preventDefault();editorSetPage("effects");return;
+    if(event.key==="4"){event.preventDefault();event.stopImmediatePropagation();editorSetPage("effects");return;}
+    if((event.key==="Backspace"||event.key==="Delete")&&editorMode==="effects"&&editorEffectSelected>=0){
+      event.preventDefault();event.stopImmediatePropagation();editorRemoveSelectedEffect();return;
     }
-    if((event.key==="Backspace"||event.key==="Delete")&&!typing&&editorMode==="effects"&&editorEffectSelected>=0){
-      event.preventDefault();editorRemoveSelectedEffect();return;
+    if((event.key==="Backspace"||event.key==="Delete")&&(editorSelection.size>0||editorSelected>=0)){
+      event.preventDefault();event.stopImmediatePropagation();editorRemoveSelected();return;
     }
-    if((event.key==="Backspace"||event.key==="Delete")&&!typing&&(editorSelection.size>0||editorSelected>=0)){
-      event.preventDefault();event.stopPropagation();editorRemoveSelected();return;
-    }
-    if(!typing&&editorMode==="effects"&&editorEffectSelected>=0&&["ArrowUp","ArrowDown"].includes(event.key)){
+    if(editorMode==="effects"&&editorEffectSelected>=0&&["ArrowUp","ArrowDown"].includes(event.key)){
       const effect=editorEffects[editorEffectSelected];if(!effect)return;
-      event.preventDefault();editorHistoryPush();
+      event.preventDefault();event.stopImmediatePropagation();editorHistoryPush();
       effect.beat=Math.max(0,Number((effect.beat+(event.key==="ArrowUp"?editorSnap():-editorSnap())).toFixed(4)));
       editorSortEffects();editorEffectSelected=editorEffects.indexOf(effect);editorDraw();editorSaveLocal();return;
     }
-    if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)||editorSelected<0)return;
-    const note=editorNotes[editorSelected];if(!note)return;
-    if(note.type==="start"&&(event.key==="ArrowLeft"||event.key==="ArrowRight"))return;
-    if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
-      const nextLane=clampEditor(note.lane+(event.key==="ArrowRight"?1:-1),0,2);
-      if(nextLane===note.lane)return;
-    }
-    event.preventDefault();editorHistoryPush();
-    if(event.key==="ArrowUp")note.beat=Math.max(0,Number((note.beat+editorSnap()).toFixed(4)));
-    else if(event.key==="ArrowDown")note.beat=Math.max(0,Number((note.beat-editorSnap()).toFixed(4)));
-    else{
-      const nextLane=clampEditor(note.lane+(event.key==="ArrowRight"?1:-1),0,2),delta=nextLane-note.lane;
-      if(note.type==="slide"){
-        note.pathPositions=note.pathPositions.map(p=>editorSnapSlidePosition(p+delta));note.pathPositions[note.pathPositions.length-1]=nextLane;
+    if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key))return;
+    const indexes=editorSelection.size?Array.from(editorSelection):editorSelected>=0?[editorSelected]:[];
+    const selected=indexes.map(i=>editorNotes[i]).filter(Boolean);
+    if(!selected.length)return;
+    const vertical=event.key==="ArrowUp"||event.key==="ArrowDown";
+    const direction=(event.key==="ArrowUp"||event.key==="ArrowRight")?1:-1;
+    const movable=selected.filter(note=>vertical||note.type!=="start");
+    if(!movable.length)return;
+    if(!vertical&&movable.every(note=>clampEditor(note.lane+direction,0,2)===note.lane))return;
+    event.preventDefault();event.stopImmediatePropagation();editorHistoryPush();
+    for(const note of movable){
+      if(vertical)note.beat=Math.max(0,Number((note.beat+direction*editorSnap()).toFixed(4)));
+      else{
+        const nextLane=clampEditor(note.lane+direction,0,2),delta=nextLane-note.lane;
+        if(note.type==="slide"){
+          note.pathPositions=note.pathPositions.map(p=>editorSnapSlidePosition(p+delta));
+          note.pathPositions[note.pathPositions.length-1]=nextLane;
+        }
+        note.lane=nextLane;
       }
-      note.lane=nextLane;
     }
-    editorSort();editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();
-    editorSetStatus("note moved · beat "+(note.beat+1).toFixed(2)+" · lane "+(note.lane+1)+".");
-  });
+    editorSort();
+    editorSelection=new Set(selected.map(note=>editorNotes.indexOf(note)).filter(i=>i>=0));
+    editorSelected=editorSelection.size?Math.min(...editorSelection):-1;
+    editorDraw();editorSaveLocal();
+    editorSetStatus("moved "+movable.length+" selected note"+(movable.length===1?"":"s")+".");
+  },true);
   editor.audioFile.addEventListener("change",async()=>{
     const file=editor.audioFile.files[0];if(!file)return;
     editorStopPreview();
