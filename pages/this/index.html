@@ -2045,8 +2045,9 @@ const blockGameContextMenu = event => {
         const curvePath=document.createElementNS("http://www.w3.org/2000/svg","path");curvePath.setAttribute("d","M "+coords.join(" L "));svg.appendChild(curvePath);marker.appendChild(svg);
         effect.curve.forEach((point,pointIndex)=>{
           const dot=document.createElement("button");dot.type="button";dot.className="effect-curve-dot"+(pointIndex===3?" max":"");
-          dot.dataset.curvePoint=String(pointIndex);dot.style.left=(5+point.v*90)+"%";dot.style.top=(100-point.t*100)+"%";
-          dot.title=EDITOR_EFFECT_CURVE_LABELS[pointIndex]+" · "+Math.round(point.v*100)+"% intensity · drag horizontally";marker.appendChild(dot);
+          const actualValue=editorEffectCurveValue(effect,point.t);
+          dot.dataset.curvePoint=String(pointIndex);dot.style.left=(5+actualValue*90)+"%";dot.style.top=(100-point.t*100)+"%";
+          dot.title=EDITOR_EFFECT_CURVE_LABELS[pointIndex]+" · "+Math.round(actualValue*100)+"% actual intensity · drag horizontally";marker.appendChild(dot);
         });
         const topHandle=document.createElement("div");topHandle.className="effect-resize end";topHandle.dataset.effectResize="end";topHandle.title="drag to resize effect end";marker.appendChild(topHandle);
         const bottomHandle=document.createElement("div");bottomHandle.className="effect-resize start";bottomHandle.dataset.effectResize="start";bottomHandle.title="drag to resize effect start";marker.appendChild(bottomHandle);
