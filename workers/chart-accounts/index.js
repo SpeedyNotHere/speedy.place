@@ -160,7 +160,7 @@ async function handle(request, env) {
       const body = await readBody(request, 4096);
       const username = normalizeUsername(body.username);
       const password = String(body.password || "");
-      const isAdminLogin = path === "/api/admin/login";
+      const isAdminLogin = path === "/api/admin/login" || (path === "/api/login" && username === normalizeUsername(env.ADMIN_USERNAME || "admin"));
       if (isAdminLogin) {
         const expectedUsername = normalizeUsername(env.ADMIN_USERNAME || "admin");
         if (!env.SPEEDY_ADMIN_KEY || username !== expectedUsername || !password) {
