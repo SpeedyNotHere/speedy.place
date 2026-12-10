@@ -255,6 +255,33 @@ async function handle(request, env) {
       return json({ error: "not_found" }, 404, headers);
     }
 
+    if (method === "POST" && path === "/api/scores") {
+      const body = await readBody(request, 24000);
+      const result = body.result || {};
+      const songKey = String(result.songKey || "").slice(0, 160);
+      const songName = String(result.songName || "unknown chart").slice(0, 100);
+      const score = Number(result.score), accuracy = Number(result.accuracy);
+      if (!songKey || !Number.isFinite(score) || score < 0 || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) {
+        return json({ error: "invalid_score" }, 400, headers);
+      }
+      const id = crypto.randomUUID(), now = new Date().toISOString();
+      const safeResult = {
+        songKey, songName, score: Math.round(score), accuracy: Number(accuracy.toFixed(2)),
+        rank: String(result.rank || "F").slice(0, 4),
+        maxCombo: Math.max(0, Math.round(Number(result.maxCombo) || 0)),
+        totalJudged: Math.max(0, Math.round(Number(result.totalJudged) || 0)),
+        judgements: result.judgements && typeof result.judgements === "object" ? result.judgements : {},
+        date: String(result.date || now).slice(0, 40)
+      };
+      await env.DB.prepare(
+        "INSERT INTO scores (id, user_id, song_key, score_json, created_at) VALUES (?, ?, ?, ?, ?)"
+      ).bind(id, session.user_id, songKey, JSON.stringify(safeResult), now).run();
+      const summary = await env.DB.prepare(
+        "SELECT COUNT(*) AS plays, MAX(json_extract(score_json, '$.score')) AS best_score, MAX(json_extract(score_json, '$.accuracy')) AS best_accuracy FROM scores WHERE user_id = ? AND song_key = ?"
+      ).bind(session.user_id, songKey).first();
+      return json({ saved: true, plays: summary?.plays || 0, bestScore: summary?.best_score || 0, bestAccuracy: summary?.best_accuracy || 0 }, 201, headers);
+    }
+
     if (method === "GET" && path === "/api/charts") {
       const result = await env.DB.prepare(
         "SELECT id, title, updated_at, created_at FROM charts WHERE user_id = ? ORDER BY updated_at DESC"
