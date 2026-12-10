@@ -2212,8 +2212,8 @@ const blockGameContextMenu = event => {
       await editorCloudUploadAudio(cloudChartId,editorAudioData,audioFile.name);
       cloudAudioData=editorAudioData;
     }
-    const document=editorCloudDocument(editorDocument());
-    await accountRequest("/api/charts/"+cloudChartId,{method:"PUT",body:JSON.stringify({title:name,document})});
+    const cloudDoc=editorCloudDocument(editorDocument());
+    await accountRequest("/api/charts/"+cloudChartId,{method:"PUT",body:JSON.stringify({title:name,document:cloudDoc})});
     cloudSyncEnabled=true;cloudInitializedUserId=accountUser.id;
     editorDirty=false;editorDraw();
     document.getElementById("chart-launcher").hidden=true;
