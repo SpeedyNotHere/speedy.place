@@ -1342,9 +1342,18 @@ const blockGameContextMenu = event => {
     const songKey=(selectedSong==="custom"?"custom:":"builtin:")+songName.toLowerCase();
     const result={songKey,songName,score,accuracy:Number(accuracy.toFixed(2)),rank,maxCombo,totalJudged,judgements:{...judgements},date:new Date().toISOString()};
     const history=practiceMode?{bestScore:0,records:[]}:saveLocalScoreResult(result),isNewBest=!practiceMode&&score>=history.bestScore&&history.records[0]===result;
+    let cloudScoreStatus="";
+    if(!practiceMode&&accountUser){
+      accountRequest("/api/scores",{method:"POST",body:JSON.stringify({result})})
+        .then(()=>{const note=document.getElementById("cloud-score-status");if(note)note.textContent=" · saved to your cloud account";})
+        .catch(error=>{const note=document.getElementById("cloud-score-status");if(note)note.textContent=" · cloud save failed: "+(error.message||"unknown error");});
+      cloudScoreStatus=' <span id="cloud-score-status"> · saving to cloud…</span>';
+    }else if(!practiceMode){
+      cloudScoreStatus=' <span id="cloud-score-status"> · sign in to back up scores to the cloud</span>';
+    }
     overlayTitle.textContent=practiceMode?"practice complete":"chart complete";
     overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div class="result-accuracy">${accuracy.toFixed(2)}% accuracy</div><div class="result-record">${practiceMode?"practice run · score not saved":(isNewBest?"★ NEW PERSONAL BEST":"personal best · "+history.bestScore.toLocaleString())+" <span>play #"+history.plays+"</span>"}</div><div class="result-song">${songName} · ${new Date(result.date).toLocaleString()}</div><div class="result-stats result-grid"><div><b>${maxCombo.toLocaleString()}</b><span>max combo</span></div><div><b>${hitCount.toLocaleString()} / ${totalJudged.toLocaleString()}</b><span>notes cleared</span></div><div><b>${pct(perfectCount)}</b><span>crit + perfect rate</span></div><div><b>${pct(hitCount)}</b><span>clear rate</span></div><div><b>${practiceMode?"—":history.bestAccuracy.toFixed(2)+"%"}</b><span>best accuracy</span></div><div><b>${practiceMode?"—":history.plays}</b><span>total plays</span></div></div>${timingGraph}<div class="result-breakdown"><div><i class="crit-dot"></i><span>crit perfect</span><b>${judgements.CRIT}</b><small>${pct(judgements.CRIT)}</small></div><div><i class="perfect-dot"></i><span>perfect</span><b>${judgements.PERFECT}</b><small>${pct(judgements.PERFECT)}</small></div><div><i class="great-dot"></i><span>great</span><b>${judgements.GREAT}</b><small>${pct(judgements.GREAT)}</small></div><div><i class="good-dot"></i><span>good</span><b>${judgements.GOOD}</b><small>${pct(judgements.GOOD)}</small></div><div><i class="miss-dot"></i><span>miss</span><b>${judgements.MISS}</b><small>${pct(judgements.MISS)}</small></div></div>`;
-    overlaySmall.textContent=practiceMode?"practice mode · this run was not saved · press R to retry":"scores are saved locally in this browser · press R to play again";
+    overlaySmall.innerHTML=(practiceMode?"practice mode · this run was not saved · press R to retry":"scores are saved locally in this browser · press R to play again")+cloudScoreStatus;
     statusEl.textContent="complete · returning to chart editor in 5 seconds";
     if(returnToEditorAfterResults){
       clearTimeout(editorResultsReturnTimeout);
@@ -2151,7 +2160,7 @@ const blockGameContextMenu = event => {
     if(!list)return;
     list.replaceChildren();list.hidden=false;
     if(!cloudChartList.length){
-      const empty=document.createElement("p");empty.textContent="no cloud charts yet. start from scratch to create your first one.";empty.style.color="#91a4c1";empty.style.fontSize="12px";list.appendChild(empty);return;
+      const empty=document.createElement("p");empty.className="chart-library-empty";empty.textContent="you don’t have any cloud charts yet. create one with “start from scratch” or import a .spd3 file.";empty.style.color="#ffbd79";empty.style.fontSize="12px";list.appendChild(empty);document.getElementById("chart-launch-status").textContent="no existing charts found for this account.";return;
     }
     cloudChartList.forEach(chart=>{
       const button=document.createElement("button");button.type="button";button.className="chart-library-item";
