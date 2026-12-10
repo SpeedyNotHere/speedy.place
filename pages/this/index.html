@@ -3167,8 +3167,12 @@ const blockGameContextMenu = event => {
     if(!panel.hidden)editorRenderSnapshots();
   });
   document.getElementById("chart-snapshots-close").addEventListener("click",()=>{document.getElementById("chart-snapshots").hidden=true;});
+  let editorLauncherShownThisVisit=false;
   async function editorOpenEntry(){
-    if(accountUser){await editorShowLauncher();return;}
+    if(accountUser&&!editorLauncherShownThisVisit){
+      editorLauncherShownThisVisit=true;
+      await editorShowLauncher();return;
+    }
     const shell=document.getElementById("chart-editor");shell.hidden=false;
     document.getElementById("chart-launcher").hidden=true;
     document.getElementById("editor-toggle").textContent="hide chart studio";
@@ -3219,7 +3223,8 @@ const blockGameContextMenu = event => {
     document.getElementById("chart-editor").hidden=true;
     document.getElementById("editor-toggle").textContent="open chart studio";
     document.getElementById("editor-toggle").setAttribute("aria-expanded","false");
-    if(accountUser)editorShowLauncher();else if(state==="ready")showHomeMenu();
+    document.getElementById("chart-launcher").hidden=true;
+    if(state==="ready")showHomeMenu();
   });
   document.getElementById("chart-delete").addEventListener("click",editorRemoveSelected);
   document.getElementById("chart-clear").addEventListener("click",()=>{
