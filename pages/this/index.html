@@ -331,6 +331,22 @@
     .editor-shell:fullscreen .chart-scroll,.editor-shell.editor-fullscreen .chart-scroll{flex:1;height:auto;min-height:0}
     @media(max-width:850px){.editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:34px minmax(0,1fr) 150px}.editor-shell:fullscreen .editor-ribbon-tabs,.editor-shell.editor-fullscreen .editor-ribbon-tabs{flex-wrap:wrap}}
 
+    /* restore a usable zoom control and give the chart more vertical room */
+    .editor-tool-rail .editor-zoom-tools{display:flex;flex-direction:column;align-items:center;gap:5px;margin:2px 0 0}
+    .editor-tool-rail .editor-zoom-tools label{display:flex;flex-direction:column;align-items:center;gap:5px}
+    .editor-tool-rail .editor-zoom-tools input{display:block;writing-mode:vertical-lr;direction:rtl;appearance:slider-vertical;width:20px;height:150px;max-width:none;transform:none;margin:4px auto;accent-color:#91baff;padding:0}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-scroll{height:min(80vh,1000px);min-height:620px}
+    .editor-shell:fullscreen .chart-scroll,.editor-shell.editor-fullscreen .chart-scroll{height:100%;min-height:0}
+    .song-settings-controls{align-items:center;flex-wrap:wrap}
+    .song-settings-controls label{display:flex;align-items:center;gap:5px;white-space:nowrap;color:#9eacc5;font-size:9px}
+    .song-settings-controls input{padding:4px 6px!important;font-size:10px!important}
+    .song-settings-controls input[type=file]{max-width:190px}
+    .song-settings-controls input[type=text]{width:150px}
+    .song-settings-controls input[type=number]{width:70px}
+    .chart-beat-line,.chart-beat-line.major{height:1px;background:#9eacc566;transform:none}
+    .chart-beat-line.major{background:#9eacc566}
+    @media(max-width:700px){.song-settings-controls{flex-wrap:wrap}.editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-scroll{height:78vh;min-height:560px}}
+
     /* fullscreen player */
     #player-fullscreen-toggle{position:absolute;z-index:60;top:10px;right:10px;padding:6px 9px;border:1px solid #52698b;border-radius:7px;background:#101a2bdd;color:#e8efff;font:700 10px "Segoe UI",system-ui;cursor:pointer;opacity:.72;transition:opacity .15s}
     #player-fullscreen-toggle:hover{opacity:1;background:#1b2d49}
@@ -422,22 +438,10 @@
       </div>
       <div class="editor-head"><div><h2>chart studio · .spd3</h2><p>beat 1 starts at the bottom. drag slide points to one of the lanes or halfway positions. preview scrolls with the song.</p></div><div class="editor-head-actions"><button type="button" id="editor-fullscreen-toggle" aria-pressed="false">fullscreen editor</button><button type="button" id="editor-close">close editor</button></div></div>
       <div id="chart-editor-page">
-      <div class="editor-settings-grid">
-        <section class="song-settings-ribbon" aria-label="song settings ribbon">
-          <div class="song-settings-ribbon-title">song settings</div>
-          <div class="editor-tools">
-            <label>music file<input id="chart-audio" type="file" accept="audio/*"></label>
-            <label>chart name<input id="chart-name" type="text" value="untitled chart" maxlength="64"></label>
-            <label>BPM<input id="chart-bpm" type="number" min="30" max="300" value="120"></label>
-            <label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
-          </div>
-        </section>
-        <select id="chart-kind" hidden><option value="tap">tap</option><option value="flick">flick</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select>
-      </div>
-
       <div class="editor-actions" role="toolbar" aria-label="chart actions">
-        <div class="editor-ribbon-tabs" role="tablist" aria-label="chart studio ribbon tabs"><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="record" aria-selected="false">record &amp; history</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="edit" aria-selected="true">chart editing</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="slides" aria-selected="false">slide tools</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="files" aria-selected="false">chart files</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="playback" aria-selected="false">playback</button></div>
+        <div class="editor-ribbon-tabs" role="tablist" aria-label="chart studio ribbon tabs"><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="song" aria-selected="false">song settings</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="record" aria-selected="false">record &amp; history</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="edit" aria-selected="true">chart editing</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="slides" aria-selected="false">slide tools</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="files" aria-selected="false">chart files</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="playback" aria-selected="false">playback</button></div>
         <div class="editor-ribbon-panels">
+        <div class="editor-ribbon-group" data-ribbon-panel="song"><span class="editor-ribbon-label">song settings</span><div class="editor-ribbon-buttons song-settings-controls"><label>music file<input id="chart-audio" type="file" accept="audio/*"></label><label>chart name<input id="chart-name" type="text" value="untitled chart" maxlength="64"></label><label>BPM<input id="chart-bpm" type="number" min="30" max="300" value="120"></label><label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label></div><select id="chart-kind" hidden><option value="tap">tap</option><option value="flick">flick</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select></div>
         <div class="editor-ribbon-group" data-ribbon-panel="record"><span class="editor-ribbon-label">record &amp; history</span><div class="editor-ribbon-buttons"><button type="button" id="chart-record" class="primary">record chart</button><button type="button" id="chart-undo" disabled>undo</button><button type="button" id="chart-redo" disabled>redo</button></div></div>
         <div class="editor-ribbon-group active" data-ribbon-panel="edit"><span class="editor-ribbon-label">chart editing</span><div class="editor-ribbon-buttons"><button type="button" id="chart-retime">retime to BPM</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-duplicate">duplicate selected</button><button type="button" id="chart-quantize">quantize selected</button><button type="button" id="chart-clear">clear chart</button></div></div>
         <div class="editor-ribbon-group" data-ribbon-panel="slides"><span class="editor-ribbon-label">slide tools</span><div class="editor-ribbon-buttons"><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button></div></div>
@@ -2163,11 +2167,10 @@ const blockGameContextMenu = event => {
     editor.timeline.appendChild(editorPreviewPlayhead);
   }
   function editorAppendBeatGuides(target,height,beatPx,totalBeats){
-    const spacing=beatPx<8?4:beatPx<14?2:1;
-    for(let beat=0;beat<=totalBeats;beat+=spacing){
+    for(let beat=0;beat<=totalBeats;beat++){
       const line=document.createElement("div");
-      line.className="chart-beat-line"+(beat%4===0?" major":"");
-      line.style.top=Math.round(height-12-beat*beatPx)+"px";
+      line.className="chart-beat-line";
+      line.style.top=(height-12-beat*beatPx)+"px";
       target.appendChild(line);
     }
   }
