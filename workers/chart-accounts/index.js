@@ -232,7 +232,7 @@ async function handle(request, env) {
       return json({ chart: { id, title, document: body.document ?? {}, created_at: now, updated_at: now } }, 201, headers);
     }
 
-    const chartMatch = path.match(/^\/api\/charts\/([a-f0-9-]{36})(?:\/(revisions))?$/i);
+    const chartMatch = path.match(/^\/api\/charts\/([a-f0-9-]{36})(?:\/(revisions|audio))?$/i);
     if (chartMatch) {
       const chartId = chartMatch[1];
       const chart = await env.DB.prepare("SELECT id, user_id, title, document_json, created_at, updated_at FROM charts WHERE id = ? AND user_id = ?")
