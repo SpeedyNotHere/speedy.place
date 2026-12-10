@@ -513,7 +513,8 @@
       <form class="chart-launch-form" id="chart-create-form" hidden>
         <label>chart name<input id="chart-create-name" type="text" maxlength="64" placeholder="my new chart" required></label>
         <label>song file<input id="chart-create-audio" type="file" accept="audio/*"></label>
-        <small style="color:#8296b6">song upload is optional. you can add or replace it later in the editor.</small>
+        <label>existing chart file<input id="chart-create-spd3" type="file" accept=".spd3,application/json"></label>
+        <small style="color:#8296b6">song upload is optional. choose an existing .spd3 to import its notes, effects, timing, and embedded music instead of starting with an empty chart.</small>
         <div class="chart-launch-form-actions"><button type="submit" id="chart-create-submit">create chart</button><button type="button" class="secondary" id="chart-create-cancel">cancel</button></div>
       </form>
       <div class="chart-launch-status" id="chart-launch-status" role="status" aria-live="polite"></div>
@@ -3176,7 +3177,20 @@ const blockGameContextMenu = event => {
     const name=document.getElementById("chart-create-name").value.trim();
     if(!name){document.getElementById("chart-launch-status").textContent="enter a chart name first.";return;}
     const submit=document.getElementById("chart-create-submit");submit.disabled=true;
-    try{await editorCreateCloudChart(name,document.getElementById("chart-create-audio").files[0]||null);}
+    try{
+      const spd3File=document.getElementById("chart-create-spd3").files[0]||null;
+      const audioFile=document.getElementById("chart-create-audio").files[0]||null;
+      if(spd3File){
+        await editorCreateCloudChart(name,null);
+        await editorImportFile(spd3File);
+        editor.name.value=name;
+        await editorSaveLocal();
+        await editorCloudSync();
+        editorSetStatus("imported "+spd3File.name+" into your new cloud chart · autosave is on.");
+      }else{
+        await editorCreateCloudChart(name,audioFile);
+      }
+    }
     catch(error){document.getElementById("chart-launch-status").textContent="chart creation failed: "+(error.message||"unknown error");}
     finally{submit.disabled=false;}
   });
@@ -3327,9 +3341,9 @@ const blockGameContextMenu = event => {
     editorSetStatus(doc.audio.data?"exported "+a.download+" · music is embedded in the .spd3 file.":"exported "+a.download+" · no audio was loaded, so this file contains chart data only.");
   });
   document.getElementById("chart-import").addEventListener("click",()=>editor.file.click());
-  editor.file.addEventListener("change",async()=>{
+  async function editorImportFile(file){
     editorStopPreview();
-    const file=editor.file.files[0];if(!file)return;
+    if(!file)return;
     try{
       const doc=JSON.parse(await file.text());
       if(doc.format!=="spd3"||![1,2,3].includes(doc.version)||!Array.isArray(doc.notes)||!Number.isFinite(Number(doc.bpm)))throw new Error("not a supported .spd3 chart");
@@ -3358,6 +3372,13 @@ const blockGameContextMenu = event => {
       editorSelected=-1;editorDraw();editor.scroll.scrollTop=editor.scroll.scrollHeight;await editorSaveLocal();
       editorSetStatus("opened "+file.name+" · "+editorNotes.length+" notes"+(editorAudioData?" · embedded audio restored":" · no embedded audio"));
     }catch(error){editorSetStatus("could not open file: "+error.message);}
+    editor.file.value="";
+
+  }
+  editor.file.addEventListener("change",async()=>{
+    const file=editor.file.files[0];if(!file)return;
+    try{await editorImportFile(file);}
+    catch(error){editorSetStatus("could not open file: "+error.message);}
     editor.file.value="";
   });
   document.getElementById("chart-default").addEventListener("click",async()=>{
