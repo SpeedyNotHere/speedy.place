@@ -2946,8 +2946,8 @@ const blockGameContextMenu = event => {
   editor.scroll.addEventListener("wheel",()=>{editorPreviewHoldScrollUntil=performance.now()+1500;},{passive:true});
   editor.snap.addEventListener("change",editorDraw);
   editor.name.addEventListener("change",editorSaveLocal);
-  editor.bpm.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();editorSaveLocal();});
-  editor.offset.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();editorSaveLocal();});
+  editor.bpm.addEventListener("change",()=>{editorDraw();editorBuildVisualizer();if(editorPreviewing)editorPreviewRender();editorSaveLocal();});
+  editor.offset.addEventListener("change",()=>{editorDraw();editorBuildVisualizer();if(editorPreviewing)editorPreviewRender();editorSaveLocal();});
   editor.duration.addEventListener("change",()=>{
     if(editorSelected>=0&&["hold","slide"].includes(editorNotes[editorSelected].type)){
       editorHistoryPush();editorNotes[editorSelected].durationBeats=Math.max(.25,Number(editor.duration.value)||2);editorDraw();editorSaveLocal();
