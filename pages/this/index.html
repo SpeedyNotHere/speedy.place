@@ -294,6 +294,20 @@
     .editor-shell:fullscreen .chart-scroll,.editor-shell.editor-fullscreen .chart-scroll{height:100%;min-height:0}
     @media(max-width:850px){.editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:36px minmax(0,1fr) 155px}}
 
+    .song-settings-ribbon{display:flex;align-items:center;gap:8px;min-width:0;padding:3px 6px;border:1px solid #34435e;border-radius:7px;background:#101827}
+    .song-settings-ribbon-title{flex:0 0 auto;padding:4px 8px;border:1px solid #405779;border-radius:5px;background:#1b2d49;color:#dce8ff;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+    .song-settings-ribbon .editor-tools{min-width:0;align-items:center;gap:6px}
+    .song-settings-ribbon .editor-tools label{display:flex;align-items:center;gap:4px;white-space:nowrap}
+    .song-settings-ribbon .editor-tools input{max-width:180px}
+    .editor-settings-grid{display:block}
+    .note-default-settings{display:grid;gap:8px;padding-top:7px;border-top:1px solid #34435e}
+    .editor-shell:fullscreen .song-settings-ribbon,.editor-shell.editor-fullscreen .song-settings-ribbon,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .song-settings-ribbon{padding:2px 5px;gap:6px}
+    .editor-shell:fullscreen .song-settings-ribbon-title,.editor-shell.editor-fullscreen .song-settings-ribbon-title,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .song-settings-ribbon-title{padding:3px 6px;font-size:8px}
+    .editor-shell:fullscreen .song-settings-ribbon .editor-tools,.editor-shell.editor-fullscreen .song-settings-ribbon .editor-tools,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .song-settings-ribbon .editor-tools{gap:5px}
+    .editor-shell:fullscreen .song-settings-ribbon .editor-tools label,.editor-shell.editor-fullscreen .song-settings-ribbon .editor-tools label,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .song-settings-ribbon .editor-tools label{font-size:8px}
+    .editor-shell:fullscreen .song-settings-ribbon .editor-tools input,.editor-shell:fullscreen .song-settings-ribbon .editor-tools select,.editor-shell.editor-fullscreen .song-settings-ribbon .editor-tools input,.editor-shell.editor-fullscreen .song-settings-ribbon .editor-tools select,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .song-settings-ribbon .editor-tools input,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .song-settings-ribbon .editor-tools select{padding:3px 5px;font-size:9px}
+    @media(max-width:700px){.song-settings-ribbon{align-items:flex-start;flex-direction:column}.song-settings-ribbon .editor-tools{flex-wrap:wrap}}
+
     /* tighter fullscreen controls; let the chart occupy the screen */
     .editor-shell:fullscreen .editor-head,.editor-shell.editor-fullscreen .editor-head{min-height:18px;margin:0 0 2px}
     .editor-shell:fullscreen .editor-head p,.editor-shell.editor-fullscreen .editor-head p{display:none}
@@ -409,14 +423,13 @@
       <div class="editor-head"><div><h2>chart studio · .spd3</h2><p>beat 1 starts at the bottom. drag slide points to one of the lanes or halfway positions. preview scrolls with the song.</p></div><div class="editor-head-actions"><button type="button" id="editor-fullscreen-toggle" aria-pressed="false">fullscreen editor</button><button type="button" id="editor-close">close editor</button></div></div>
       <div id="chart-editor-page">
       <div class="editor-settings-grid">
-        <section class="editor-section">
-          <h3>song settings</h3>
+        <section class="song-settings-ribbon" aria-label="song settings ribbon">
+          <div class="song-settings-ribbon-title">song settings</div>
           <div class="editor-tools">
             <label>music file<input id="chart-audio" type="file" accept="audio/*"></label>
             <label>chart name<input id="chart-name" type="text" value="untitled chart" maxlength="64"></label>
             <label>BPM<input id="chart-bpm" type="number" min="30" max="300" value="120"></label>
             <label>offset (sec)<input id="chart-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
-            <label>snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
           </div>
         </section>
         <select id="chart-kind" hidden><option value="tap">tap</option><option value="flick">flick</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select>
@@ -514,6 +527,7 @@
               <label class="note-property-control" id="note-prop-lane-row">lane<select id="note-prop-lane"><option value="0">z · left</option><option value="1">x · middle</option><option value="2">c · right</option></select></label>
             </div>
             <div class="note-default-settings">
+              <label class="note-property-control" id="note-prop-snap-row">snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
               <label class="note-property-control" id="note-prop-length-row"><span id="note-prop-length-label">default hold/slide length (beats)</span><input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
               <label class="note-property-control" id="note-prop-flick-row">flick direction<select id="flick-direction"><option value="1">right →</option><option value="-1">left ←</option><option value="any">any direction ↗</option></select></label>
               <label class="note-property-control" id="note-prop-slide-row">slide end lane<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
