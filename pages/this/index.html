@@ -320,7 +320,7 @@
           </div>
           <div class="editor-ribbon-panels">
             <div class="editor-ribbon-group active" data-effect-ribbon-panel="history"><span class="editor-ribbon-label">record &amp; history</span><div class="editor-ribbon-buttons"><button type="button" id="effect-record" class="primary">record chart</button><button type="button" id="effect-undo" disabled>undo</button><button type="button" id="effect-redo" disabled>redo</button></div></div>
-            <div class="editor-ribbon-group" data-effect-ribbon-panel="edit"><span class="editor-ribbon-label">effect editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-delete">delete selected</button><button type="button" id="effect-duplicate">duplicate selected</button><button type="button" id="effect-quantize">quantize selected</button><button type="button" id="effect-sharp-start">instant start</button><button type="button" id="effect-flat-intro">flatten intro</button><button type="button" id="effect-flat-middle">flatten into peak</button><button type="button" id="effect-flat-outro">flatten outro</button><button type="button" id="effect-clear">clear effects</button><button type="button" id="effect-retime">retime to BPM</button><button type="button" id="effect-snapshots">snapshots</button></div></div>
+            <div class="editor-ribbon-group" data-effect-ribbon-panel="edit"><span class="editor-ribbon-label">effect editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-delete">delete selected</button><button type="button" id="effect-duplicate">duplicate selected</button><button type="button" id="effect-quantize">quantize selected</button><button type="button" id="effect-sharp-start">instant start</button><button type="button" id="effect-instant-end">instant end</button><button type="button" id="effect-linear-start">linear start</button><button type="button" id="effect-linear-end">linear end</button><button type="button" id="effect-flat-intro">flatten intro</button><button type="button" id="effect-flat-middle">flatten into peak</button><button type="button" id="effect-flat-outro">flatten outro</button><button type="button" id="effect-clear">clear effects</button><button type="button" id="effect-retime">retime to BPM</button><button type="button" id="effect-snapshots">snapshots</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="chart"><span class="editor-ribbon-label">chart editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-note-mode">select / move chart notes</button><button type="button" id="effect-note-delete">delete selected note</button><button type="button" id="effect-note-duplicate">duplicate selected note</button><button type="button" id="effect-note-quantize">quantize selected notes</button><button type="button" id="effect-note-clear">clear chart</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="slides"><span class="editor-ribbon-label">slide tools</span><div class="editor-ribbon-buttons"><button type="button" id="effect-slide-zigzag">zigzag selected slide</button><button type="button" id="effect-slide-straight">straighten selected slide</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="files"><span class="editor-ribbon-label">chart files</span><div class="editor-ribbon-buttons"><button type="button" id="effect-import">open .spd3</button><button type="button" id="effect-default">load built-in chart</button><button type="button" class="primary" id="effect-export">export .spd3</button></div></div>
@@ -923,7 +923,7 @@ const blockGameContextMenu = event => {
     const [updateStart,updateEnd]=noteRange(elapsed-.29,elapsed+.01);
     for(let ni=updateStart;ni<updateEnd;ni++){
       const note=notes[ni];
-      if(!note.judged&&note.state==="waiting"&&elapsed>note.hitTime+(note.kind==="hold"?.28:.12))finishNote(note,"MISS","late");
+      if(!note.judged&&note.state==="waiting"&&elapsed>note.hitTime+(note.kind==="hold"?.28:note.kind==="flick"?.1275:.12))finishNote(note,"MISS","late");
     }
     for(const note of activeHolds.values()){
       if(note.judged)continue;
@@ -1377,6 +1377,9 @@ const blockGameContextMenu = event => {
     const points=[{t:0,v:0},...(Array.isArray(effect.curve)?effect.curve:[]),{t:1,v:lastValue}];
     if(t<=0)return 0;if(t>=1)return lastValue;
     if(effect.sharpStart&&t<=.5)return clampEditor(points[4].v,0,1);
+    if(effect.instantEnd&&t>=.5)return lastValue;
+    if(effect.linearStart&&t<=.5){const u=clampEditor(t/.5,0,1);return clampEditor(points[4].v*u,0,1);}
+    if(effect.linearEnd&&t>=.5){const u=clampEditor((t-.5)/.5,0,1);return clampEditor(points[4].v+(lastValue-points[4].v)*u,0,1);}
     let index=1;while(index<points.length-1&&t>points[index].t)index++;
     const a=points[index-1],b=points[index],h=Math.max(.000001,b.t-a.t),u=clampEditor((t-a.t)/h,0,1);
     const slopeAt=i=>{
@@ -1418,7 +1421,7 @@ const blockGameContextMenu = event => {
       else if(effect.type==="saturation")visual.saturation=clampEditor(visual.saturation*(1+Math.max(0,intensity-1)*envelope),1,5);
       else if(effect.type==="flash")visual.flash={color:effect.color||"#ffffff",alpha:clampEditor(intensity,0,1)*envelope};
       else if(effect.type==="flicker"){
-        const pattern=effect.pattern||"alternating",phase=Math.floor(age*Math.max(1,intensity));
+        const pattern=effect.pattern||"alternating",phase=Math.floor(age*Math.max(1,intensity)*2);
         visual.flicker=envelope>.02?(pattern==="white"?"#ffffff":pattern==="black"?"#000000":phase%2===0?"#ffffff":"#000000"):null;
       }else if(effect.type==="particles")visual.particles.push({effect,progress:envelope});
     }
@@ -1538,7 +1541,7 @@ const blockGameContextMenu = event => {
           if(flick.swipeFurthest-progress>=20){
             flick.pointerOriginX=mouseX;flick.pointerOriginY=mouseY;flick.swipeStartX=null;flick.swipeStartY=null;flick.swipeStartedAt=null;flick.swipeFurthest=0;flick.swipeVector=null;
           }else if(progress>=100){
-            const flickDelta=flick.swipeStartedAt-flick.hitTime;flick.timingError=flickDelta;
+            const flickDelta=flick.swipeStartedAt-flick.hitTime-.0075;flick.timingError=flickDelta;
             const grade=timingGrade(flickDelta,"flick"),born=visualTime();
             flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction:1,born},{full:true,y:judgeY-7,direction:1,born});
             if(Math.abs(flickDelta)>=.008)spawnEffect(width/2,judgeY-78,(flickDelta<0?"FAST ":"LATE ")+Math.round(Math.abs(flickDelta)*1000)+"ms",flickDelta<0?"#8fcaff":"#ffc77a");
@@ -1821,7 +1824,7 @@ const blockGameContextMenu = event => {
     editor.name.value=chart.name||"untitled chart";editor.bpm.value=chart.bpm||120;editor.offset.value=chart.offset||0;
     editorSongDuration=Math.max(0,Number(chart.duration)||0);
     editorNotes=(Array.isArray(chart.notes)?chart.notes:[]).map(n=>({beat:Math.max(0,Number(n.beat)||0),
-      lane:clampEditor(Number(n.lane)||0,0,2),type:["tap","hold","slide","start"].includes(n.type)?n.type:"tap",
+      lane:clampEditor(Number(n.lane)||0,0,2),type:["tap","hold","slide","flick","start"].includes(n.type)?n.type:"tap",
       durationBeats:(n.type==="tap"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
       ...(n.type==="slide"?{pathPositions:Array.isArray(n.pathPositions)?n.pathPositions.slice(0,13):Array(13).fill(Number(n.lane)||0)}:{})}));
     editorEffects=(Array.isArray(chart.effects)?chart.effects:[]).map(editorNormalizeEffect);editorSelected=-1;editorEffectSelected=-1;editorSort();editorSortEffects();editorDraw();editorSaveLocal();
@@ -2080,7 +2083,7 @@ const blockGameContextMenu = event => {
     }
     const peak=curve[3].v;
     curve.forEach((point,i)=>{if(i!==3)point.v=Math.min(point.v,peak);});
-    return {beat:Math.max(0,Number(effect.beat)||0),type,durationBeats,color,intensity,pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating",curve,sharpStart:!!effect.sharpStart,curveModel:EDITOR_EFFECT_CURVE_MODEL};
+    return {beat:Math.max(0,Number(effect.beat)||0),type,durationBeats,color,intensity,pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating",curve,sharpStart:!!effect.sharpStart,instantEnd:!!effect.instantEnd,linearStart:!!effect.linearStart,linearEnd:!!effect.linearEnd,curveModel:EDITOR_EFFECT_CURVE_MODEL};
   }
     function editorEffectLabel(type){
     return ({flash:"flash",particles:"particles",background:"background","lane-tilt":"lane tilt",flicker:"flicker",saturation:"saturation"})[type]||"effect";
@@ -2784,6 +2787,18 @@ const blockGameContextMenu = event => {
     if(!effect){editorSetStatus("select an effect first.");return;}
     editorHistoryPush();effect.sharpStart=true;editorDraw();
     editorSetStatus("instant start enabled · full intensity from the exact effect start, with no fade-in.");
+  });
+  document.getElementById("effect-instant-end").addEventListener("click",()=>{
+    const effect=editorEffects[editorEffectSelected];if(!effect){editorSetStatus("select an effect first.");return;}
+    editorHistoryPush();effect.instantEnd=true;editorDraw();editorSetStatus("instant end enabled · effect cuts off at the ending beat.");
+  });
+  document.getElementById("effect-linear-start").addEventListener("click",()=>{
+    const effect=editorEffects[editorEffectSelected];if(!effect){editorSetStatus("select an effect first.");return;}
+    editorHistoryPush();effect.linearStart=true;effect.sharpStart=false;editorDraw();editorSetStatus("linear start enabled · straight diagonal ramp.");
+  });
+  document.getElementById("effect-linear-end").addEventListener("click",()=>{
+    const effect=editorEffects[editorEffectSelected];if(!effect){editorSetStatus("select an effect first.");return;}
+    editorHistoryPush();effect.linearEnd=true;editorDraw();editorSetStatus("linear end enabled · straight diagonal fade.");
   });
   document.getElementById("effect-flat-intro").addEventListener("click",()=>editorFlattenEffectSection("intro"));
   document.getElementById("effect-flat-middle").addEventListener("click",()=>{
