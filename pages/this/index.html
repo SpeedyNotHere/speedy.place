@@ -465,7 +465,87 @@
     .account-status{min-height:18px;margin:10px 0 0;color:#9eacc5;font-size:11px;overflow-wrap:anywhere}.account-status[data-kind="error"]{color:#ff9b9b}.account-status[data-kind="success"]{color:#7de4bf}
     .account-user{padding:12px;border:1px solid #30415d;border-radius:9px;background:#0b1423;font-size:13px}
     @media(max-width:520px){.top-actions{gap:8px}.account-button{padding:7px 9px;font-size:11px}.account-card{padding:16px}}
-  </style>
+  
+    /* ribbon layout repair: tabs first, active tool panel directly underneath */
+    .editor-actions,
+    .editor-shell:fullscreen .editor-actions,
+    .editor-shell.editor-fullscreen .editor-actions,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-actions {
+      display:flex !important;
+      flex-direction:column !important;
+      align-items:stretch;
+      gap:5px;
+      min-width:0;
+    }
+    .editor-ribbon-tabs {
+      order:1 !important;
+      display:flex;
+      flex:0 0 auto;
+      width:100%;
+      min-width:0;
+      flex-wrap:wrap;
+      align-items:center;
+      border-top:0;
+      border-bottom:1px solid #2d3b54;
+      padding:0 0 5px;
+      overflow:visible;
+    }
+    .editor-ribbon-panels {
+      order:2 !important;
+      display:block;
+      width:100%;
+      min-width:0;
+      min-height:0;
+    }
+    .editor-ribbon-group,
+    .editor-shell:fullscreen .editor-ribbon-group,
+    .editor-shell.editor-fullscreen .editor-ribbon-group,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-group {
+      display:none;
+      width:100%;
+      min-width:0;
+      min-height:0;
+      box-sizing:border-box;
+      padding:5px 4px;
+      gap:5px;
+    }
+    .editor-ribbon-group.active {
+      display:flex !important;
+    }
+    .editor-ribbon-label,
+    .editor-shell:fullscreen .editor-ribbon-label,
+    .editor-shell.editor-fullscreen .editor-ribbon-label,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-label {
+      display:block;
+      flex:0 0 auto;
+      font-size:9px;
+      line-height:1.2;
+    }
+    .editor-ribbon-buttons,
+    .editor-shell:fullscreen .editor-ribbon-buttons,
+    .editor-shell.editor-fullscreen .editor-ribbon-buttons,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-buttons {
+      display:flex;
+      flex:0 1 auto;
+      width:100%;
+      min-width:0;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:5px;
+      overflow:visible;
+    }
+    .editor-ribbon-buttons button,
+    .editor-shell:fullscreen .editor-ribbon-buttons button,
+    .editor-shell.editor-fullscreen .editor-ribbon-buttons button,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-buttons button {
+      flex:0 0 auto;
+      white-space:nowrap;
+    }
+    @media(max-width:850px) {
+      .editor-ribbon-tabs {flex-wrap:wrap}
+      .editor-ribbon-buttons {flex-wrap:wrap !important}
+    }
+</style>
 </head>
 <body>
   <header class="topbar">
