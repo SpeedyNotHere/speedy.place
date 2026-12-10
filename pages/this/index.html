@@ -2021,7 +2021,7 @@ const blockGameContextMenu = event => {
     });
     return {data,name:record.name||"music"};
   }
-  let cloudChartId=null,cloudAudioData=null,cloudSyncTimer=null,cloudSyncEnabled=false,cloudInitializedUserId=null;
+  let cloudChartId=null,cloudAudioData=null,cloudSyncTimer=null,cloudSyncEnabled=false,cloudInitializedUserId=null,cloudSyncBusy=false;
   function editorCloudSchedule(){
     if(!cloudSyncEnabled||!accountUser)return;
     clearTimeout(cloudSyncTimer);
@@ -2095,6 +2095,7 @@ const blockGameContextMenu = event => {
   }
   async function editorCloudInitialize(){
     if(!accountUser||cloudInitializedUserId===accountUser.id)return;
+    await editorLocalRestorePromise;
     cloudInitializedUserId=accountUser.id;cloudSyncEnabled=false;cloudChartId=null;cloudAudioData=null;
     try{
       const savedId=localStorage.getItem("speedyCloudChart:"+accountUser.id);
@@ -3453,11 +3454,12 @@ const blockGameContextMenu = event => {
      requestAnimationFrame(()=>document.getElementById("stage").scrollIntoView({behavior:"smooth",block:"center"}));
   });
   editorDraw();
-  editorRestoreLocal().then(restoredAutosave=>{
+  const editorLocalRestorePromise=editorRestoreLocal().then(restoredAutosave=>{
     editorRestorePending=false;
     editorDraw();
     if(restoredAutosave&&editorAudioData)editorSetStatus("restored your last autosaved chart and music from this browser.");
     else if(restoredAutosave)editorSetStatus("restored your last autosaved chart. no music was attached to this autosave.");
+    return restoredAutosave;
   });
   function showHomeMenu(){
     audio.pause();pressedKeys.clear();activeHolds.clear();activeSlide=null;updateMobileButtons();
