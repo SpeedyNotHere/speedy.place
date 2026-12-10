@@ -2563,6 +2563,8 @@ const blockGameContextMenu = event => {
       }
     });
   }
+  let editorViewSaveTimer=null;
+  editor.scroll.addEventListener("scroll",()=>{if(editorRestorePending)return;clearTimeout(editorViewSaveTimer);editorViewSaveTimer=setTimeout(()=>editorSaveLocal(),450);},{passive:true});
   const editorNoteMenu=document.getElementById("editor-note-menu");
   function editorShowNoteMenu(note,index,x,y){
     editorNoteMenu.replaceChildren();
@@ -2578,7 +2580,7 @@ const blockGameContextMenu = event => {
     editorNoteMenu.hidden=false;editorNoteMenu.style.left=Math.min(x,innerWidth-190)+"px";editorNoteMenu.style.top=Math.min(y,innerHeight-230)+"px";
   }
   document.addEventListener("pointerdown",e=>{if(!editorNoteMenu.contains(e.target))editorNoteMenu.hidden=true;});
-  document.addEventListener("keydown",e=>{const a=document.activeElement;if(a&&(a.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(a.tagName)))return;if(e.key==="["){e.preventDefault();editorCycleSnap(-1);}else if(e.key==="]"){e.preventDefault();editorCycleSnap(1);}});
+  document.addEventListener("keydown",e=>{const a=document.activeElement;if(a&&(a.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(a.tagName)))return;if(e.key==="["){e.preventDefault();editorCycleSnap(1);}else if(e.key==="]"){e.preventDefault();editorCycleSnap(-1);}});
   function editorAddNote(beat,lane){
     beat=editorSnapBeat(beat);
     const type=editor.kind.value,note={beat,lane,type,durationBeats:(type==="tap"||type==="flick"||type==="start")?0:Math.max(editorSnap(),Number(editor.duration.value)||2)};if(type==="flick"){const d=document.getElementById("flick-direction").value;note.direction=d==="any"?0:Number(d); }
