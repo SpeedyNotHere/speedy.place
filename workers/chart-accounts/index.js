@@ -211,6 +211,50 @@ async function handle(request, env) {
     const session = await requireSession(request, env);
     if (!session) return json({ error: "authentication_required" }, 401, headers);
 
+    if (path.startsWith("/api/admin/")) {
+      if (session.role !== "admin") return json({ error: "admin_required" }, 403, headers);
+
+      if (method === "GET" && path === "/api/admin/stats") {
+        const [users, charts, sessions] = await Promise.all([
+          env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE role != 'admin'").first(),
+          env.DB.prepare("SELECT COUNT(*) AS count FROM charts").first(),
+          env.DB.prepare("SELECT COUNT(*) AS count FROM sessions WHERE expires_at > ?").bind(new Date().toISOString()).first()
+        ]);
+        return json({ users: users?.count || 0, charts: charts?.count || 0, active_sessions: sessions?.count || 0 }, 200, headers);
+      }
+
+      if (method === "GET" && path === "/api/admin/users") {
+        const result = await env.DB.prepare(
+          "SELECT u.id, u.username, u.role, u.created_at, (SELECT COUNT(*) FROM charts c WHERE c.user_id = u.id) AS chart_count, (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id AND s.expires_at > ?) AS active_sessions FROM users u WHERE u.role != 'admin' ORDER BY u.created_at DESC"
+        ).bind(new Date().toISOString()).all();
+        return json({ users: result.results || [] }, 200, headers);
+      }
+
+      if (method === "GET" && path === "/api/admin/charts") {
+        const result = await env.DB.prepare(
+          "SELECT c.id, c.title, c.created_at, c.updated_at, u.username FROM charts c JOIN users u ON u.id = c.user_id ORDER BY c.updated_at DESC LIMIT 500"
+        ).all();
+        return json({ charts: result.results || [] }, 200, headers);
+      }
+
+      const userAdminMatch = path.match(/^\\/api\\/admin\\/users\\/([a-f0-9-]{36})$/i);
+      if (userAdminMatch && method === "PATCH") {
+        const targetId = userAdminMatch[1];
+        if (targetId === session.user_id) return json({ error: "cannot_change_own_admin_account" }, 400, headers);
+        const target = await env.DB.prepare("SELECT id, role FROM users WHERE id = ?").bind(targetId).first();
+        if (!target || target.role === "admin") return json({ error: "user_not_found_or_protected" }, 404, headers);
+        const body = await readBody(request, 4096);
+        if (body.role !== "user" && body.role !== "banned") return json({ error: "invalid_role" }, 400, headers);
+        await env.DB.prepare("UPDATE users SET role = ? WHERE id = ?").bind(body.role, targetId).run();
+        if (body.role === "banned") {
+          await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(targetId).run();
+        }
+        return json({ ok: true, role: body.role }, 200, headers);
+      }
+
+      return json({ error: "not_found" }, 404, headers);
+    }
+
     if (method === "GET" && path === "/api/charts") {
       const result = await env.DB.prepare(
         "SELECT id, title, updated_at, created_at FROM charts WHERE user_id = ? ORDER BY updated_at DESC"
