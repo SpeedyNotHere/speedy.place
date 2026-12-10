@@ -1,0 +1,274 @@
+const ORIGIN = "https://speedy.place";
+const COOKIE = "__Host-speedy_session";
+const SESSION_DAYS = 30;
+const PBKDF2_ITERATIONS = 310000;
+const encoder = new TextEncoder();
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
+  });
+}
+
+function cors(request) {
+  const origin = request.headers.get("Origin");
+  if (origin !== ORIGIN) return {};
+  return {
+    "access-control-allow-origin": ORIGIN,
+    "access-control-allow-credentials": "true",
+    "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
+    "access-control-allow-headers": "Content-Type",
+    "vary": "Origin"
+  };
+}
+
+function cookie(value, maxAge) {
+  return `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+}
+
+function clearCookie() {
+  return `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
+}
+
+function validOrigin(request) {
+  return request.headers.get("Origin") === ORIGIN;
+}
+
+function normalizeUsername(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function validUsername(value) {
+  return /^[a-z0-9_]{3,20}$/.test(value);
+}
+
+async function digest(value) {
+  const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return [...new Uint8Array(bytes)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+function randomToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function toBase64(bytes) {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+}
+
+function fromBase64(value) {
+  return Uint8Array.from(atob(value), c => c.charCodeAt(0));
+}
+
+async function hashPassword(password, salt = crypto.getRandomValues(new Uint8Array(16))) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+    key,
+    256
+  );
+  return `pbkdf2-sha256$${PBKDF2_ITERATIONS}$${toBase64(salt)}$${toBase64(bits)}`;
+}
+
+async function verifyPassword(password, stored) {
+  const [algorithm, iterations, saltText, expectedText] = String(stored || "").split("$");
+  if (algorithm !== "pbkdf2-sha256" || Number(iterations) !== PBKDF2_ITERATIONS || !saltText || !expectedText) return false;
+  const actual = fromBase64((await hashPassword(password, fromBase64(saltText))).split("$")[3]);
+  const expected = fromBase64(expectedText);
+  if (actual.length !== expected.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < actual.length; i++) mismatch |= actual[i] ^ expected[i];
+  return mismatch === 0;
+}
+
+async function readBody(request, maxBytes = 1_100_000) {
+  const raw = await request.text();
+  if (encoder.encode(raw).length > maxBytes) throw new Error("request_too_large");
+  try { return JSON.parse(raw || "{}"); } catch { throw new Error("invalid_json"); }
+}
+
+async function createSession(db, userId, role) {
+  const token = randomToken();
+  const tokenHash = await digest(token);
+  const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
+  await db.prepare("INSERT INTO sessions (token_hash, user_id, role, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(tokenHash, userId, role, expires, new Date().toISOString()).run();
+  return token;
+}
+
+async function getSession(request, db) {
+  const raw = request.headers.get("Cookie") || "";
+  const match = raw.match(new RegExp("(?:^|;\\s*)" + COOKIE + "=([^;]+)"));
+  if (!match) return null;
+  const tokenHash = await digest(match[1]);
+  const row = await db.prepare(
+    "SELECT s.user_id, s.role, u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
+  ).bind(tokenHash, new Date().toISOString()).first();
+  return row || null;
+}
+
+async function requireSession(request, env) {
+  return getSession(request, env.DB);
+}
+
+async function handle(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method;
+  const headers = cors(request);
+
+  if (method === "OPTIONS") {
+    if (!validOrigin(request)) return new Response(null, { status: 403 });
+    return new Response(null, { status: 204, headers });
+  }
+  if (request.headers.get("Origin") !== ORIGIN) return json({ error: "origin_not_allowed" }, 403, headers);
+
+  try {
+    if (method === "GET" && path === "/api/health") return json({ ok: true, service: "speedy-chart-accounts" }, 200, headers);
+
+    if (method === "POST" && path === "/api/register") {
+      if (!validOrigin(request)) return json({ error: "origin_not_allowed" }, 403, headers);
+      const body = await readBody(request, 4096);
+      const username = normalizeUsername(body.username);
+      const password = String(body.password || "");
+      if (!validUsername(username)) return json({ error: "username_must_be_3_to_20_characters_using_letters_numbers_or_underscores" }, 400, headers);
+      if (username === "admin") return json({ error: "username_unavailable" }, 409, headers);
+      if (password.length < 10 || password.length > 128) return json({ error: "password_must_be_10_to_128_characters" }, 400, headers);
+      const exists = await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
+      if (exists) return json({ error: "username_unavailable" }, 409, headers);
+      const id = crypto.randomUUID();
+      const passwordHash = await hashPassword(password);
+      await env.DB.prepare("INSERT INTO users (id, username, password_hash, role, created_at) VALUES (?, ?, ?, 'user', ?)")
+        .bind(id, username, passwordHash, new Date().toISOString()).run();
+      const token = await createSession(env.DB, id, "user");
+      return json({ user: { id, username, role: "user" } }, 201, { ...headers, "set-cookie": cookie(token, SESSION_DAYS * 86400) });
+    }
+
+    if (method === "POST" && (path === "/api/login" || path === "/api/admin/login")) {
+      const body = await readBody(request, 4096);
+      const username = normalizeUsername(body.username);
+      const password = String(body.password || "");
+      const isAdminLogin = path === "/api/admin/login";
+      if (isAdminLogin) {
+        const expectedUsername = normalizeUsername(env.ADMIN_USERNAME || "admin");
+        if (!env.SPEEDY_ADMIN_KEY || username !== expectedUsername || !password) {
+          return json({ error: "invalid_credentials" }, 401, headers);
+        }
+        const suppliedHash = await digest(password);
+        const expectedHash = await digest(env.SPEEDY_ADMIN_KEY);
+        if (suppliedHash.length !== expectedHash.length) return json({ error: "invalid_credentials" }, 401, headers);
+        let mismatch = 0;
+        for (let i = 0; i < suppliedHash.length; i++) mismatch |= suppliedHash.charCodeAt(i) ^ expectedHash.charCodeAt(i);
+        if (mismatch !== 0) return json({ error: "invalid_credentials" }, 401, headers);
+        let admin = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?").bind(expectedUsername).first();
+        if (!admin) {
+          const id = crypto.randomUUID();
+          await env.DB.prepare("INSERT INTO users (id, username, password_hash, role, created_at) VALUES (?, ?, '', 'admin', ?)")
+            .bind(id, expectedUsername, new Date().toISOString()).run();
+          admin = { id, username: expectedUsername };
+        } else {
+          await env.DB.prepare("UPDATE users SET role = 'admin' WHERE id = ?").bind(admin.id).run();
+        }
+        await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(admin.id).run();
+        const token = await createSession(env.DB, admin.id, "admin");
+        return json({ user: { id: admin.id, username: admin.username, role: "admin" } }, 200, { ...headers, "set-cookie": cookie(token, SESSION_DAYS * 86400) });
+      }
+      const user = await env.DB.prepare("SELECT id, username, password_hash, role FROM users WHERE username = ?").bind(username).first();
+      if (!user || user.role !== "user" || !(await verifyPassword(password, user.password_hash))) {
+        return json({ error: "invalid_credentials" }, 401, headers);
+      }
+      const token = await createSession(env.DB, user.id, "user");
+      return json({ user: { id: user.id, username: user.username, role: "user" } }, 200, { ...headers, "set-cookie": cookie(token, SESSION_DAYS * 86400) });
+    }
+
+    if (method === "POST" && path === "/api/logout") {
+      const session = await getSession(request, env.DB);
+      if (session) {
+        const raw = request.headers.get("Cookie") || "";
+        const match = raw.match(new RegExp("(?:^|;\\s*)" + COOKIE + "=([^;]+)"));
+        if (match) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await digest(match[1])).run();
+      }
+      return json({ ok: true }, 200, { ...headers, "set-cookie": clearCookie() });
+    }
+
+    if (method === "GET" && path === "/api/me") {
+      const session = await requireSession(request, env);
+      return json({ user: session ? { id: session.user_id, username: session.username, role: session.role } : null }, 200, headers);
+    }
+
+    const session = await requireSession(request, env);
+    if (!session) return json({ error: "authentication_required" }, 401, headers);
+
+    if (method === "GET" && path === "/api/charts") {
+      const result = await env.DB.prepare(
+        "SELECT id, title, updated_at, created_at FROM charts WHERE user_id = ? ORDER BY updated_at DESC"
+      ).bind(session.user_id).all();
+      return json({ charts: result.results || [] }, 200, headers);
+    }
+
+    if (method === "POST" && path === "/api/charts") {
+      const body = await readBody(request);
+      const title = String(body.title || "untitled chart").trim().slice(0, 100) || "untitled chart";
+      const document = JSON.stringify(body.document ?? {});
+      if (encoder.encode(document).length > 900000) return json({ error: "chart_too_large" }, 413, headers);
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      await env.DB.prepare("INSERT INTO charts (id, user_id, title, document_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(id, session.user_id, title, document, now, now).run();
+      await env.DB.prepare("INSERT INTO chart_revisions (id, chart_id, user_id, document_json, created_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(crypto.randomUUID(), id, session.user_id, document, now).run();
+      return json({ chart: { id, title, document: body.document ?? {}, created_at: now, updated_at: now } }, 201, headers);
+    }
+
+    const chartMatch = path.match(/^\/api\/charts\/([a-f0-9-]{36})(?:\/(revisions))?$/i);
+    if (chartMatch) {
+      const chartId = chartMatch[1];
+      const chart = await env.DB.prepare("SELECT id, user_id, title, document_json, created_at, updated_at FROM charts WHERE id = ? AND user_id = ?")
+        .bind(chartId, session.user_id).first();
+      if (!chart) return json({ error: "chart_not_found" }, 404, headers);
+
+      if (chartMatch[2] === "revisions" && method === "GET") {
+        const result = await env.DB.prepare("SELECT id, created_at FROM chart_revisions WHERE chart_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 50")
+          .bind(chartId, session.user_id).all();
+        return json({ revisions: result.results || [] }, 200, headers);
+      }
+
+      if (method === "GET") return json({ chart: { ...chart, document: JSON.parse(chart.document_json) } }, 200, headers);
+
+      if (method === "PUT") {
+        const body = await readBody(request);
+        const title = String(body.title ?? chart.title).trim().slice(0, 100) || "untitled chart";
+        const document = JSON.stringify(body.document ?? JSON.parse(chart.document_json));
+        if (encoder.encode(document).length > 900000) return json({ error: "chart_too_large" }, 413, headers);
+        const now = new Date().toISOString();
+        await env.DB.prepare("UPDATE charts SET title = ?, document_json = ?, updated_at = ? WHERE id = ? AND user_id = ?")
+          .bind(title, document, now, chartId, session.user_id).run();
+        await env.DB.prepare("INSERT INTO chart_revisions (id, chart_id, user_id, document_json, created_at) VALUES (?, ?, ?, ?, ?)")
+          .bind(crypto.randomUUID(), chartId, session.user_id, document, now).run();
+        await env.DB.prepare("DELETE FROM chart_revisions WHERE chart_id = ? AND user_id = ? AND id NOT IN (SELECT id FROM chart_revisions WHERE chart_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 50)")
+          .bind(chartId, session.user_id, chartId, session.user_id).run();
+        return json({ ok: true, updated_at: now }, 200, headers);
+      }
+
+      if (method === "DELETE") {
+        await env.DB.prepare("DELETE FROM chart_revisions WHERE chart_id = ? AND user_id = ?").bind(chartId, session.user_id).run();
+        await env.DB.prepare("DELETE FROM charts WHERE id = ? AND user_id = ?").bind(chartId, session.user_id).run();
+        return json({ ok: true }, 200, headers);
+      }
+    }
+
+    return json({ error: "not_found" }, 404, headers);
+  } catch (error) {
+    const message = error && error.message;
+    if (message === "request_too_large") return json({ error: "request_too_large" }, 413, headers);
+    if (message === "invalid_json") return json({ error: "invalid_json" }, 400, headers);
+    return json({ error: "internal_error" }, 500, headers);
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    return handle(request, env);
+  }
+};
