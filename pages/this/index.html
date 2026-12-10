@@ -227,7 +227,7 @@
     .editor-tool-divider{height:1px;background:#34435e;margin:3px 0}
     .editor-tool-rail .editor-zoom-tools{display:grid;gap:4px;margin:0;white-space:normal}
     .editor-tool-rail .editor-zoom-tools label{display:grid;gap:4px}
-    .editor-tool-rail .editor-zoom-tools input{width:100%;max-width:100%;transform:rotate(-90deg);transform-origin:center;margin:34px 0;width:55px;align-self:center}
+    .editor-tool-rail .editor-zoom-tools input{width:120px;max-width:none;transform:rotate(-90deg);transform-origin:center;margin:66px 0;align-self:center}
     .editor-tool-rail .editor-zoom-tools span{text-align:center}
     .editor-timeline-column{min-width:0;min-height:0}
     .editor-note-sidebar{display:flex;flex-direction:column;gap:9px;max-height:100%;overflow:auto}
@@ -316,6 +316,52 @@
     .editor-shell:fullscreen .editor-timeline-column,.editor-shell.editor-fullscreen .editor-timeline-column{display:flex;min-height:0;height:100%}
     .editor-shell:fullscreen .chart-scroll,.editor-shell.editor-fullscreen .chart-scroll{flex:1;height:auto;min-height:0}
     @media(max-width:850px){.editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:34px minmax(0,1fr) 150px}.editor-shell:fullscreen .editor-ribbon-tabs,.editor-shell.editor-fullscreen .editor-ribbon-tabs{flex-wrap:wrap}}
+
+    /* fullscreen player */
+    #player-fullscreen-toggle{position:absolute;z-index:60;top:10px;right:10px;padding:6px 9px;border:1px solid #52698b;border-radius:7px;background:#101a2bdd;color:#e8efff;font:700 10px "Segoe UI",system-ui;cursor:pointer;opacity:.72;transition:opacity .15s}
+    #player-fullscreen-toggle:hover{opacity:1;background:#1b2d49}
+    .game-shell:fullscreen,.game-shell.player-fullscreen{position:fixed;inset:0;z-index:100000;width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;overflow:hidden;background:#0c0f18}
+    .game-shell:fullscreen .stage,.game-shell.player-fullscreen .stage{height:auto;min-height:0;flex:1 1 0;width:100%;overflow:hidden}
+    .game-shell:fullscreen .hud,.game-shell.player-fullscreen .hud{flex:0 0 auto;padding:7px 14px}
+    .game-shell:fullscreen .progress-wrap,.game-shell.player-fullscreen .progress-wrap{flex:0 0 auto;padding:0 14px 6px}
+    .game-shell:fullscreen .mobile-keys,.game-shell.player-fullscreen .mobile-keys{flex:0 0 auto}
+    .game-shell:fullscreen .bottomline,.game-shell.player-fullscreen .bottomline{flex:0 0 auto}
+    /* make the compact editor layout the default outside fullscreen too */
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-head{margin:2px 0 4px;gap:6px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-head h2{font-size:13px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-head p{font-size:9px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-settings-grid{display:flex;gap:4px;margin:2px 0 3px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-settings-grid .editor-section{display:flex;align-items:center;gap:6px;flex:1;min-width:0;padding:3px 5px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-section h3{margin:0;white-space:nowrap;font-size:8px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-tools{gap:4px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-tools label{font-size:8px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-tools input,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-tools select{padding:3px 5px;font-size:10px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px;margin:2px 0 3px;padding:3px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-tabs{gap:2px;padding-bottom:2px;flex-wrap:nowrap}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-tab{padding:3px 6px;font-size:8px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-panels{min-height:0}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-group{min-height:0;padding:2px 3px;gap:3px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-label{display:none}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-buttons{gap:3px;flex-wrap:nowrap;overflow-x:auto}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-buttons button{padding:3px 6px;font-size:8px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:40px minmax(0,1fr) 175px;gap:5px;margin-top:3px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-type-buttons{grid-template-columns:minmax(0,1fr);gap:4px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-type-tool{flex-direction:row;justify-content:flex-start;gap:7px;padding:5px 7px!important}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-type-tool .tool-glyph{width:18px;font-size:16px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-type-tool small{font-size:9px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-scroll{height:min(68vh,760px);min-height:390px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-note-sidebar{gap:5px;padding:5px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-type-palette,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-property-panel{padding:5px;gap:5px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-tool-rail .editor-zoom-tools input{width:120px;margin:66px 0}
+    .editor-shell:fullscreen .editor-tool-rail .editor-zoom-tools input,.editor-shell.editor-fullscreen .editor-tool-rail .editor-zoom-tools input{width:120px;margin:66px 0}
+    .editor-shell:fullscreen #chart-editor-page,.editor-shell.editor-fullscreen #chart-editor-page{flex:1 1 auto;min-height:0;overflow:hidden}
+    .editor-shell:fullscreen #chart-editor-page > .chart-editor-workspace,.editor-shell.editor-fullscreen #chart-editor-page > .chart-editor-workspace{flex:1 1 0;min-height:0;margin-top:2px}
+    .editor-shell:fullscreen #chart-editor-page > .editor-footer,.editor-shell.editor-fullscreen #chart-editor-page > .editor-footer{flex:0 0 auto}
+    .editor-shell:fullscreen #chart-editor-page > .chart-editor-workspace .editor-timeline-column,.editor-shell.editor-fullscreen #chart-editor-page > .chart-editor-workspace .editor-timeline-column{display:flex;min-height:0;height:100%}
+    .editor-shell:fullscreen #chart-editor-page > .chart-editor-workspace .chart-scroll,.editor-shell.editor-fullscreen #chart-editor-page > .chart-editor-workspace .chart-scroll{flex:1;height:100%;min-height:0}
+    .chart-beat-line{position:absolute;left:0;right:0;height:1px;transform:translateY(-.5px);background:#9eb0ca66;pointer-events:none;z-index:1}
+    .chart-beat-line.major{height:2px;background:#c4d5edaa;transform:translateY(-1px)}
+    @media(max-width:850px){.editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:36px minmax(0,1fr) 150px}}
 
     @media(max-width:900px){.chart-editor-workspace{grid-template-columns:44px minmax(0,1fr)}.editor-note-sidebar{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-height:none;overflow:visible}.note-type-buttons{grid-template-columns:repeat(5,minmax(0,1fr))}.editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:44px minmax(0,1fr)}}
     @media(max-width:600px){.editor-note-sidebar{grid-template-columns:1fr}.editor-shell:fullscreen .editor-settings-grid,.editor-shell.editor-fullscreen .editor-settings-grid{grid-template-columns:1fr;overflow:auto;max-height:27vh}.editor-shell:fullscreen .editor-actions,.editor-shell.editor-fullscreen .editor-actions{max-height:26vh;overflow:auto}}
@@ -522,6 +568,7 @@
             <button type="button" class="overlay-home" id="overlay-home" hidden>home menu</button>
           </div>
         </div>
+        <button type="button" id="player-fullscreen-toggle" title="fullscreen player" aria-pressed="false">⛶ fullscreen</button>
       </div>
       <div class="mobile-keys" aria-label="touch controls">
         <button type="button" data-lane="0">Z</button>
@@ -684,6 +731,24 @@ const blockGameContextMenu = event => {
     }
   };
   stage.addEventListener("contextmenu", blockGameContextMenu, true);
+  const playerFullscreenShell=document.querySelector(".game-shell"),playerFullscreenButton=document.getElementById("player-fullscreen-toggle");
+  function syncPlayerFullscreen(){
+    const active=document.fullscreenElement===playerFullscreenShell||playerFullscreenShell.classList.contains("player-fullscreen");
+    playerFullscreenButton.textContent=active?"⛶ exit fullscreen":"⛶ fullscreen";
+    playerFullscreenButton.setAttribute("aria-pressed",String(active));
+    requestAnimationFrame(resize);
+  }
+  playerFullscreenButton.addEventListener("click",async()=>{
+    if(document.fullscreenElement===playerFullscreenShell){await document.exitFullscreen();return;}
+    if(playerFullscreenShell.classList.contains("player-fullscreen")){playerFullscreenShell.classList.remove("player-fullscreen");syncPlayerFullscreen();return;}
+    if(playerFullscreenShell.requestFullscreen){
+      try{await playerFullscreenShell.requestFullscreen();}catch(_){playerFullscreenShell.classList.add("player-fullscreen");syncPlayerFullscreen();}
+    }else{playerFullscreenShell.classList.add("player-fullscreen");syncPlayerFullscreen();}
+  });
+  document.addEventListener("fullscreenchange",()=>{
+    playerFullscreenShell.classList.toggle("player-fullscreen",document.fullscreenElement===playerFullscreenShell);
+    syncPlayerFullscreen();
+  });
   canvas.addEventListener("contextmenu", blockGameContextMenu, true);
   document.addEventListener("contextmenu", blockGameContextMenu, true);
   const scoreEl = document.getElementById("score");
@@ -2083,6 +2148,15 @@ const blockGameContextMenu = event => {
     editorPreviewPlayhead.className="chart-playhead";
     editor.timeline.appendChild(editorPreviewPlayhead);
   }
+  function editorAppendBeatGuides(target,height,beatPx,totalBeats){
+    const spacing=beatPx<8?4:beatPx<14?2:1;
+    for(let beat=0;beat<=totalBeats;beat+=spacing){
+      const line=document.createElement("div");
+      line.className="chart-beat-line"+(beat%4===0?" major":"");
+      line.style.top=Math.round(height-12-beat*beatPx)+"px";
+      target.appendChild(line);
+    }
+  }
   function editorDraw(){
     const timeline=editor.timeline;if(!timeline)return;
     const totalBeats=editorSongBeats(),height=editorTimelineHeight(),beatPx=editorBeatPx();
@@ -2093,17 +2167,10 @@ const blockGameContextMenu = event => {
     for(let col=0;col<5;col++){
       const bg=document.createElement("div");bg.className="chart-column";bg.style.left=(col*20)+"%";timeline.appendChild(bg);
     }
-    // Render beat guides as one repeating background instead of hundreds of DOM nodes.
-    const beatLine=Math.max(1,beatPx);
-    timeline.style.backgroundImage=editorMode==="effects"?"none":"repeating-linear-gradient(to top, transparent 0px, transparent "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+beatLine+"px)";
-    timeline.style.backgroundPosition="left bottom";
+    timeline.style.backgroundImage="none";
     timeline.classList.toggle("effects-onion",editorMode==="effects");
     timeline.classList.toggle("effects-note-mode",editorMode==="effects"&&editorEffectsNoteMode);
-    if(editorMode==="effects"){
-      const beatOverlay=document.createElement("div");beatOverlay.className="chart-beat-overlay";
-      beatOverlay.style.backgroundImage="repeating-linear-gradient(to top, transparent 0px, transparent "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+Math.max(0,beatLine-1)+"px, rgba(131,149,179,.33) "+beatLine+"px)";
-      beatOverlay.style.backgroundPosition="left bottom";timeline.appendChild(beatOverlay);
-    }
+    editorAppendBeatGuides(timeline,height,beatPx,totalBeats);
     editorNotes.forEach((note,index)=>{
       const selected=index===editorSelected||editorSelection.has(index),beat=Math.max(0,Number(note.beat)||0);
       if(note.type==="start"){
