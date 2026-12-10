@@ -254,6 +254,41 @@
     .editor-shell:fullscreen .editor-note-sidebar,.editor-shell.editor-fullscreen .editor-note-sidebar{max-height:100%;overflow:auto}
     .editor-shell:fullscreen .editor-footer,.editor-shell.editor-fullscreen .editor-footer{flex:0 0 auto;margin-top:5px}
     .editor-shell:fullscreen .editor-tool-rail,.editor-shell.editor-fullscreen .editor-tool-rail{justify-content:flex-start}
+    /* compact fullscreen workspace: keep the timeline dominant */
+    .editor-shell:fullscreen,.editor-shell.editor-fullscreen{padding:6px;gap:0}
+    .editor-shell:fullscreen .editor-head,.editor-shell.editor-fullscreen .editor-head{min-height:25px;margin:0 0 4px;gap:6px}
+    .editor-shell:fullscreen .editor-head h2,.editor-shell.editor-fullscreen .editor-head h2{font-size:13px;line-height:1.2}
+    .editor-shell:fullscreen .editor-head p,.editor-shell.editor-fullscreen .editor-head p{font-size:9px;line-height:1.2;margin-top:1px}
+    .editor-shell:fullscreen .editor-head button,.editor-shell.editor-fullscreen .editor-head button{padding:4px 7px;font-size:10px}
+    .editor-shell:fullscreen .editor-settings-grid,.editor-shell.editor-fullscreen .editor-settings-grid{display:flex;gap:5px;margin:2px 0 4px}
+    .editor-shell:fullscreen .editor-settings-grid .editor-section,.editor-shell.editor-fullscreen .editor-settings-grid .editor-section{display:flex;align-items:center;gap:7px;padding:3px 6px;flex:1;min-width:0}
+    .editor-shell:fullscreen .editor-section h3,.editor-shell.editor-fullscreen .editor-section h3{font-size:8px;margin:0;white-space:nowrap}
+    .editor-shell:fullscreen .editor-tools,.editor-shell.editor-fullscreen .editor-tools{gap:5px;align-items:center}
+    .editor-shell:fullscreen .editor-tools label,.editor-shell.editor-fullscreen .editor-tools label{display:flex;align-items:center;gap:4px;font-size:8px;white-space:nowrap}
+    .editor-shell:fullscreen .editor-tools input,.editor-shell:fullscreen .editor-tools select,.editor-shell.editor-fullscreen .editor-tools input,.editor-shell.editor-fullscreen .editor-tools select{padding:3px 5px;font-size:10px;max-width:135px}
+    .editor-shell:fullscreen .editor-tools input[type=file],.editor-shell.editor-fullscreen .editor-tools input[type=file]{max-width:115px}
+    .editor-shell:fullscreen .editor-actions,.editor-shell.editor-fullscreen .editor-actions{margin:2px 0 4px;padding:3px;gap:3px}
+    .editor-shell:fullscreen .editor-ribbon-tabs,.editor-shell.editor-fullscreen .editor-ribbon-tabs{gap:3px;padding-bottom:3px}
+    .editor-shell:fullscreen .editor-ribbon-tab,.editor-shell.editor-fullscreen .editor-ribbon-tab{padding:3px 7px;font-size:9px}
+    .editor-shell:fullscreen .editor-ribbon-panels,.editor-shell.editor-fullscreen .editor-ribbon-panels{min-height:0}
+    .editor-shell:fullscreen .editor-ribbon-group,.editor-shell.editor-fullscreen .editor-ribbon-group{min-height:0;padding:3px 4px;gap:2px}
+    .editor-shell:fullscreen .editor-ribbon-label,.editor-shell.editor-fullscreen .editor-ribbon-label{display:none}
+    .editor-shell:fullscreen .editor-ribbon-buttons,.editor-shell.editor-fullscreen .editor-ribbon-buttons{gap:4px}
+    .editor-shell:fullscreen .editor-ribbon-buttons button,.editor-shell.editor-fullscreen .editor-ribbon-buttons button{padding:4px 7px;font-size:9px}
+    .editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:40px minmax(0,1fr) 185px;gap:5px;flex:1;min-height:0;margin-top:2px}
+    .editor-shell:fullscreen .editor-tool-rail,.editor-shell.editor-fullscreen .editor-tool-rail{padding:4px;gap:4px}
+    .editor-shell:fullscreen .editor-note-sidebar,.editor-shell.editor-fullscreen .editor-note-sidebar{padding:5px;gap:5px}
+    .editor-shell:fullscreen .note-type-palette,.editor-shell:fullscreen .note-property-panel,.editor-shell.editor-fullscreen .note-type-palette,.editor-shell.editor-fullscreen .note-property-panel{padding:5px;gap:5px}
+    .editor-shell:fullscreen .note-type-buttons,.editor-shell.editor-fullscreen .note-type-buttons{gap:3px;margin-top:4px}
+    .editor-shell:fullscreen .note-type-tool,.editor-shell.editor-fullscreen .note-type-tool{padding:5px 1px!important}
+    .editor-shell:fullscreen .note-type-tool .tool-glyph,.editor-shell.editor-fullscreen .note-type-tool .tool-glyph{font-size:15px}
+    .editor-shell:fullscreen .note-type-tool small,.editor-shell.editor-fullscreen .note-type-tool small{font-size:8px}
+    .editor-shell:fullscreen .note-property-control,.editor-shell.editor-fullscreen .note-property-control{font-size:9px;gap:2px}
+    .editor-shell:fullscreen .note-property-control input,.editor-shell:fullscreen .note-property-control select,.editor-shell.editor-fullscreen .note-property-control input,.editor-shell.editor-fullscreen .note-property-control select{padding:4px;font-size:10px}
+    .editor-shell:fullscreen .editor-footer,.editor-shell.editor-fullscreen .editor-footer{margin-top:3px;font-size:9px}
+    .editor-shell:fullscreen .chart-scroll,.editor-shell.editor-fullscreen .chart-scroll{height:100%;min-height:0}
+    @media(max-width:850px){.editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:36px minmax(0,1fr) 155px}}
+
     @media(max-width:900px){.chart-editor-workspace{grid-template-columns:44px minmax(0,1fr)}.editor-note-sidebar{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-height:none;overflow:visible}.note-type-buttons{grid-template-columns:repeat(5,minmax(0,1fr))}.editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:44px minmax(0,1fr)}}
     @media(max-width:600px){.editor-note-sidebar{grid-template-columns:1fr}.editor-shell:fullscreen .editor-settings-grid,.editor-shell.editor-fullscreen .editor-settings-grid{grid-template-columns:1fr;overflow:auto;max-height:27vh}.editor-shell:fullscreen .editor-actions,.editor-shell.editor-fullscreen .editor-actions{max-height:26vh;overflow:auto}}
 
