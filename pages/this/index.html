@@ -2838,8 +2838,8 @@ const blockGameContextMenu = event => {
     if(type==="slide")note.pathPositions=Array(EDITOR_PATH_POINTS).fill(lane);
     if(type==="start"){const oldStart=editorNotes.findIndex(n=>n.type==="start");if(oldStart>=0){editorHistoryPush();editorNotes.splice(oldStart,1);}}
     const existing=editorNotes.findIndex(n=>Math.abs(n.beat-beat)<.0001&&n.lane===lane);
-    if(existing>=0){editorSelected=existing;editorDraw();editorSetStatus("note already exists here · selected it.");return;}
-    editorHistoryPush();editorNotes.push(note);editorSort();editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();
+    if(existing>=0){editorSelected=existing;editorSelection=new Set([existing]);editorDraw();editorSetStatus("note already exists here · selected it.");return;}
+    editorHistoryPush();editorNotes.push(note);editorSort();editorSelected=editorNotes.indexOf(note);editorSelection=new Set([editorSelected]);editorDraw();editorSaveLocal();
     editorSetStatus(type+" placed · beat "+(beat+1).toFixed(2));
   }
   editor.timeline.addEventListener("contextmenu",event=>{const el=event.target.closest("[data-note-index]");if(!el)return;event.preventDefault();event.stopPropagation();const index=Number(el.dataset.noteIndex),note=editorNotes[index];if(!note)return;editorSelected=index;editorSelection.clear();editorSelection.add(index);editorDraw();editorShowNoteMenu(note,index,event.clientX,event.clientY);});
@@ -3001,7 +3001,7 @@ const blockGameContextMenu = event => {
     const target=event.target.closest("[data-note-index]");
     if(target){
       const index=Number(target.dataset.noteIndex);
-      if(editorMode==="erase"){event.preventDefault();editorSelected=index;editorRemoveSelected();return;}
+      if(editorMode==="erase"){event.preventDefault();editorSelected=index;editorSelection=new Set([index]);editorRemoveSelected();return;}
       if(editorMode!=="cursor")return;
       const handle=event.target.closest("[data-path-point],[data-slide-duration],[data-hold-length]");
       editorStartDrag(event,handle,index);return;
