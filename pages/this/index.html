@@ -3576,10 +3576,21 @@ const blockGameContextMenu = event => {
     const effect=editorEffects[editorEffectSelected];
     if(!effect){editorSetStatus("select an effect first.");return;}
     editorHistoryPush();
-    if(section==="intro"){effect.curve[0].v=0;effect.curve[1].v=0;}
-    else{const end=effect.type==="background"?1:0;effect.curve[5].v=end;effect.curve[6].v=end;}
+    const curve=effect.curve;
+    const ending=effect.type==="background"?1:0;
+    const setLine=(firstIndex,lastIndex,firstValue,lastValue)=>{
+      const firstT=firstIndex<0?0:curve[firstIndex].t;
+      const lastT=lastIndex>=curve.length?1:curve[lastIndex].t;
+      for(let i=Math.max(0,firstIndex);i<Math.min(curve.length,lastIndex);i++){
+        const u=(curve[i].t-firstT)/Math.max(.000001,lastT-firstT);
+        curve[i].v=clampEditor(firstValue+(lastValue-firstValue)*u,0,1);
+      }
+    };
+    if(section==="intro")setLine(0,2,0,curve[2].v);
+    else if(section==="middle")setLine(2,5,curve[1].v,curve[5].v);
+    else setLine(5,curve.length,curve[4].v,ending);
     editorDraw();
-    editorSetStatus(section==="intro"?"intro flattened at zero intensity.":"outro flattened at its ending intensity.");
+    editorSetStatus(section==="intro"?"intro subdots aligned into a straight line.":section==="middle"?"execution subdots aligned into a straight line.":"outro subdots aligned into a straight line.");
   }
   document.getElementById("effect-sharp-start").addEventListener("click",()=>{
     const effect=editorEffects[editorEffectSelected];
@@ -3600,14 +3611,7 @@ const blockGameContextMenu = event => {
     editorHistoryPush();effect.linearEnd=true;editorDraw();editorSetStatus("linear end enabled · straight diagonal fade.");
   });
   document.getElementById("effect-flat-intro").addEventListener("click",()=>editorFlattenEffectSection("intro"));
-  document.getElementById("effect-flat-middle").addEventListener("click",()=>{
-    const effect=editorEffects[editorEffectSelected];
-    if(!effect){editorSetStatus("select an effect first.");return;}
-    editorHistoryPush();
-    effect.curve[2].v=effect.curve[3].v;
-    editorDraw();
-    editorSetStatus("curve from the third point to the center peak is now perfectly flat.");
-  });
+  document.getElementById("effect-flat-middle").addEventListener("click",()=>editorFlattenEffectSection("middle"));
   document.getElementById("effect-flat-outro").addEventListener("click",()=>editorFlattenEffectSection("outro"));
 
   document.getElementById("effect-clear").addEventListener("click",()=>{
