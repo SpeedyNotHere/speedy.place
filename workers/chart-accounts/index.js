@@ -1,7 +1,7 @@
 const ORIGIN = "https://speedy.place";
 const COOKIE = "__Host-speedy_session";
 const SESSION_DAYS = 30;
-const PBKDF2_ITERATIONS = 310000;
+const PBKDF2_ITERATIONS = 100000;
 const encoder = new TextEncoder();
 
 function json(data, status = 200, headers = {}) {
@@ -18,7 +18,7 @@ function cors(request) {
     "access-control-allow-origin": ORIGIN,
     "access-control-allow-credentials": "true",
     "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
-    "access-control-allow-headers": "Content-Type",
+    "access-control-allow-headers": "Content-Type, X-File-Name",
     "vary": "Origin"
   };
 }
@@ -238,6 +238,45 @@ async function handle(request, env) {
       const chart = await env.DB.prepare("SELECT id, user_id, title, document_json, created_at, updated_at FROM charts WHERE id = ? AND user_id = ?")
         .bind(chartId, session.user_id).first();
       if (!chart) return json({ error: "chart_not_found" }, 404, headers);
+
+      if (chartMatch[2] === "audio") {
+        if (!env.CHARTS_BUCKET) return json({ error: "r2_binding_missing" }, 503, headers);
+        const key = `users/${session.user_id}/charts/${chartId}/audio`;
+        if (method === "GET") {
+          const object = await env.CHARTS_BUCKET.get(key);
+          if (!object) return json({ error: "audio_not_found" }, 404, headers);
+          const filename = object.customMetadata?.filename || "chart-audio";
+          return new Response(object.body, {
+            status: 200,
+            headers: {
+              ...headers,
+              "content-type": object.httpMetadata?.contentType || "application/octet-stream",
+              "content-length": String(object.size),
+              "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(filename)}`,
+              "cache-control": "private, no-store"
+            }
+          });
+        }
+        if (method === "PUT") {
+          const contentLength = Number(request.headers.get("Content-Length") || 0);
+          const maxAudioBytes = 25 * 1024 * 1024;
+          if (contentLength > maxAudioBytes) return json({ error: "audio_too_large_max_25mb" }, 413, headers);
+          const bytes = await request.arrayBuffer();
+          if (!bytes.byteLength) return json({ error: "audio_empty" }, 400, headers);
+          if (bytes.byteLength > maxAudioBytes) return json({ error: "audio_too_large_max_25mb" }, 413, headers);
+          const contentType = request.headers.get("Content-Type") || "application/octet-stream";
+          const filename = decodeURIComponent(request.headers.get("X-File-Name") || "chart-audio").replace(/[\\/\\r\\n]/g, "_").slice(0, 180);
+          await env.CHARTS_BUCKET.put(key, bytes, {
+            httpMetadata: { contentType },
+            customMetadata: { filename }
+          });
+          return json({ ok: true, size: bytes.byteLength, filename }, 200, headers);
+        }
+        if (method === "DELETE") {
+          await env.CHARTS_BUCKET.delete(key);
+          return json({ ok: true }, 200, headers);
+        }
+      }
 
       if (chartMatch[2] === "revisions" && method === "GET") {
         const result = await env.DB.prepare("SELECT id, created_at FROM chart_revisions WHERE chart_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 50")
