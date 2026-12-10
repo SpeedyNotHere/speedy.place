@@ -237,7 +237,7 @@ async function handle(request, env) {
         return json({ charts: result.results || [] }, 200, headers);
       }
 
-      const userAdminMatch = path.match(/^\\/api\\/admin\\/users\\/([a-f0-9-]{36})$/i);
+      const userAdminMatch = path.match(/^\/api\/admin\/users\/([a-f0-9-]{36})$/i);
       if (userAdminMatch && method === "PATCH") {
         const targetId = userAdminMatch[1];
         if (targetId === session.user_id) return json({ error: "cannot_change_own_admin_account" }, 400, headers);
