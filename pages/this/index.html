@@ -639,6 +639,64 @@
       .chart-launch-choice{min-height:90px}
       .stage{height:70vh;min-height:420px}
     }
+
+    /* slimmer proportions, with more vertical room */
+    body{font-size:12px;line-height:1.6}
+    main{width:min(1000px,calc(100% - 30px));padding:14px 0 26px}
+    .topbar{height:50px}
+    .intro{margin-bottom:12px;gap:10px}
+    h1{font-size:21px;letter-spacing:-.6px}
+    .subtitle,.hint{font-size:10px;line-height:1.6}
+    .game-shell{border-radius:10px}
+    .hud{padding:12px 14px 11px;gap:14px}
+    .hud-label{font-size:8px}
+    .hud-value{font-size:15px;line-height:1.5}
+    #combo{font-size:17px}
+    .progress-wrap{padding:0 14px 11px}
+    .progress-track{height:3px}
+    .progress-meta{font-size:9px;margin-top:7px}
+    .stage{height:min(92vh,980px);min-height:640px}
+    .home-menu,.home-submenu{gap:13px}
+    .home-menu h2,.home-submenu h2{font-size:28px;line-height:1.5}
+    .home-menu p,.home-submenu p{font-size:10px;line-height:1.7}
+    .home-menu button,.home-submenu button{min-width:185px;padding:12px 13px;font-size:11px;line-height:1.6}
+    .home-submenu .menu-choice{width:min(100%,330px)}
+    .home-setting-row{width:min(100%,330px);padding:12px 10px;font-size:10px;line-height:1.6}
+    .chart-launcher{padding:15px 17px;margin-bottom:13px;border-radius:11px}
+    .chart-launcher h2{font-size:21px;line-height:1.6}
+    .chart-launcher p{font-size:10px;line-height:1.7;margin:3px 0 14px}
+    .chart-launcher-actions{gap:9px}
+    .chart-launch-choice{min-height:150px;padding:14px 13px;gap:12px}
+    .chart-launch-choice strong{font-size:13px;line-height:1.7}
+    .chart-launch-choice small{font-size:9px;line-height:1.8}
+    .chart-library-list{max-height:380px;gap:7px}
+    .chart-library-item{min-height:76px;padding:12px 10px;gap:9px}
+    .chart-library-item small{font-size:9px;line-height:1.7}
+    .chart-library-delete{padding:9px 8px;font-size:9px}
+    .chart-launch-form{padding:13px 12px;gap:12px}
+    .chart-launch-form label{font-size:10px;line-height:1.7}
+    .chart-launch-form input{padding:10px 8px;font-size:11px}
+    .chart-launch-form button{padding:10px 10px;font-size:10px}
+    .editor-shell{padding:10px;margin-bottom:14px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen){padding:10px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:40px minmax(0,1fr) 180px;gap:7px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-scroll{height:min(82vh,900px);min-height:620px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-tab{padding:7px 7px;font-size:8px;line-height:1.6}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-buttons button{padding:8px 6px;font-size:8px;line-height:1.6}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-icon-tool,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-type-tool{min-height:48px;padding:10px 4px!important}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-property-control input,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .note-property-control select{min-height:34px;padding:8px 6px}
+    .bottomline{padding:12px 12px;font-size:9px;line-height:1.7}
+    @media(max-width:900px){
+      .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:38px minmax(0,1fr)}
+      .stage{min-height:560px}
+    }
+    @media(max-width:620px){
+      main{width:calc(100% - 16px)}
+      .chart-launch-choice{min-height:125px}
+      .stage{height:88vh;min-height:520px}
+    }
 </style>
 </head>
 <body>
