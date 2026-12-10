@@ -2021,7 +2021,8 @@ const blockGameContextMenu = event => {
     });
     return {data,name:record.name||"music"};
   }
-  let cloudChartId=null,cloudAudioData=null,cloudSyncTimer=null,cloudSyncEnabled=false,cloudInitializedUserId=null,cloudSyncBusy=false;
+  let cloudChartId=null,cloudAudioData=null,cloudSyncTimer=null,cloudSyncEnabled=false,cloudInitializedUserId=null;
+  window.cloudSyncBusy=false;
   function editorCloudSchedule(){
     if(!cloudSyncEnabled||!accountUser)return;
     clearTimeout(cloudSyncTimer);
@@ -2041,8 +2042,8 @@ const blockGameContextMenu = event => {
     if(!response.ok)throw new Error(result.error||("audio_upload_failed_"+response.status));
   }
   async function editorCloudSync(){
-    if(!accountUser||!cloudSyncEnabled||cloudSyncBusy)return;
-    cloudSyncBusy=true;
+    if(!accountUser||!cloudSyncEnabled||window.cloudSyncBusy)return;
+    window.cloudSyncBusy=true;
     try{
       const doc=editorDocument(),audioData=doc.audio?.data||null;
       if(!cloudChartId){
@@ -2061,7 +2062,7 @@ const blockGameContextMenu = event => {
         cloudAudioData=null;
       }
       editorSetStatus("saved to your cloud account · "+new Date().toLocaleTimeString());
-    }finally{cloudSyncBusy=false;}
+    }finally{window.cloudSyncBusy=false;}
   }
   async function editorCloudApply(chart){
     const doc=chart.document||{};
