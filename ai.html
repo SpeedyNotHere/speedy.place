@@ -31,6 +31,20 @@
             font-size: 13px;
         }
 
+        .api-health {
+            margin: -14px 0 22px;
+            color: #888;
+            font-size: 12px;
+        }
+
+        .api-health.online {
+            color: #8bc99a;
+        }
+
+        .api-health.offline {
+            color: #ffaaaa;
+        }
+
         .ai-dot {
             width: 7px;
             height: 7px;
@@ -346,6 +360,10 @@
                 experimental generation · responses may contain fictional information
             </div>
 
+            <div class="api-health" id="api-health" role="status" aria-live="polite">
+                checking API connection...
+            </div>
+
             <section class="ai-stats" aria-label="community AI statistics">
                 <div class="ai-stat">
                     <span class="ai-stat-label">generation</span>
@@ -487,6 +505,71 @@
             };
         }
 
+        async function apiRequest(path, options = {}) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 15000);
+
+            try {
+                const response = await fetch(API + path, {
+                    ...options,
+                    signal: controller.signal
+                });
+
+                let data;
+                try {
+                    data = await response.json();
+                } catch {
+                    throw new Error(
+                        "API returned an unreadable response (HTTP " +
+                        response.status + ")."
+                    );
+                }
+
+                if (!response.ok) {
+                    throw new Error(
+                        "HTTP " + response.status + ": " +
+                        (data.error || response.statusText || "request failed")
+                    );
+                }
+
+                return data;
+            } catch (error) {
+                if (error.name === "AbortError") {
+                    throw new Error("request timed out after 15 seconds.");
+                }
+
+                if (error instanceof TypeError) {
+                    throw new Error(
+                        "could not reach the API. possible causes: network or DNS blocking, " +
+                        "a firewall, or a browser CORS/network failure."
+                    );
+                }
+
+                throw error;
+            } finally {
+                clearTimeout(timeout);
+            }
+        }
+
+        async function checkApiHealth() {
+            const indicator = document.getElementById("api-health");
+
+            try {
+                const data = await apiRequest("/health", {
+                    headers: apiHeaders()
+                });
+
+                indicator.textContent =
+                    "API connection: online" +
+                    (data.status ? " · " + data.status : "");
+                indicator.className = "api-health online";
+            } catch (error) {
+                indicator.textContent = "API connection: " + error.message;
+                indicator.className = "api-health offline";
+                console.error("API health check failed:", error);
+            }
+        }
+
         document.getElementById("year").textContent =
             new Date().getFullYear();
 
@@ -504,12 +587,9 @@
             const reset = document.getElementById("stat-reset");
 
             try {
-                const result = await fetch(API + "/stats", { headers: apiHeaders() });
-                const data = await result.json();
-
-                if (!result.ok) {
-                    throw new Error(data.error || "could not load stats");
-                }
+                const data = await apiRequest("/stats", {
+                    headers: apiHeaders()
+                });
 
                 document.getElementById("stat-generation").textContent =
                     data.generation ?? "—";
@@ -523,11 +603,12 @@
                     data.generation ?? "—";
                 reset.textContent = formatReset(data.next_reset);
             } catch (error) {
-                reset.textContent = "statistics temporarily unavailable";
+                reset.textContent = "statistics unavailable · " + error.message;
                 console.error("stats error:", error);
             }
         }
 
+        checkApiHealth();
         loadStats();
 
         let emptySendClicks = 0;
@@ -555,16 +636,14 @@
             error.textContent = "checking...";
 
             try {
-                const result = await fetch(API + "/unlock", {
+                const data = await apiRequest("/unlock", {
                     method: "POST",
                     headers: apiHeaders(true),
                     body: JSON.stringify({ password })
                 });
 
-                const data = await result.json();
-
-                if (!result.ok || !data.token) {
-                    throw new Error(data.error || "incorrect password");
+                if (!data.token) {
+                    throw new Error("API response did not include an access token.");
                 }
 
                 localStorage.setItem("community_ai_access_token", data.token);
@@ -631,17 +710,11 @@
             const loading = addMessage("thinking...", "ai");
 
             try {
-                const result = await fetch(API + "/chat", {
+                const data = await apiRequest("/chat", {
                     method: "POST",
                     headers: apiHeaders(true),
                     body: JSON.stringify({ message })
                 });
-
-                const data = await result.json();
-
-                if (!result.ok) {
-                    throw new Error(data.error || "request failed");
-                }
 
                 loading.textContent = data.response || "no response received";
                 await loadStats();
@@ -672,17 +745,11 @@
             status.textContent = "submitting...";
 
             try {
-                const result = await fetch(API + "/teach", {
+                const data = await apiRequest("/teach", {
                     method: "POST",
                     headers: apiHeaders(true),
                     body: JSON.stringify({ content })
                 });
-
-                const data = await result.json();
-
-                if (!result.ok) {
-                    throw new Error(data.error || "submission failed");
-                }
 
                 status.textContent =
                     data.status === "already known"
