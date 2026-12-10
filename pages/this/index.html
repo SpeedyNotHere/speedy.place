@@ -464,26 +464,9 @@
       </div>
       <div id="chart-effects-page" hidden>
         <div class="editor-effect-heading"><div><h3>effects studio</h3><p>edit visual events on the same beat timeline as your chart.</p></div><span>beat 1 starts at the bottom</span></div>
-        <section class="editor-section editor-effect-controls" id="editor-effect-controls">
-          <h3>effect settings &amp; timeline</h3>
-          <div class="editor-tools">
-            <label>chart name<input id="effect-chart-name" type="text" value="untitled chart" maxlength="64"></label>
-            <label>BPM<input id="effect-bpm" type="number" min="30" max="300" value="120"></label>
-            <label>offset (sec)<input id="effect-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
-            <button type="button" id="effect-audio">choose music file</button>
-            <label>effect type<select id="chart-effect-kind"><option value="flash">screen flash</option><option value="particles">particle burst</option><option value="background">background change</option><option value="lane-tilt">lane tilt</option><option value="flicker">screen flicker</option><option value="saturation">saturation flash</option></select></label>
-            <label>duration (beats)<input id="chart-effect-duration" type="number" min="0.125" max="64" step="0.125" value="1"></label>
-            <label>color<input id="chart-effect-color" type="color" value="#ffffff"></label>
-            <label>strength / degrees / rate<input id="chart-effect-intensity" type="number" min="-30" max="30" step="0.1" value="0.9"></label>
-            <label>flicker style<select id="chart-effect-pattern"><option value="alternating">alternate white / black</option><option value="white">white</option><option value="black">black</option></select></label>
-            <label>snap<select id="effect-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
-            <label>vertical zoom <input id="effect-zoom" type="range" min="50" max="250" step="10" value="100"></label>
-            <span id="effect-zoom-label">100%</span>
-          </div>
-          <p class="editor-effect-help">click empty timeline space to place an effect. drag the seven curve points horizontally to shape intro, execution, and outro. use chart editing to select and edit notes underneath.</p>
-        </section>
         <div class="editor-actions" role="toolbar" aria-label="effects studio tools">
           <div class="editor-ribbon-tabs" role="tablist" aria-label="effects studio ribbon tabs">
+            <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="song" aria-selected="false">song settings</button>
             <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="history" aria-selected="true">record &amp; history</button>
             <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="edit" aria-selected="false">effect editing</button>
             <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="chart" aria-selected="false">chart editing</button>
@@ -492,6 +475,20 @@
             <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="playback" aria-selected="false">playback</button>
           </div>
           <div class="editor-ribbon-panels">
+            <div class="editor-ribbon-group" data-effect-ribbon-panel="song"><span class="editor-ribbon-label">effect settings &amp; timeline</span><div class="editor-ribbon-buttons song-settings-controls">
+              <label>chart name<input id="effect-chart-name" type="text" value="untitled chart" maxlength="64"></label>
+              <label>BPM<input id="effect-bpm" type="number" min="30" max="300" value="120"></label>
+              <label>offset (sec)<input id="effect-offset" type="number" min="-10" max="10" step="0.001" value="0"></label>
+              <button type="button" id="effect-audio">choose music file</button>
+              <label>effect type<select id="chart-effect-kind"><option value="flash">screen flash</option><option value="particles">particle burst</option><option value="background">background change</option><option value="lane-tilt">lane tilt</option><option value="flicker">screen flicker</option><option value="saturation">saturation flash</option></select></label>
+              <label>duration (beats)<input id="chart-effect-duration" type="number" min="0.125" max="64" step="0.125" value="1"></label>
+              <label>color<input id="chart-effect-color" type="color" value="#ffffff"></label>
+              <label>strength / degrees / rate<input id="chart-effect-intensity" type="number" min="-30" max="30" step="0.1" value="0.9"></label>
+              <label>flicker style<select id="chart-effect-pattern"><option value="alternating">alternate white / black</option><option value="white">white</option><option value="black">black</option></select></label>
+              <label>snap<select id="effect-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
+              <label>vertical zoom<input id="effect-zoom" type="range" min="50" max="250" step="10" value="100"></label>
+              <span id="effect-zoom-label">100%</span>
+            </div><p class="editor-effect-help">click empty timeline space to place an effect. drag the seven curve points horizontally to shape intro, execution, and outro. use chart editing to select and edit notes underneath.</p></div>
             <div class="editor-ribbon-group active" data-effect-ribbon-panel="history"><span class="editor-ribbon-label">record &amp; history</span><div class="editor-ribbon-buttons"><button type="button" id="effect-record" class="primary">record chart</button><button type="button" id="effect-undo" disabled>undo</button><button type="button" id="effect-redo" disabled>redo</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="edit"><span class="editor-ribbon-label">effect editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-delete">delete selected</button><button type="button" id="effect-duplicate">duplicate selected</button><button type="button" id="effect-quantize">quantize selected</button><button type="button" id="effect-sharp-start">instant start</button><button type="button" id="effect-instant-end">instant end</button><button type="button" id="effect-linear-start">linear start</button><button type="button" id="effect-linear-end">linear end</button><button type="button" id="effect-flat-intro">flatten intro</button><button type="button" id="effect-flat-middle">flatten into peak</button><button type="button" id="effect-flat-outro">flatten outro</button><button type="button" id="effect-clear">clear effects</button><button type="button" id="effect-retime">retime to BPM</button><button type="button" id="effect-snapshots">snapshots</button></div></div>
             <div class="editor-ribbon-group" data-effect-ribbon-panel="chart"><span class="editor-ribbon-label">chart editing</span><div class="editor-ribbon-buttons"><button type="button" id="effect-note-mode">select / move chart notes</button><button type="button" id="effect-note-delete">delete selected note</button><button type="button" id="effect-note-duplicate">duplicate selected note</button><button type="button" id="effect-note-quantize">quantize selected notes</button><button type="button" id="effect-note-clear">clear chart</button></div></div>
@@ -1731,14 +1728,7 @@ const blockGameContextMenu = event => {
       ctx.fillStyle="#26334b"; ctx.fillRect(x,y,2,2);
     }
     drawEdgeTriangles();
-    ctx.fillStyle="#141a28"; ctx.fillRect(18,14,width-36,54);
-    ctx.strokeStyle="#27344c"; ctx.lineWidth=1; ctx.strokeRect(18,14,width-36,54);
-    ctx.fillStyle=TEXT; ctx.textAlign="left"; ctx.font="700 15px Segoe UI, sans-serif";
-    ctx.fillText("THREE KEY RHYTHM",34,47);
-    ctx.fillStyle="#71809c";ctx.textAlign="left";ctx.font="600 9px Segoe UI, sans-serif";
-    ctx.fillText("FPS "+fpsValue,34,60);
-    ctx.fillStyle="#a9c9ff"; ctx.textAlign="right"; ctx.font="700 12px Segoe UI, sans-serif";
-    ctx.fillText(`COMBO  ${combo}`,width-34,39);
+    // The page HUD already shows score, combo, and accuracy; keep the playfield free of a duplicate banner.
     ctx.save();
     const tiltCenterX=(fieldLeft+fieldRight)/2,tiltCenterY=(fieldTop+fieldBottom)/2;
     ctx.translate(tiltCenterX,tiltCenterY);ctx.rotate(chartVisual.tilt*Math.PI/180);ctx.translate(-tiltCenterX,-tiltCenterY);
