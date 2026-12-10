@@ -122,10 +122,15 @@ async function handle(request, env) {
     if (!validOrigin(request)) return new Response(null, { status: 403 });
     return new Response(null, { status: 204, headers });
   }
+
+  // The health endpoint is public and may be opened directly in a browser,
+  // where no Origin header is sent. Keep origin checks on all account APIs.
+  if (method === "GET" && path === "/api/health") {
+    return json({ ok: true, service: "speedy-chart-accounts" }, 200, headers);
+  }
   if (request.headers.get("Origin") !== ORIGIN) return json({ error: "origin_not_allowed" }, 403, headers);
 
   try {
-    if (method === "GET" && path === "/api/health") return json({ ok: true, service: "speedy-chart-accounts" }, 200, headers);
 
     if (method === "POST" && path === "/api/register") {
       if (!validOrigin(request)) return json({ error: "origin_not_allowed" }, 403, headers);
