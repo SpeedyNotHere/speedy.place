@@ -2021,6 +2021,113 @@ const blockGameContextMenu = event => {
     });
     return {data,name:record.name||"music"};
   }
+  let cloudChartId=null,cloudAudioData=null,cloudSyncTimer=null,cloudSyncEnabled=false,cloudInitializedUserId=null;
+  function editorCloudSchedule(){
+    if(!cloudSyncEnabled||!accountUser)return;
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer=setTimeout(()=>editorCloudSync().catch(error=>editorSetStatus("cloud save failed: "+(error.message||"unknown error"))),1800);
+  }
+  function editorCloudDocument(doc){
+    return {...doc,audio:doc.audio?.data?{name:doc.audio.name||"music",storage:"r2"}:null};
+  }
+  async function editorCloudUploadAudio(chartId,dataUrl,name){
+    const blob=await (await fetch(dataUrl)).blob();
+    const response=await fetch(accountApi+"/api/charts/"+chartId+"/audio",{
+      method:"PUT",credentials:"include",
+      headers:{"Content-Type":blob.type||"application/octet-stream","X-File-Name":encodeURIComponent(name||"music")},
+      body:blob
+    });
+    const result=await response.json().catch(()=>({error:"invalid_server_response"}));
+    if(!response.ok)throw new Error(result.error||("audio_upload_failed_"+response.status));
+  }
+  async function editorCloudSync(){
+    if(!accountUser||!cloudSyncEnabled||cloudSyncBusy)return;
+    cloudSyncBusy=true;
+    try{
+      const doc=editorDocument(),audioData=doc.audio?.data||null;
+      if(!cloudChartId){
+        const created=await accountRequest("/api/charts",{method:"POST",body:JSON.stringify({title:doc.name,document:editorCloudDocument(doc)})});
+        cloudChartId=created.chart.id;
+        localStorage.setItem("speedyCloudChart:"+accountUser.id,cloudChartId);
+      }else{
+        await accountRequest("/api/charts/"+cloudChartId,{method:"PUT",body:JSON.stringify({title:doc.name,document:editorCloudDocument(doc)})});
+      }
+      if(audioData&&audioData!==cloudAudioData){
+        await editorCloudUploadAudio(cloudChartId,audioData,doc.audio?.name);
+        cloudAudioData=audioData;
+      }else if(!audioData&&cloudAudioData){
+        const response=await fetch(accountApi+"/api/charts/"+cloudChartId+"/audio",{method:"DELETE",credentials:"include"});
+        if(!response.ok)throw new Error("audio_delete_failed_"+response.status);
+        cloudAudioData=null;
+      }
+      editorSetStatus("saved to your cloud account · "+new Date().toLocaleTimeString());
+    }finally{cloudSyncBusy=false;}
+  }
+  async function editorCloudApply(chart){
+    const doc=chart.document||{};
+    editor.name.value=doc.name||chart.title||"untitled chart";
+    editor.bpm.value=doc.bpm||120;editorTimingBpm=Number(doc.bpm)||120;
+    editor.offset.value=doc.offset||0;editorSongDuration=Number(doc.duration)||0;
+    editorNotes=(Array.isArray(doc.notes)?doc.notes:[]).map(n=>({
+      beat:Math.max(0,Number(n.beat)||0),lane:clampEditor(Number(n.lane)||0,0,2),
+      type:["tap","flick","hold","slide","start"].includes(n.type)?n.type:"tap",
+      direction:Number(n.direction)===0?0:Number(n.direction)<0?-1:1,
+      durationBeats:(n.type==="tap"||n.type==="flick"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
+      ...(n.type==="slide"?{pathPositions:Array.isArray(n.pathPositions)?n.pathPositions.slice(0,64):Array(13).fill(Number(n.lane)||0)}:{})
+    }));
+    editorEffects=(Array.isArray(doc.effects)?doc.effects:[]).map(editorNormalizeEffect);
+    editorBookmarks=Array.isArray(doc.bookmarks)?doc.bookmarks.map(mark=>({...mark})):[];
+    editorAudioName=doc.audio?.name||"";editorAudioData=doc.audio?.data||null;cloudAudioData=null;
+    if(doc.audio?.storage==="r2"){
+      const response=await fetch(accountApi+"/api/charts/"+chart.id+"/audio",{credentials:"include"});
+      if(response.ok){
+        const blob=await response.blob();
+        editorAudioData=await new Promise((resolve,reject)=>{
+          const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);
+        });
+        cloudAudioData=editorAudioData;
+      }else if(response.status!==404)throw new Error("audio_download_failed_"+response.status);
+    }
+    editorSort();editorSortEffects();editorSelected=-1;editorEffectSelected=-1;
+    editorBuildVisualizer();editorDraw();
+    await editorSaveLocal();
+    editorDirty=false;
+  }
+  async function editorCloudInitialize(){
+    if(!accountUser||cloudInitializedUserId===accountUser.id)return;
+    cloudInitializedUserId=accountUser.id;cloudSyncEnabled=false;cloudChartId=null;cloudAudioData=null;
+    try{
+      const savedId=localStorage.getItem("speedyCloudChart:"+accountUser.id);
+      let chart=null;
+      if(savedId){
+        try{chart=(await accountRequest("/api/charts/"+savedId,{method:"GET"})).chart;cloudChartId=savedId;}
+        catch(_){localStorage.removeItem("speedyCloudChart:"+accountUser.id);}
+      }
+      if(!chart){
+        const listing=await accountRequest("/api/charts",{method:"GET"});
+        const newest=(listing.charts||[])[0];
+        if(newest){
+          chart=(await accountRequest("/api/charts/"+newest.id,{method:"GET"})).chart;
+          cloudChartId=newest.id;localStorage.setItem("speedyCloudChart:"+accountUser.id,cloudChartId);
+        }
+      }
+      if(chart){
+        await editorCloudApply(chart);
+        editorSetStatus("restored your chart from cloud storage.");
+      }else{
+        const doc=editorDocument();
+        const created=await accountRequest("/api/charts",{method:"POST",body:JSON.stringify({title:doc.name,document:editorCloudDocument(doc)})});
+        cloudChartId=created.chart.id;localStorage.setItem("speedyCloudChart:"+accountUser.id,cloudChartId);
+        if(doc.audio?.data){await editorCloudUploadAudio(cloudChartId,doc.audio.data,doc.audio.name);cloudAudioData=doc.audio.data;}
+        editorSetStatus("cloud chart created · automatic saving is on.");
+      }
+      cloudSyncEnabled=true;
+    }catch(error){
+      cloudSyncEnabled=false;cloudInitializedUserId=null;
+      editorSetStatus("cloud setup failed: "+(error.message||"unknown error"));
+    }
+  }
+
   async function editorSaveLocal(){
     const doc=editorDocument();doc.bookmarks=editorBookmarks.map(mark=>({...mark}));doc.editorView={zoom:editorZoom,scrollTop:editor.scroll.scrollTop,snap:editor.snap.value,duration:editor.duration.value};editorDirty=true;
     const audioData=doc.audio?.data||null;
@@ -2052,6 +2159,7 @@ const blockGameContextMenu = event => {
     }
     try{editorStoreSnapshot(editorSnapshotChart(doc),doc);}
     catch(_){editorSetStatus("chart autosaved, but snapshot storage is full; remove older snapshots to make room.");}
+    editorCloudSchedule();
     return true;
   }
   async function editorRestoreLocal(){
@@ -3433,7 +3541,7 @@ const blockGameContextMenu = event => {
     return data;
   }
   async function accountRefresh(){
-    try{const data=await accountRequest("/api/me",{method:"GET"});accountUser=data.user||null;accountRender();}
+    try{const data=await accountRequest("/api/me",{method:"GET"});accountUser=data.user||null;accountRender();if(accountUser)await editorCloudInitialize();}
     catch(_){accountUser=null;accountRender();}
   }
   accountOpen.addEventListener("click",async()=>{accountModal.hidden=false;accountMessage("checking session…");await accountRefresh();if(accountUser)accountMessage("your account is signed in.","success");else accountMessage("");accountUsername.focus();});
@@ -3449,14 +3557,14 @@ const blockGameContextMenu = event => {
     accountSubmit.disabled=true;accountMessage(accountMode==="register"?"creating account…":"logging in…");
     try{
       const data=await accountRequest(accountMode==="register"?"/api/register":"/api/login",{method:"POST",body:JSON.stringify({username,password})});
-      accountUser=data.user;accountPassword.value="";accountRender();accountMessage("signed in successfully.","success");
+      accountUser=data.user;accountPassword.value="";accountRender();accountMessage("signed in successfully.","success");await editorCloudInitialize();
     }catch(error){const messages={username_unavailable:"that username is already taken.",username_must_be_3_to_20_characters_using_letters_numbers_or_underscores:"username must be 3–20 characters.",password_must_be_10_to_128_characters:"password must be 10–128 characters.",invalid_credentials:"incorrect username or password."};accountMessage(messages[error.message]||error.message.replaceAll("_"," "),"error");}
     finally{accountSubmit.disabled=false;}
   });
   accountPassword.addEventListener("keydown",event=>{if(event.key==="Enter")accountSubmit.click();});
   accountUsername.addEventListener("keydown",event=>{if(event.key==="Enter")accountPassword.focus();});
   document.getElementById("account-logout").addEventListener("click",async()=>{
-    try{await accountRequest("/api/logout",{method:"POST",body:"{}"});accountUser=null;accountRender();accountSetMode("login");accountMessage("you are logged out.","success");}
+    try{await accountRequest("/api/logout",{method:"POST",body:"{}"});accountUser=null;cloudSyncEnabled=false;cloudInitializedUserId=null;cloudChartId=null;cloudAudioData=null;clearTimeout(cloudSyncTimer);accountRender();accountSetMode("login");accountMessage("you are logged out.","success");}
     catch(error){accountMessage(error.message.replaceAll("_"," "),"error");}
   });
   accountSetMode("register");
