@@ -214,6 +214,46 @@
     @media (max-width:650px){.editor-shell{padding:10px}.editor-tools{gap:6px}.editor-tools label{font-size:9px}.chart-scroll{height:62vh;min-height:380px}.editor-actions button{padding:8px;font-size:11px}.editor-zoom-tools input{width:140px}}
 
 
+    .editor-head-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+    .chart-editor-workspace{display:grid;grid-template-columns:48px minmax(0,1fr) 230px;gap:8px;align-items:stretch;margin-top:8px}
+    .editor-tool-rail,.editor-note-sidebar{min-width:0;border:1px solid #2d3b54;border-radius:9px;background:#0b1220;padding:7px}
+    .editor-tool-rail{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+    .tool-rail-label,.note-panel-heading{color:#9eacc5;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+    .editor-icon-tool,.note-type-tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:7px 3px!important;background:#101a2b;color:#b7c7df;border:1px solid #34435e;border-radius:7px;font:700 10px "Segoe UI",system-ui;cursor:pointer}
+    .editor-icon-tool .tool-glyph,.note-type-tool .tool-glyph{font-size:21px;line-height:1.05;font-weight:800}
+    .editor-icon-tool small,.note-type-tool small{font-size:9px;line-height:1.15}
+    .editor-icon-tool.active,.note-type-tool.active{background:#29466b;border-color:#91baff;color:#fff;box-shadow:inset 0 0 0 1px #91baff55}
+    .editor-tool-divider{height:1px;background:#34435e;margin:3px 0}
+    .editor-tool-rail .editor-zoom-tools{display:grid;gap:4px;margin:0;white-space:normal}
+    .editor-tool-rail .editor-zoom-tools label{display:grid;gap:4px}
+    .editor-tool-rail .editor-zoom-tools input{width:100%;max-width:100%;transform:rotate(-90deg);transform-origin:center;margin:34px 0;width:55px;align-self:center}
+    .editor-tool-rail .editor-zoom-tools span{text-align:center}
+    .editor-timeline-column{min-width:0;min-height:0}
+    .editor-note-sidebar{display:flex;flex-direction:column;gap:9px;max-height:100%;overflow:auto}
+    .note-type-palette,.note-property-panel{padding:7px;border:1px solid #2d3b54;border-radius:7px;background:#101827}
+    .note-type-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:7px}
+    .note-type-tool{padding:7px 1px!important}
+    .note-type-tool .tool-glyph{font-size:18px}
+    .note-property-panel{display:grid;gap:7px}
+    .note-prop-empty{margin:0;color:#8296b6;font-size:10px;line-height:1.45}
+    .note-prop-selection{color:#dce8ff;font-size:11px;font-weight:800;padding-bottom:5px;border-bottom:1px solid #34435e}
+    .note-property-control{display:grid;gap:4px;color:#9eacc5;font-size:10px}
+    .note-property-control input,.note-property-control select{box-sizing:border-box;width:100%;min-width:0;padding:6px 7px;background:#0d1422;color:#e8efff;border:1px solid #34435e;border-radius:6px;font:11px "Segoe UI",system-ui}
+    .note-property-control[hidden],#note-prop-controls[hidden]{display:none}
+    .editor-shell:fullscreen,.editor-shell.editor-fullscreen{position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;padding:10px;border:0;border-radius:0;overflow:hidden;background:#080e18;display:flex;flex-direction:column}
+    .editor-shell:fullscreen #chart-editor-page,.editor-shell.editor-fullscreen #chart-editor-page{display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}
+    .editor-shell:fullscreen .editor-settings-grid,.editor-shell.editor-fullscreen .editor-settings-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);flex:0 0 auto}
+    .editor-shell:fullscreen .editor-actions,.editor-shell.editor-fullscreen .editor-actions{flex:0 0 auto;margin:5px 0;padding:6px;gap:5px}
+    .editor-shell:fullscreen .editor-ribbon-panels,.editor-shell.editor-fullscreen .editor-ribbon-panels{min-height:48px}
+    .editor-shell:fullscreen .editor-ribbon-group,.editor-shell.editor-fullscreen .editor-ribbon-group{min-height:44px;gap:4px;padding:2px 5px}
+    .editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:54px minmax(0,1fr) 265px;flex:1;min-height:0;margin-top:5px}
+    .editor-shell:fullscreen .chart-scroll,.editor-shell.editor-fullscreen .chart-scroll{height:100%;min-height:0}
+    .editor-shell:fullscreen .editor-note-sidebar,.editor-shell.editor-fullscreen .editor-note-sidebar{max-height:100%;overflow:auto}
+    .editor-shell:fullscreen .editor-footer,.editor-shell.editor-fullscreen .editor-footer{flex:0 0 auto;margin-top:5px}
+    .editor-shell:fullscreen .editor-tool-rail,.editor-shell.editor-fullscreen .editor-tool-rail{justify-content:flex-start}
+    @media(max-width:900px){.chart-editor-workspace{grid-template-columns:44px minmax(0,1fr)}.editor-note-sidebar{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-height:none;overflow:visible}.note-type-buttons{grid-template-columns:repeat(5,minmax(0,1fr))}.editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:44px minmax(0,1fr)}}
+    @media(max-width:600px){.editor-note-sidebar{grid-template-columns:1fr}.editor-shell:fullscreen .editor-settings-grid,.editor-shell.editor-fullscreen .editor-settings-grid{grid-template-columns:1fr;overflow:auto;max-height:27vh}.editor-shell:fullscreen .editor-actions,.editor-shell.editor-fullscreen .editor-actions{max-height:26vh;overflow:auto}}
+
     @media (max-width: 650px) {
       main { width: calc(100% - 16px); padding-top: 14px; }
       .top-actions { gap:9px; }
@@ -254,7 +294,7 @@
         <button type="button" class="editor-page-tab active" data-editor-page="chart" role="tab" aria-selected="true">chart editor</button>
         <button type="button" class="editor-page-tab" data-editor-page="effects" role="tab" aria-selected="false">effects editor</button>
       </div>
-      <div class="editor-head"><div><h2>chart studio · .spd3</h2><p>beat 1 starts at the bottom. drag slide points to one of the lanes or halfway positions. preview scrolls with the song.</p></div><button type="button" id="editor-close">close editor</button></div>
+      <div class="editor-head"><div><h2>chart studio · .spd3</h2><p>beat 1 starts at the bottom. drag slide points to one of the lanes or halfway positions. preview scrolls with the song.</p></div><div class="editor-head-actions"><button type="button" id="editor-fullscreen-toggle" aria-pressed="false">fullscreen editor</button><button type="button" id="editor-close">close editor</button></div></div>
       <div id="chart-editor-page">
       <div class="editor-settings-grid">
         <section class="editor-section">
@@ -267,17 +307,9 @@
             <label>snap<select id="chart-snap"><option value="1">quarter note</option><option value="0.5" selected>eighth note</option><option value="0.25">sixteenth note</option><option value="0.125">thirty-second note</option></select></label>
           </div>
         </section>
-        <section class="editor-section">
-          <h3>note settings</h3>
-          <div class="editor-tools">
-            <label>note type<select id="chart-kind"><option value="tap">tap</option><option value="flick">flick</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select></label>
-            <label>flick direction<select id="flick-direction"><option value="1">right →</option><option value="-1">left ←</option><option value="any">any direction ↗</option></select></label>
-            <label>selected length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
-            <label>slide beginning<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
-          </div>
-        </section>
+        <select id="chart-kind" hidden><option value="tap">tap</option><option value="flick">flick</option><option value="hold">hold</option><option value="slide">slide</option><option value="start">start position</option></select>
       </div>
-      <div class="editor-mode" role="group" aria-label="editor mode"><button type="button" data-editor-mode="cursor" class="active" aria-pressed="true">cursor · move</button><button type="button" data-editor-mode="draw" aria-pressed="false">draw notes</button><button type="button" data-editor-mode="erase" aria-pressed="false">erase</button><div class="editor-tools editor-zoom-tools"><label>vertical zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div></div>
+
       <div class="editor-actions" role="toolbar" aria-label="chart actions">
         <div class="editor-ribbon-tabs" role="tablist" aria-label="chart studio ribbon tabs"><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="record" aria-selected="false">record &amp; history</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="edit" aria-selected="true">chart editing</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="slides" aria-selected="false">slide tools</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="files" aria-selected="false">chart files</button><button type="button" class="editor-ribbon-tab" role="tab" data-ribbon-tab="playback" aria-selected="false">playback</button></div>
         <div class="editor-ribbon-panels">
@@ -333,11 +365,47 @@
         <div class="snapshot-list" id="chart-snapshot-list"></div>
       </div>
       <input id="chart-file" type="file" accept=".spd3,application/json" hidden>
-      <div class="chart-scroll" id="chart-scroll" tabindex="0" aria-label="full song beat chart editor">
-        <div class="chart-zoom-content" id="chart-zoom-content">
-          <div class="chart-lanes-header" aria-hidden="true"><span>outer</span><span>z</span><span>x</span><span>c</span><span>outer</span></div>
-          <div class="chart-timeline" id="chart-timeline"></div>
+      <div class="chart-editor-workspace">
+        <aside class="editor-tool-rail" role="toolbar" aria-label="cursor tools">
+          <div class="tool-rail-label">cursor</div>
+          <button type="button" class="editor-icon-tool active" data-editor-mode="cursor" aria-pressed="true" title="select and move" aria-label="select and move"><span class="tool-glyph">⌖</span><small>select</small></button>
+          <button type="button" class="editor-icon-tool" data-editor-mode="draw" aria-pressed="false" title="draw notes" aria-label="draw notes"><span class="tool-glyph">✎</span><small>draw</small></button>
+          <button type="button" class="editor-icon-tool" data-editor-mode="erase" aria-pressed="false" title="erase notes" aria-label="erase notes"><span class="tool-glyph">⌫</span><small>erase</small></button>
+          <div class="editor-tool-divider"></div>
+          <div class="editor-tools editor-zoom-tools"><label>zoom <input id="chart-zoom" type="range" min="50" max="250" step="10" value="100"></label><span id="chart-zoom-label">100%</span></div>
+        </aside>
+        <div class="editor-timeline-column">
+          <div class="chart-scroll" id="chart-scroll" tabindex="0" aria-label="full song beat chart editor">
+            <div class="chart-zoom-content" id="chart-zoom-content">
+              <div class="chart-lanes-header" aria-hidden="true"><span>outer</span><span>z</span><span>x</span><span>c</span><span>outer</span></div>
+              <div class="chart-timeline" id="chart-timeline"></div>
+            </div>
+          </div>
         </div>
+        <aside class="editor-note-sidebar">
+          <section class="note-type-palette" aria-label="note types">
+            <div class="note-panel-heading">place note</div>
+            <div class="note-type-buttons">
+              <button type="button" class="note-type-tool active" data-note-type="tap" title="tap note" aria-label="tap note"><span class="tool-glyph">●</span><small>tap</small></button>
+              <button type="button" class="note-type-tool" data-note-type="flick" title="flick note" aria-label="flick note"><span class="tool-glyph">↗</span><small>flick</small></button>
+              <button type="button" class="note-type-tool" data-note-type="hold" title="hold note" aria-label="hold note"><span class="tool-glyph">▰</span><small>hold</small></button>
+              <button type="button" class="note-type-tool" data-note-type="slide" title="slide note" aria-label="slide note"><span class="tool-glyph">⌁</span><small>slide</small></button>
+              <button type="button" class="note-type-tool" data-note-type="start" title="start position marker" aria-label="start position marker"><span class="tool-glyph">▶</span><small>start</small></button>
+            </div>
+          </section>
+          <section class="note-property-panel" aria-label="note properties">
+            <div class="note-panel-heading">note properties</div>
+            <p id="note-prop-empty" class="note-prop-empty">select a note to inspect and edit it. the note buttons above also set the active drawing type.</p>
+            <div id="note-prop-controls" hidden>
+              <div id="note-prop-selection" class="note-prop-selection">selected note</div>
+              <label class="note-property-control" id="note-prop-beat-row">beat<input id="note-prop-beat" type="number" min="0" max="100000" step="0.001"></label>
+              <label class="note-property-control" id="note-prop-lane-row">lane<select id="note-prop-lane"><option value="0">z · left</option><option value="1">x · middle</option><option value="2">c · right</option></select></label>
+              <label class="note-property-control" id="note-prop-length-row">length (beats)<input id="chart-duration" type="number" min="0.25" max="64" step="0.25" value="2"></label>
+              <label class="note-property-control" id="note-prop-flick-row">flick direction<select id="flick-direction"><option value="1">right →</option><option value="-1">left ←</option><option value="any">any direction ↗</option></select></label>
+              <label class="note-property-control" id="note-prop-slide-row">slide end lane<select id="slide-endpoint"><option value="-1">outer left</option><option value="-0.5">left edge</option><option value="0">z</option><option value="0.5">z / x</option><option value="1">x</option><option value="1.5">x / c</option><option value="2">c</option><option value="2.5">right edge</option><option value="3">outer right</option></select></label>
+            </div>
+          </section>
+        </aside>
       </div>
       <div class="editor-footer"><span id="chart-editor-status">load a song, then click in the z / x / c columns to place notes.</span><span class="editor-note">1 select · 2 draw · 3 erase · 4 effects · Backspace delete · Ctrl+Enter play</span></div>
     </section>
@@ -2060,6 +2128,69 @@ const blockGameContextMenu = event => {
       :editorAudioName
         ?editorNotes.length+" notes · "+editorEffects.length+" effects · "+totalBeats+" beats · "+editorSongDuration.toFixed(1)+" sec · "+(Number(editor.bpm.value)||120)+" BPM"
         :editorNotes.length+" notes · "+editorEffects.length+" effects · "+totalBeats+" beats · load music to size the timeline to the full song");
+    editorUpdateNoteInspector();
+  }
+  function editorSelectedNoteIndexes(){
+    return editorSelection.size?Array.from(editorSelection):editorSelected>=0?[editorSelected]:[];
+  }
+  function editorUpdateNoteInspector(){
+    const controls=document.getElementById("note-prop-controls"),empty=document.getElementById("note-prop-empty");
+    if(!controls||!empty)return;
+    const indexes=editorSelectedNoteIndexes(),single=indexes.length===1?editorNotes[indexes[0]]:null;
+    controls.hidden=!single;empty.hidden=!!single;
+    if(!single){
+      empty.textContent=indexes.length>1?indexes.length+" notes selected. select one note to edit its properties.":"select a note to inspect and edit it. the note buttons above also set the active drawing type.";
+    }else{
+      document.getElementById("note-prop-selection").textContent=single.type.toUpperCase()+" · beat "+(Number(single.beat)+1).toFixed(3);
+      document.getElementById("note-prop-beat").value=Number(single.beat).toFixed(3);
+      document.getElementById("note-prop-lane").value=String(clampEditor(Number(single.lane)||0,0,2));
+      document.getElementById("note-prop-length-row").hidden=single.type!=="hold"&&single.type!=="slide";
+      document.getElementById("note-prop-flick-row").hidden=single.type!=="flick";
+      document.getElementById("note-prop-slide-row").hidden=single.type!=="slide";
+      if(single.type==="hold"||single.type==="slide")editor.duration.value=String(Number(single.durationBeats)||2);
+      if(single.type==="flick")document.getElementById("flick-direction").value=Number(single.direction)===0?"any":Number(single.direction)<0?"-1":"1";
+      if(single.type==="slide")document.getElementById("slide-endpoint").value=String(single.pathPositions[single.pathPositions.length-1]);
+    }
+    document.querySelectorAll("[data-note-type]").forEach(button=>{
+      const active=single?button.dataset.noteType===single.type:button.dataset.noteType===editor.kind.value;
+      button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
+    });
+  }
+  function editorChooseNoteType(type){
+    const allowed=["tap","flick","hold","slide","start"];if(!allowed.includes(type))return;
+    editor.kind.value=type;
+    const indexes=editorSelectedNoteIndexes(),selected=indexes.map(i=>editorNotes[i]).filter(Boolean);
+    if(!selected.length){editorDraw();editorSetStatus(type+" selected · choose draw mode and click a lane to place it.");return;}
+    if(selected.every(note=>note.type===type)){editorDraw();return;}
+    editorHistoryPush();
+    selected.forEach(note=>{
+      note.type=type;
+      if(type==="tap"||type==="flick"||type==="start"){
+        note.durationBeats=0;delete note.pathPositions;
+        if(type==="flick"&&!Number.isFinite(Number(note.direction)))note.direction=1;
+      }else{
+        note.durationBeats=Math.max(editorSnap(),Number(note.durationBeats)||Number(editor.duration.value)||2);
+        if(type==="slide")note.pathPositions=Array(EDITOR_PATH_POINTS).fill(clampEditor(Number(note.lane)||0,0,2));
+        else delete note.pathPositions;
+      }
+    });
+    editorSort();editorSelected=editorNotes.indexOf(selected[0]);editorSelection=new Set(selected.map(note=>editorNotes.indexOf(note)));
+    editorDraw();editorSaveLocal();editorSetStatus("changed "+selected.length+" selected note"+(selected.length===1?"":"s")+" to "+type+".");
+  }
+  document.querySelectorAll("[data-note-type]").forEach(button=>button.addEventListener("click",()=>editorChooseNoteType(button.dataset.noteType)));
+  function editorApplyNoteProperty(field,value){
+    if(editorSelected<0||editorSelection.size>1)return;
+    const note=editorNotes[editorSelected];if(!note)return;
+    const number=Number(value);if(!Number.isFinite(number))return;
+    editorHistoryPush();
+    if(field==="beat")note.beat=Math.max(0,number);
+    else if(field==="lane"){
+      const next=clampEditor(Math.round(number),0,2),delta=next-note.lane;
+      if(delta&&note.type==="slide")note.pathPositions=note.pathPositions.map(p=>editorSnapSlidePosition(p+delta));
+      note.lane=next;
+    }
+    editorSort();editorSelected=editorNotes.indexOf(note);editorSelection=new Set([editorSelected]);
+    editorDraw();editorSaveLocal();editorSetStatus("note properties updated.");
   }
   function editorNormalizeEffect(effect){
     const types=["flash","particles","background","lane-tilt","flicker","saturation"];
@@ -2155,6 +2286,24 @@ const blockGameContextMenu = event => {
     editorDraw();
   }
   document.querySelectorAll("[data-editor-page]").forEach(button=>button.addEventListener("click",()=>editorSetPage(button.dataset.editorPage)));
+  const editorFullscreenShell=document.getElementById("chart-editor"),editorFullscreenButton=document.getElementById("editor-fullscreen-toggle");
+  function editorSyncFullscreen(){
+    const active=document.fullscreenElement===editorFullscreenShell||editorFullscreenShell.classList.contains("editor-fullscreen");
+    editorFullscreenButton.textContent=active?"exit fullscreen":"fullscreen editor";
+    editorFullscreenButton.setAttribute("aria-pressed",String(active));
+    setTimeout(()=>editorDraw(),80);
+  }
+  editorFullscreenButton.addEventListener("click",async()=>{
+    if(document.fullscreenElement===editorFullscreenShell){await document.exitFullscreen();return;}
+    if(editorFullscreenShell.classList.contains("editor-fullscreen")){editorFullscreenShell.classList.remove("editor-fullscreen");editorSyncFullscreen();return;}
+    if(editorFullscreenShell.requestFullscreen){
+      try{await editorFullscreenShell.requestFullscreen();}catch(_){editorFullscreenShell.classList.add("editor-fullscreen");editorSyncFullscreen();}
+    }else{editorFullscreenShell.classList.add("editor-fullscreen");editorSyncFullscreen();}
+  });
+  document.addEventListener("fullscreenchange",()=>{
+    editorFullscreenShell.classList.toggle("editor-fullscreen",document.fullscreenElement===editorFullscreenShell);
+    editorSyncFullscreen();
+  });
   function editorSetMode(mode){
     editorMode=mode;
     document.querySelectorAll("[data-editor-mode]").forEach(button=>{
@@ -2557,10 +2706,12 @@ const blockGameContextMenu = event => {
   editor.bpm.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();editorSaveLocal();});
   editor.offset.addEventListener("change",()=>{editorDraw();if(editorPreviewing)editorPreviewRender();editorSaveLocal();});
   editor.duration.addEventListener("change",()=>{
-    if(editorSelected>=0&&editorNotes[editorSelected].type!=="tap"){
-      editorHistoryPush();editorNotes[editorSelected].durationBeats=Math.max(editorSnap(),Number(editor.duration.value)||2);editorDraw();editorSaveLocal();
+    if(editorSelected>=0&&["hold","slide"].includes(editorNotes[editorSelected].type)){
+      editorHistoryPush();editorNotes[editorSelected].durationBeats=Math.max(.25,Number(editor.duration.value)||2);editorDraw();editorSaveLocal();
     }
   });
+  document.getElementById("note-prop-beat").addEventListener("change",event=>editorApplyNoteProperty("beat",event.target.value));
+  document.getElementById("note-prop-lane").addEventListener("change",event=>editorApplyNoteProperty("lane",event.target.value));
   const slideEndpointEl=document.getElementById("slide-endpoint");
   slideEndpointEl.addEventListener("change",()=>{
     const note=editorNotes[editorSelected];if(!note||note.type!=="slide")return;
@@ -2742,12 +2893,23 @@ const blockGameContextMenu = event => {
     if(editorRestorePending){editorSetStatus("restoring your saved chart and music…");return;}
     if(editorPreviewing){editorStopPreview();editorSetStatus("preview stopped.");return;}
     if(!editorAudioData){editorSetStatus("choose a music file or open a .spd3 before previewing.");return;}
+    const latestStart=editorNotes.filter(note=>note.type==="start").reduce((latest,note)=>Math.max(latest,Number(note.beat)||0),0);
+    const hasStart=editorNotes.some(note=>note.type==="start");
+    const offset=Number(editor.offset.value)||0;
+    const previewStart=Math.max(0,offset+(hasStart?latestStart*editorBeatSeconds():0));
     editorPreviewAudio=new Audio(editorAudioData);editorPreviewAudio.preload="auto";editorPreviewAudio.volume=.75;
-    editorPreviewing=true;editor.preview.textContent="stop preview";editor.scroll.scrollTop=editor.scroll.scrollHeight;
+    editorPreviewing=true;editor.preview.textContent="stop preview";
     editorDraw();
-    editorPreviewAudio.play().then(()=>{editorPreviewTick();}).catch(error=>{
-      editorStopPreview();editorSetStatus("music could not play: "+error.message);
-    });
+    editorPreviewAudio.addEventListener("loadedmetadata",()=>{
+      if(!editorPreviewing||!editorPreviewAudio)return;
+      editorPreviewAudio.currentTime=clampEditor(previewStart,0,Math.max(0,editorPreviewAudio.duration-.01));
+      editorPreviewAudio.play().then(()=>{editorPreviewTick();}).catch(error=>{
+        editorStopPreview();editorSetStatus("music could not play: "+error.message);
+      });
+    },{once:true});
+    editorPreviewAudio.addEventListener("error",()=>{
+      if(editorPreviewing){editorStopPreview();editorSetStatus("music could not be loaded for preview.");}
+    },{once:true});
   });
   document.getElementById("effect-record").addEventListener("click",()=>document.getElementById("chart-record").click());
   document.getElementById("effect-undo").addEventListener("click",()=>document.getElementById("chart-undo").click());
