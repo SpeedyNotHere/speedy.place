@@ -348,6 +348,7 @@
     @media(max-width:700px){.song-settings-controls{flex-wrap:wrap}.editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-scroll{height:78vh;min-height:560px}}
 
     .editor-actions{display:flex;flex-direction:column}
+.editor-context-menu{position:fixed;z-index:10000;min-width:160px;padding:5px;background:#101827;border:1px solid #52698c;border-radius:8px;box-shadow:0 10px 30px #000b;display:grid;gap:3px}.editor-context-menu[hidden]{display:none}.editor-context-menu button{text-align:left;padding:7px 10px;background:transparent;border:0;color:#dce8ff;border-radius:5px;font-size:11px}.editor-context-menu button:hover{background:#263c5b}.editor-context-menu .menu-danger{color:#ff9a9a}
     .editor-ribbon-panels{order:1}
     .editor-ribbon-tabs{order:2;border-bottom:0;border-top:1px solid #2d3b54;padding:7px 0 0}
     .editor-shell:fullscreen .editor-ribbon-tabs,.editor-shell.editor-fullscreen .editor-ribbon-tabs,.editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-tabs{order:2;border-bottom:0;border-top:1px solid #2d3b54;padding:5px 0 0}
@@ -548,6 +549,7 @@
           </section>
         </aside>
       </div>
+      <div class="editor-context-menu" id="editor-note-menu" role="menu" hidden></div>
       <div class="editor-footer"><span id="chart-editor-status">load a song, then click in the z / x / c columns to place notes.</span><span id="chart-autosave-state">autosave on</span><span class="editor-note">1 select · 2 draw · 3 erase · 4 effects · Backspace delete · Ctrl+Enter play</span></div>
     </section>
 
@@ -1904,6 +1906,7 @@ const blockGameContextMenu = event => {
   const editorBeatPx=()=>EDITOR_BEAT_PX*editorZoom;
   const editorBeatSeconds=()=>60/clampEditor(Number(editor.bpm.value)||120,30,300);
   const editorSnap=()=>Number(editor.snap.value)||.5;
+  function editorCycleSnap(direction){const values=[1,.5,.25,.125],index=Math.max(0,values.indexOf(editorSnap()));editor.snap.value=String(values[clampEditor(index+direction,0,3)]);document.getElementById("effect-snap").value=editor.snap.value;editorDraw();editorSaveLocal();editorSetStatus("snap: "+editor.snap.options[editor.snap.selectedIndex].text+".");}
   const editorSongBeats=()=>{
     const offset=Number(editor.offset.value)||0;
     const bySong=Math.ceil(Math.max(0,editorSongDuration-offset)/editorBeatSeconds());
@@ -1983,7 +1986,7 @@ const blockGameContextMenu = event => {
     return {data,name:record.name||"music"};
   }
   async function editorSaveLocal(){
-    const doc=editorDocument();doc.bookmarks=editorBookmarks.map(mark=>({...mark}));
+    const doc=editorDocument();doc.bookmarks=editorBookmarks.map(mark=>({...mark}));doc.editorView={zoom:editorZoom,scrollTop:editor.scroll.scrollTop};editorDirty=true;
     const audioData=doc.audio?.data||null;
     let audioStored=!audioData;
     try{
@@ -2032,7 +2035,7 @@ const blockGameContextMenu = event => {
         if(saved){editorAudioData=saved.data;editorAudioName=doc.audio.name||saved.name;editorAudioPersistedData=editorAudioData;}
         else editorSetStatus("chart restored, but its saved music file is missing from browser storage.");
       }else if(editorAudioData){editorAudioPersistedData=editorAudioData;}
-      editorSort();editorSortEffects();editorBuildVisualizer();return true;
+      editorSort();editorSortEffects();editorBuildVisualizer();if(doc.editorView){editorZoom=clampEditor(Number(doc.editorView.zoom)||1,.5,3);editor.scroll.scrollTop=Math.max(0,Number(doc.editorView.scrollTop)||0);}return true;
     }catch(error){editorSetStatus("could not fully restore autosave: "+(error.message||"browser storage error"));return false;}
   }
   function editorRenderSnapshots(){
@@ -2560,29 +2563,33 @@ const blockGameContextMenu = event => {
       }
     });
   }
+  const editorNoteMenu=document.getElementById("editor-note-menu");
+  function editorShowNoteMenu(note,index,x,y){
+    editorNoteMenu.replaceChildren();
+    const add=(label,action,danger=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=danger?"menu-danger":"";b.onclick=()=>{editorNoteMenu.hidden=true;action();};editorNoteMenu.appendChild(b);};
+    if(note.type==="flick")add("change direction",()=>{editorHistoryPush();note.direction=note.direction===1?-1:note.direction===-1?0:1;document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction);editorDraw();editorSaveLocal();});
+    if(note.type==="slide"){
+      add("zigzag",()=>{editorHistoryPush();const p=note.pathPositions,a=p[0],b=p[p.length-1];for(let i=1;i<p.length-1;i++)p[i]=editorSnapSlidePosition(i%2?a+.5:b-.5);editorDraw();editorSaveLocal();});
+      add("reset / straighten",()=>{editorHistoryPush();const p=note.pathPositions,a=p[0],b=p[p.length-1];for(let i=1;i<p.length-1;i++)p[i]=editorSnapSlidePosition(a+(b-a)*i/(p.length-1));editorDraw();editorSaveLocal();});
+      add("randomize subdots",()=>{editorHistoryPush();const p=note.pathPositions;for(let i=1;i<p.length-1;i++)p[i]=editorSnapSlidePosition(Math.random()*4-1);editorDraw();editorSaveLocal();});
+    }
+    add("duplicate",()=>{editorSelected=index;editorSelection=new Set([index]);editorDuplicateSelected();});
+    add("delete",()=>{editorSelected=index;editorSelection=new Set([index]);editorRemoveSelected();},true);
+    editorNoteMenu.hidden=false;editorNoteMenu.style.left=Math.min(x,innerWidth-190)+"px";editorNoteMenu.style.top=Math.min(y,innerHeight-230)+"px";
+  }
+  document.addEventListener("pointerdown",e=>{if(!editorNoteMenu.contains(e.target))editorNoteMenu.hidden=true;});
+  document.addEventListener("keydown",e=>{const a=document.activeElement;if(a&&(a.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(a.tagName)))return;if(e.key==="["){e.preventDefault();editorCycleSnap(-1);}else if(e.key==="]"){e.preventDefault();editorCycleSnap(1);}});
   function editorAddNote(beat,lane){
     beat=editorSnapBeat(beat);
     const type=editor.kind.value,note={beat,lane,type,durationBeats:(type==="tap"||type==="flick"||type==="start")?0:Math.max(editorSnap(),Number(editor.duration.value)||2)};if(type==="flick"){const d=document.getElementById("flick-direction").value;note.direction=d==="any"?0:Number(d); }
     if(type==="slide")note.pathPositions=Array(EDITOR_PATH_POINTS).fill(lane);
+    if(type==="start"){const oldStart=editorNotes.findIndex(n=>n.type==="start");if(oldStart>=0){editorHistoryPush();editorNotes.splice(oldStart,1);}}
     const existing=editorNotes.findIndex(n=>Math.abs(n.beat-beat)<.0001&&n.lane===lane);
     if(existing>=0){editorSelected=existing;editorDraw();editorSetStatus("note already exists here · selected it.");return;}
     editorHistoryPush();editorNotes.push(note);editorSort();editorSelected=editorNotes.indexOf(note);editorDraw();editorSaveLocal();
     editorSetStatus(type+" placed · beat "+(beat+1).toFixed(2));
   }
-  editor.timeline.addEventListener("contextmenu",event=>{
-    const flickEl=event.target.closest(".chart-flick");
-    if(!flickEl)return;
-    event.preventDefault();event.stopPropagation();
-    const index=Number(flickEl.dataset.noteIndex),note=editorNotes[index];
-    if(!note||note.type!=="flick")return;
-    editorHistoryPush();
-    const direction=Number(note.direction);
-    note.direction=direction>0?-1:direction<0?0:1;
-    editorSelected=index;editorSelection.clear();
-    document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction);
-    editorDraw();editorSaveLocal();
-    editorSetStatus("flick direction changed to "+(note.direction===0?"any direction":note.direction<0?"left":"right")+".");
-  });
+  editor.timeline.addEventListener("contextmenu",event=>{const el=event.target.closest("[data-note-index]");if(!el)return;event.preventDefault();event.stopPropagation();const index=Number(el.dataset.noteIndex),note=editorNotes[index];if(!note)return;editorSelected=index;editorSelection.clear();editorSelection.add(index);editorDraw();editorShowNoteMenu(note,index,event.clientX,event.clientY);});
   document.getElementById("flick-direction").addEventListener("change",()=>{
     const note=editorNotes[editorSelected];
     if(!note||note.type!=="flick")return;
@@ -2639,8 +2646,9 @@ const blockGameContextMenu = event => {
     editorSetStatus("removed "+indexes.length+" selected note"+(indexes.length===1?"":"s")+".");
   }
   function editorStartDrag(event,target,index){
-    const note=editorNotes[index];if(!note)return;
-    editorHistoryPush();editorSelected=index;editor.kind.value=note.type;if(note.type==="flick")document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction<0?-1:1);
+    let note=editorNotes[index];if(!note)return;
+    if(event.altKey||event.ctrlKey){editorHistoryPush();const copy={...note,beat:note.beat,pathPositions:note.type==="slide"?note.pathPositions.slice():undefined};editorNotes.push(copy);editorSort();index=editorNotes.indexOf(copy);note=copy;editorSelection.clear();editorSelection.add(index);editorSelected=index;}else editorHistoryPush();
+    editorSelected=index;editor.kind.value=note.type;if(note.type==="flick")document.getElementById("flick-direction").value=note.direction===0?"any":String(note.direction<0?-1:1);
     if(note.type==="slide")document.getElementById("slide-endpoint").value=String(note.pathPositions[note.pathPositions.length-1]);
     if(note.type!=="tap")editor.duration.value=String(note.durationBeats);
     if(note.type==="slide")note.pathPositions=note.pathPositions.map(editorSnapSlidePosition);
@@ -3039,7 +3047,8 @@ const blockGameContextMenu = event => {
       notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),
       effects:editorEffects.map(e=>({...e}))};
   }
-  document.getElementById("chart-export").addEventListener("click",()=>{
+  window.addEventListener("beforeunload",event=>{if(editorDirty){event.preventDefault();event.returnValue="your chart is autosaved in this browser, but has not been exported.";return event.returnValue;}});
+  document.getElementById("chart-export").addEventListener("click",()=>{editorDirty=false;
     const doc=editorDocument();const blob=new Blob([JSON.stringify(doc)],{type:"application/vnd.speedy.spd3+json"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;
     a.download=(doc.name.replace(/[^a-z0-9_-]+/gi,"_")||"chart")+".spd3";
