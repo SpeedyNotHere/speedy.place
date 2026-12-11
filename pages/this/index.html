@@ -3608,6 +3608,11 @@ const blockGameContextMenu = event => {
     if(event.key==="1"||event.key==="2"||event.key==="3"){
       event.preventDefault();event.stopImmediatePropagation();editorSetPage("chart");editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);return;
     }
+    if(event.key===","&&editorMode==="draw"){
+      event.preventDefault();event.stopImmediatePropagation();
+      const types=["tap","flick","hold","slide","start"],current=types.indexOf(editor.kind.value);
+      editorChooseNoteType(types[(current+1+types.length)%types.length]);return;
+    }
     if(event.key==="4"){event.preventDefault();event.stopImmediatePropagation();editorSetPage("effects");return;}
     if((event.key==="Backspace"||event.key==="Delete")&&editorMode==="effects"&&editorEffectSelected>=0){
       event.preventDefault();event.stopImmediatePropagation();editorRemoveSelectedEffect();return;
