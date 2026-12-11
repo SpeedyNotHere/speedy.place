@@ -740,6 +740,42 @@
       .chart-launch-choice{min-height:145px}
       .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-scroll{min-height:580px;height:82vh}
     }
+
+    /* improve ribbon readability while keeping the compact layout */
+    .editor-ribbon-tabs{gap:5px;padding-bottom:6px}
+    .editor-ribbon-tab,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-tab,
+    .editor-shell:fullscreen .editor-ribbon-tab,
+    .editor-shell.editor-fullscreen .editor-ribbon-tab{
+      min-height:38px;padding:7px 10px;font-size:10px;line-height:1.35;
+      font-weight:750;letter-spacing:.01em
+    }
+    .editor-ribbon-panels{min-height:0}
+    .editor-ribbon-group,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-group,
+    .editor-shell:fullscreen .editor-ribbon-group,
+    .editor-shell.editor-fullscreen .editor-ribbon-group{
+      gap:6px;padding:6px 5px
+    }
+    .editor-ribbon-label,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-label,
+    .editor-shell:fullscreen .editor-ribbon-label,
+    .editor-shell.editor-fullscreen .editor-ribbon-label{
+      display:block;font-size:9px;line-height:1.4;letter-spacing:.07em
+    }
+    .editor-ribbon-buttons{gap:5px;flex-wrap:wrap;overflow:visible}
+    .editor-ribbon-buttons button,
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-buttons button,
+    .editor-shell:fullscreen .editor-ribbon-buttons button,
+    .editor-shell.editor-fullscreen .editor-ribbon-buttons button{
+      min-height:40px;padding:8px 9px;font-size:10px;line-height:1.35;
+      font-weight:650;white-space:normal
+    }
+    @media(max-width:620px){
+      .editor-ribbon-tabs{flex-wrap:wrap}
+      .editor-ribbon-buttons{flex-wrap:wrap}
+      .editor-ribbon-buttons button{min-height:42px}
+    }
 </style>
 </head>
 <body>
