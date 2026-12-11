@@ -1010,23 +1010,13 @@
   audio.preload = "auto";
   audio.volume = 0.85;
   audio.addEventListener("ended", () => { if (state === "playing") showResults(); });
-  let gameAudioClock = null;
-  let songClockMode = "performance";
   const practiceSpeedEl=document.getElementById("practice-speed");
   let practiceMode=false;
   try{practiceSpeedEl.value=localStorage.getItem("speedyRhythmPracticeSpeed")||"1";}catch(_){}
-  function ensureGameAudioClock() {
-    if (!gameAudioClock) {
-      const AudioClock = window.AudioContext || window.webkitAudioContext;
-      if (AudioClock) {
-        try { gameAudioClock = new AudioClock({ latencyHint: "interactive" }); } catch (_) {}
-      }
-    }
-    if (gameAudioClock && gameAudioClock.state === "suspended") gameAudioClock.resume().catch(() => {});
-  }
+  // The media element is the source of truth at every speed. A separate
+  // performance/AudioContext clock drifts because it does not follow playbackRate.
   function gameplayClockNow() {
-    if(songClockMode==="media")return Number(audio.currentTime)||0;
-    return songClockMode === "audio" && gameAudioClock && gameAudioClock.state === "running" ? gameAudioClock.currentTime : performance.now()/1000;
+    return Number(audio.currentTime)||0;
   }
 
   let BPM = 162;
@@ -1408,11 +1398,13 @@ const blockGameContextMenu = event => {
     mobileButtons.forEach(button => button.classList.toggle("active", pressedKeys.has(LANE_KEYS[Number(button.dataset.lane)])));
   }
   function startSyncedAudio() {
+    // Apply rate before playback begins so the first audio frames and chart use
+    // the same media timeline, including on practice-speed runs.
+    const rate=clampEditor(Number(practiceSpeedEl.value)||1,.2,1);
+    audio.playbackRate=rate;
+    if("preservesPitch" in audio)audio.preservesPitch=true;if("mozPreservesPitch" in audio)audio.mozPreservesPitch=true;if("webkitPreservesPitch" in audio)audio.webkitPreservesPitch=true;
     audio.addEventListener("playing", () => {
       if (state !== "starting-audio") return;
-      const rate=clampEditor(Number(practiceSpeedEl.value)||1,.2,1);audio.playbackRate=rate;
-      if("preservesPitch" in audio)audio.preservesPitch=true;if("mozPreservesPitch" in audio)audio.mozPreservesPitch=true;if("webkitPreservesPitch" in audio)audio.webkitPreservesPitch=true;
-      songClockMode=rate<.999?"media":(gameAudioClock&&gameAudioClock.state==="running"?"audio":"performance");
       songStartedAt = gameplayClockNow() - elapsed;
       pausedTotal = 0;
       state = "playing";
@@ -1434,7 +1426,6 @@ const blockGameContextMenu = event => {
   function startCountdown(startAt = null, restartRequest = false) {
     clearTimeout(achievementResultTimeout);achievementResultTimeout=0;
     clearTimeout(editorResultsReturnTimeout);editorResultsReturnTimeout=0;
-    ensureGameAudioClock();
     practiceMode=Number(practiceSpeedEl.value)<.999;audio.playbackRate=clampEditor(Number(practiceSpeedEl.value)||1,.2,1);
     if("preservesPitch" in audio)audio.preservesPitch=true;if("mozPreservesPitch" in audio)audio.mozPreservesPitch=true;if("webkitPreservesPitch" in audio)audio.webkitPreservesPitch=true;
     activeCountdownDuration=editorLaunchCountdown?1:3;
