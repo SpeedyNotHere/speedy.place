@@ -978,7 +978,7 @@
             <div class="home-submenu" id="settings-menu" hidden>
               <h2>settings</h2><p>gameplay and restart preferences</p>
               <label class="home-setting-row">skip countdown on restart<input type="checkbox" id="skip-restart-countdown"></label>
-              <label class="home-setting-row">music volume <input type="range" id="player-volume" min="0" max="100" value="85"></label><label class="home-setting-row">practice speed <select id="practice-speed"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option><option value="0.5">50%</option><option value="0.4">40%</option><option value="0.3">30%</option><option value="0.2">20%</option></select></label><small class="home-setting-row" style="color:#91a2bf">below 100%: pitch preserved · scores are not saved</small>
+              <label class="home-setting-row">music volume <input type="range" id="player-volume" min="0" max="100" value="85"></label><label class="home-setting-row">note speed <span><input type="range" id="player-note-speed" min="300" max="1000" step="10" value="610"><output id="player-note-speed-value" for="player-note-speed">610</output> px/s</span></label><label class="home-setting-row">practice speed <select id="practice-speed"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option><option value="0.5">50%</option><option value="0.4">40%</option><option value="0.3">30%</option><option value="0.2">20%</option></select></label><small class="home-setting-row" style="color:#91a2bf">below 100%: pitch preserved · scores are not saved</small>
               <label class="home-setting-row">skip empty chart ending<input type="checkbox" id="skip-empty-chart"></label>
               <label class="home-setting-row">auto restart <select id="auto-restart-grade" aria-label="auto restart judgement threshold"><option value="">off</option><option value="MISS">miss</option><option value="GOOD">good or worse</option><option value="GREAT">great or worse</option><option value="PERFECT">perfect or worse</option><option value="CRIT">crit perfect or worse</option></select></label>
               <button type="button" class="menu-back" id="settings-back">back</button>
@@ -1028,7 +1028,7 @@
   let SONG_LENGTH = 220.15;
   let customChart = null;
   let selectedSong="builtin";
-  const NOTE_SPEED = 610;
+  let NOTE_SPEED = 610;
   const LANE_KEYS = ["z", "x", "c"];
   const COLORS = ["#63b9ff", "#b78bff", "#61e3c1"];
   const BG = "#0c0f18";
@@ -1175,6 +1175,9 @@ const blockGameContextMenu = event => {
   const autoRestartGradeEl = document.getElementById("auto-restart-grade");
   const skipRestartCountdownEl=document.getElementById("skip-restart-countdown");
   const playerVolumeEl=document.getElementById("player-volume");
+  const playerNoteSpeedEl=document.getElementById("player-note-speed"),playerNoteSpeedValueEl=document.getElementById("player-note-speed-value");
+  try{NOTE_SPEED=Math.max(300,Math.min(1000,Number(localStorage.getItem("speedyRhythmNoteSpeed"))||610));}catch(_){}
+  playerNoteSpeedEl.value=String(NOTE_SPEED);playerNoteSpeedValueEl.value=String(NOTE_SPEED);
   const homeMenuEl=document.getElementById("home-menu"),songMenuEl=document.getElementById("song-menu"),settingsMenuEl=document.getElementById("settings-menu");
   const overlayHomeEl=document.getElementById("overlay-home");
   const songCurrentLabelEl=document.getElementById("song-current-label");
@@ -4006,6 +4009,7 @@ const blockGameContextMenu = event => {
   skipRestartCountdownEl.checked=localStorage.getItem("speedySkipRestartCountdown")==="true";
   skipRestartCountdownEl.addEventListener("change",()=>localStorage.setItem("speedySkipRestartCountdown",String(skipRestartCountdownEl.checked)));
   playerVolumeEl.addEventListener("input",()=>{audio.volume=Number(playerVolumeEl.value)/100;});
+  playerNoteSpeedEl.addEventListener("input",()=>{NOTE_SPEED=Math.max(300,Math.min(1000,Number(playerNoteSpeedEl.value)||610));playerNoteSpeedValueEl.value=String(NOTE_SPEED);try{localStorage.setItem("speedyRhythmNoteSpeed",String(NOTE_SPEED));}catch(_){}});
 
   const accountApi="https://api.speedy.place";
   const accountModal=document.getElementById("account-modal");
