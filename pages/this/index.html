@@ -2978,7 +2978,7 @@ const blockGameContextMenu = event => {
     const allowed=["tap","flick","hold","slide","start"];if(!allowed.includes(type))return;
     editor.kind.value=type;
     const indexes=editorSelectedNoteIndexes(),selected=indexes.map(i=>editorNotes[i]).filter(Boolean);
-    if(!selected.length){editorDraw();editorSetStatus(type+" selected · choose draw mode and click a lane to place it.");return;}
+    if(!selected.length||editorMode==="draw"){editorDraw();editorSetStatus(editorMode==="draw"?"draw mode · "+type+" selected for placement.":" "+type+" selected · choose draw mode and click a lane to place it.");return;}
     if(selected.every(note=>note.type===type)){editorDraw();return;}
     editorHistoryPush();
     selected.forEach(note=>{
