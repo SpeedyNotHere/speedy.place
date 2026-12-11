@@ -1244,7 +1244,9 @@ const blockGameContextMenu = event => {
   resize();
 
   function gameTime() {
-    if (state === "playing" && songStartedAt) return Math.max(0,gameplayClockNow()-songStartedAt);
+    // A song starting at media time zero is valid; do not use songStartedAt
+    // as a truthy/falsy sentinel or the chart clock will remain frozen.
+    if (state === "playing") return Math.max(0,gameplayClockNow()-songStartedAt);
     return elapsed;
   }
   function timingGrade(delta,kind="tap") {
