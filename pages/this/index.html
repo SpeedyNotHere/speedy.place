@@ -3605,6 +3605,9 @@ const blockGameContextMenu = event => {
       return;
     }
     if(event.altKey||event.metaKey)return;
+    if(event.key.toLowerCase()==="u"){
+      event.preventDefault();event.stopImmediatePropagation();editorStopPreview(false);editorScrollToLastNote();editorSetStatus("scrolled to the last note.");return;
+    }
     if(event.key==="1"||event.key==="2"||event.key==="3"){
       event.preventDefault();event.stopImmediatePropagation();editorSetPage("chart");editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);return;
     }
