@@ -1357,7 +1357,7 @@ const blockGameContextMenu = event => {
     if (grade === "MISS") return;
     if (note.kind!=="flick" && Math.abs(delta) >= .008) {
       const timingLabel = delta < 0 ? "FAST" : "LATE";
-      spawnEffect(width/2, judgeY-78, timingLabel+" "+Math.round(Math.abs(delta)*1000)+"ms", delta < 0 ? "#8fcaff" : "#ffc77a");
+      spawnEffect(width/2, judgeY-78, timingLabel, delta < 0 ? "#8fcaff" : "#ffc77a");
     }
     note.grade = grade;
     note.timingError = delta;
@@ -1672,7 +1672,7 @@ const blockGameContextMenu = event => {
       const misses=samples.filter(p=>p.grade==="MISS").map(p=>{const x=xAt(p.time),y=T+8;return '<path d="M'+(x-4)+' '+(y-4)+' L'+(x+4)+' '+(y+4)+' M'+(x+4)+' '+(y-4)+' L'+(x-4)+' '+(y+4)+'" stroke="#ff657c" stroke-width="2.5" stroke-linecap="round"><title>miss at '+formatTime(p.time)+'</title></path>';}).join("");
       const goodBuckets=new Map();
       samples.filter(p=>p.grade==="GOOD").forEach(p=>{const key=Math.floor(p.time/5);if(!goodBuckets.has(key))goodBuckets.set(key,[]);goodBuckets.get(key).push(p);});
-      const goodMarks=[...goodBuckets.entries()].filter(([,items])=>items.length>=3).map(([key,items])=>{const time=items.reduce((sum,p)=>sum+p.time,0)/items.length,x=xAt(time),y=T+19;return '<path d="M'+x.toFixed(1)+' '+(y-6)+' l-6 11 h12 z" fill="#ffd45e" stroke="#5a4513" stroke-width="1"><title>'+items.length+' good judgements around '+formatTime(time)+'</title></path>';}).join("");
+      const goodMarks=[...goodBuckets.entries()].filter(([,items])=>items.length>=3).map(([key,items])=>{const time=items.reduce((sum,p)=>sum+p.time,0)/items.length,x=xAt(time),y=T+19;const style=(Number(key)*7+items.length*3)%6;const shapes=[[-5,-10,0,10,5,-10],[-9,-7,9,-7,0,9],[-12,-5,12,-5,0,5],[-7,-9,7,-9,0,12],[-11,-8,11,-8,0,8],[-4,-12,0,12,4,-12]];const q=shapes[style];const scale=style===2?1.15:style===4?1.05:1;return '<path d="M'+(x+q[0]*scale).toFixed(1)+' '+(y+q[1]*scale).toFixed(1)+' L'+(x+q[2]*scale).toFixed(1)+' '+(y+q[3]*scale).toFixed(1)+' L'+(x+q[4]*scale).toFixed(1)+' '+(y+q[5]*scale).toFixed(1)+' Z" fill="#ffd45e" stroke="#5a4513" stroke-width="1"><title>'+items.length+' good judgements around '+formatTime(time)+'</title></path>';}).join("");
       const labels=[0,.25,.5,.75,1].map(f=>'<text x="'+(L+plotW*f)+'" y="'+(H-6)+'" text-anchor="middle" fill="#8296b6" font-size="9">'+formatTime(SONG_LENGTH*f)+'</text>').join("");
       return '<section class="accuracy-chart"><div class="accuracy-chart-head"><b>accuracy throughout the chart</b><span>rolling 10-note accuracy</span></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Rolling accuracy over chart time, with red crosses for misses and yellow triangles for clusters of three or more goods">'+grid+'<path d="'+line+'" fill="none" stroke="#83baff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+misses+goodMarks+labels+'</svg><div class="accuracy-chart-legend"><span><b>blue line</b> · rolling accuracy</span><span class="miss-key">✕ misses</span><span class="good-key">▲ 3+ goods within 5 seconds</span></div></section>';
     })();
@@ -1998,8 +1998,8 @@ const blockGameContextMenu = event => {
     }else ctx.fillText(latestGrade.label,width/2,centerY);
     if (latestTiming && timingAge>=0 && timingAge<.65) {
       ctx.globalAlpha=Math.max(0,1-timingAge/.65)*.72;
-      ctx.fillStyle=latestTiming.color; ctx.font="700 12px Segoe UI, sans-serif";
-      ctx.fillText(latestTiming.label,width/2,centerY+27);
+      ctx.fillStyle=latestTiming.color; ctx.font="800 19px Segoe UI, sans-serif";
+      ctx.fillText(latestTiming.label,width/2,centerY+31);
     }
     ctx.globalAlpha=1;
   }
@@ -2220,7 +2220,7 @@ const blockGameContextMenu = event => {
             const flickDelta=flick.swipeStartedAt-flick.hitTime-.0075;flick.timingError=flickDelta;
             const grade=timingGrade(flickDelta,"flick"),born=visualTime();
             flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction:1,born},{full:true,y:judgeY-7,direction:1,born});
-            if(Math.abs(flickDelta)>=.008)spawnEffect(width/2,judgeY-78,(flickDelta<0?"FAST ":"LATE ")+Math.round(Math.abs(flickDelta)*1000)+"ms",flickDelta<0?"#8fcaff":"#ffc77a");
+            if(Math.abs(flickDelta)>=.008)spawnEffect(width/2,judgeY-78,(flickDelta<0?"FAST":"LATE"),flickDelta<0?"#8fcaff":"#ffc77a");
             spawnEffect(laneX[flick.lane],judgeY-34,flick.direction===0?"FLICK ANY":flick.direction<0?"FLICK ←":"FLICK →","#f7a9c6");
             finishNote(flick,grade,"flick");
           }
