@@ -697,6 +697,49 @@
       .chart-launch-choice{min-height:125px}
       .stage{height:88vh;min-height:520px}
     }
+
+    /* compact-width, taller-control pass */
+    .chart-launcher,
+    .editor-shell{padding-left:9px;padding-right:9px}
+    .chart-launch-choice{min-height:172px;padding:12px 9px;gap:15px}
+    .chart-launch-choice strong{font-size:12px;line-height:1.5}
+    .chart-launch-choice small{font-size:8px;line-height:1.7}
+    .chart-library-item{min-height:82px;padding:10px 7px;gap:7px}
+    .chart-library-item small{font-size:8px;line-height:1.6}
+    .chart-library-delete{padding:7px 6px;font-size:8px;min-height:38px}
+    .chart-launch-form{padding:10px 8px}
+    .chart-launch-form input,.chart-launch-form button{padding:8px 7px;font-size:10px;min-height:38px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:34px minmax(0,1fr) 158px;gap:5px}
+    .editor-shell:fullscreen .chart-editor-workspace,.editor-shell.editor-fullscreen .chart-editor-workspace{grid-template-columns:34px minmax(0,1fr) 158px;gap:5px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-tab,
+    .editor-shell:fullscreen .editor-ribbon-tab,.editor-shell.editor-fullscreen .editor-ribbon-tab{padding:5px 5px;font-size:8px;min-height:34px;line-height:1.35}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-ribbon-buttons button,
+    .editor-shell:fullscreen .editor-ribbon-buttons button,.editor-shell.editor-fullscreen .editor-ribbon-buttons button{padding:5px 5px;font-size:8px;min-height:36px;line-height:1.35}
+    .editor-icon-tool,.note-type-tool{min-height:54px;padding:8px 3px!important}
+    .editor-icon-tool .tool-glyph,.note-type-tool .tool-glyph{font-size:17px}
+    .editor-icon-tool small,.note-type-tool small{font-size:8px;line-height:1.35}
+    .note-property-control{font-size:9px;line-height:1.5}
+    .note-property-control input,.note-property-control select{min-height:38px;padding:7px 5px;font-size:10px}
+    .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-scroll{height:min(86vh,1040px);min-height:700px}
+    .editor-shell:fullscreen .chart-scroll,.editor-shell.editor-fullscreen .chart-scroll{height:100%;min-height:0}
+    .editor-shell .editor-head h2{font-size:12px}
+    .editor-shell .editor-head p{font-size:8px;line-height:1.5}
+    .editor-shell .editor-settings-grid .editor-section{padding:4px 5px}
+    .editor-shell .editor-tools label{font-size:8px;line-height:1.5}
+    .editor-shell .editor-tools input,.editor-shell .editor-tools select{min-height:34px;padding:5px 5px;font-size:9px}
+    .editor-shell .editor-footer{font-size:8px;line-height:1.6}
+    .home-menu button,.home-submenu button,.overlay-home{min-width:170px;padding:9px 9px;min-height:46px;font-size:10px;line-height:1.5}
+    .home-setting-row{width:min(100%,300px);padding:9px 8px;min-height:46px;font-size:9px}
+    .account-button{padding:6px 8px;font-size:10px;min-height:36px}
+    .bottomline{font-size:8px;line-height:1.8;padding:10px 8px}
+    @media(max-width:900px){
+      .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-editor-workspace{grid-template-columns:32px minmax(0,1fr)}
+      .editor-shell:not(:fullscreen):not(.editor-fullscreen) .editor-note-sidebar{grid-column:1/-1}
+    }
+    @media(max-width:620px){
+      .chart-launch-choice{min-height:145px}
+      .editor-shell:not(:fullscreen):not(.editor-fullscreen) .chart-scroll{min-height:580px;height:82vh}
+    }
 </style>
 </head>
 <body>
