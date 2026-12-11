@@ -80,6 +80,7 @@
     .result-grid b{font-size:18px;color:#f0f5ff;font-variant-numeric:tabular-nums}
     .result-grid span{font-size:10px;color:#8fa2c0;text-transform:uppercase;letter-spacing:.7px}
     .result-record{margin:7px auto 4px;color:#ffe17a;font-size:12px;font-weight:800}.result-record span{display:block;margin-top:3px;color:#8fa2c0;font-size:10px;font-weight:500}.result-song{color:#8296b6;font-size:10px;margin-bottom:9px}.result-breakdown{max-width:390px;margin:auto;text-align:left;border-top:1px solid #2b3850;padding-top:8px}
+    .accuracy-chart{width:min(100%,700px);margin:16px auto;padding:12px;border:1px solid #2b3b56;border-radius:10px;background:#111a2a;text-align:left}.accuracy-chart-head{display:flex;justify-content:space-between;gap:8px;color:#dce8fa;font-size:11px}.accuracy-chart-head span{color:#8296b6;font-size:9px}.accuracy-chart svg{display:block;width:100%;height:auto;margin-top:9px;overflow:visible}.accuracy-chart-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:7px;color:#91a4c1;font-size:9px}.accuracy-chart-legend b{color:#e8efff}.accuracy-chart-legend .miss-key{color:#ff657c}.accuracy-chart-legend .good-key{color:#ffd45e}
     .timing-graph{width:min(100%,390px);margin:16px auto;padding:12px;border:1px solid #2b3b56;border-radius:10px;background:#111a2a;text-align:left}.timing-graph-head,.timing-summary{display:flex;justify-content:space-between;gap:8px;color:#dce8fa;font-size:11px}.timing-graph-head span,.timing-axis{color:#8296b6;font-size:9px}.timing-graph svg{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}.timing-axis{display:flex;justify-content:space-between}.timing-summary{margin-top:9px;color:#91a4c1}.timing-summary b{color:#edf5ff;font-variant-numeric:tabular-nums}
     .result-breakdown>div{display:grid;grid-template-columns:10px 1fr 42px 48px;gap:8px;align-items:center;padding:4px 2px;font-size:11px;color:#b8c5dc}
     .result-breakdown b{text-align:right;color:#f0f5ff;font-variant-numeric:tabular-nums}
@@ -1207,6 +1208,7 @@ const blockGameContextMenu = event => {
   let comboPulseAt = -Infinity;
   let judgements = { CRIT:0, PERFECT:0, GREAT:0, GOOD:0, MISS:0 };
   let timingErrors = [];
+  let performanceSamples = [];
   let critStreak = 0, critHue = 0;
   let effects = [];
   let flickSweeps = [];
@@ -1277,6 +1279,7 @@ const blockGameContextMenu = event => {
     if (note.kind === "slide" && activeSlide === note) activeSlide = null;
     totalJudged++;
     judgements[grade]++;
+    performanceSamples.push({time:Number(note.hitTime)||0,grade});
     if (grade !== "MISS" && Number.isFinite(note.timingError)) timingErrors.push(note.timingError * 1000);
     if (grade === "CRIT") { critHue = critStreak===0 ? 0 : (critHue + 47) % 360; critStreak++; }
     else { critStreak = 0; critHue = 0; }
@@ -1440,6 +1443,7 @@ const blockGameContextMenu = event => {
     score = 0; combo = 0; maxCombo = 0; totalJudged = 0; comboPulseAt = -Infinity;
     judgements = {CRIT:0,PERFECT:0,GREAT:0,GOOD:0,MISS:0};
     timingErrors = [];
+    performanceSamples = [];
     effects = []; sparks = []; flickSweeps=[]; edgeTriangles=[]; lastSparkAt = -1;
     audio.pause();
     audio.muted = false;
@@ -1645,6 +1649,25 @@ const blockGameContextMenu = event => {
     const avgTiming=timingErrors.length?timingErrors.reduce((a,b)=>a+b,0)/timingErrors.length:0;
     const sortedTiming=[...timingErrors].sort((a,b)=>a-b),medianTiming=sortedTiming.length?sortedTiming[Math.floor(sortedTiming.length/2)]:0;
     const timingGraph='<section class="timing-graph"><div class="timing-graph-head"><b>hit timing distribution</b><span>'+timingErrors.length+' successful hits</span></div><svg viewBox="0 0 '+chartWidth+' '+chartHeight+'" role="img" aria-label="Histogram of hit timing offsets, early to late">'+timingBars+'<line x1="'+(6*(barWidth+gap)+barWidth+gap/2)+'" y1="5" x2="'+(6*(barWidth+gap)+barWidth+gap/2)+'" y2="'+(chartHeight-15)+'" stroke="#e8f2ff" stroke-dasharray="3 3" opacity=".75"/><line x1="0" y1="'+(chartHeight-17)+'" x2="'+chartWidth+'" y2="'+(chartHeight-17)+'" stroke="#52627b"/></svg><div class="timing-axis"><span>120ms fast</span><span>on time</span><span>120ms late</span></div><div class="timing-summary"><span>average <b>'+ (timingErrors.length?(avgTiming>0?'+':'')+avgTiming.toFixed(1)+' ms':'—')+'</b></span><span>median <b>'+(timingErrors.length?(medianTiming>0?'+':'')+medianTiming.toFixed(1)+' ms':'—')+'</b></span></div></section>';
+    const accuracyGraph=(()=>{
+      const samples=[...performanceSamples].sort((a,b)=>a.time-b.time);
+      const W=700,H=190,L=34,R=12,T=12,B=25,plotW=W-L-R,plotH=H-T-B;
+      const xAt=t=>L+Math.max(0,Math.min(1,t/Math.max(1,SONG_LENGTH)))*plotW;
+      const yAt=v=>T+(100-Math.max(0,Math.min(100,v)))/100*plotH;
+      const grid=[0,25,50,75,100].map(v=>'<line x1="'+L+'" y1="'+yAt(v)+'" x2="'+(W-R)+'" y2="'+yAt(v)+'" stroke="#34435e" stroke-dasharray="3 4"/><text x="'+(L-7)+'" y="'+(yAt(v)+3)+'" text-anchor="end" fill="#8296b6" font-size="9">'+v+'</text>').join("");
+      const points=samples.map((sample,i)=>{
+        const window=samples.slice(Math.max(0,i-9),i+1);
+        const value=window.reduce((sum,p)=>sum+({CRIT:100,PERFECT:100,GREAT:80,GOOD:50,MISS:0}[p.grade]||0),0)/window.length;
+        return [xAt(sample.time),yAt(value)];
+      });
+      const line=points.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+      const misses=samples.filter(p=>p.grade==="MISS").map(p=>{const x=xAt(p.time),y=T+8;return '<path d="M'+(x-4)+' '+(y-4)+' L'+(x+4)+' '+(y+4)+' M'+(x+4)+' '+(y-4)+' L'+(x-4)+' '+(y+4)+'" stroke="#ff657c" stroke-width="2.5" stroke-linecap="round"><title>miss at '+formatTime(p.time)+'</title></path>';}).join("");
+      const goodBuckets=new Map();
+      samples.filter(p=>p.grade==="GOOD").forEach(p=>{const key=Math.floor(p.time/5);if(!goodBuckets.has(key))goodBuckets.set(key,[]);goodBuckets.get(key).push(p);});
+      const goodMarks=[...goodBuckets.entries()].filter(([,items])=>items.length>=3).map(([key,items])=>{const time=items.reduce((sum,p)=>sum+p.time,0)/items.length,x=xAt(time),y=T+19;return '<path d="M'+x.toFixed(1)+' '+(y-6)+' l-6 11 h12 z" fill="#ffd45e" stroke="#5a4513" stroke-width="1"><title>'+items.length+' good judgements around '+formatTime(time)+'</title></path>';}).join("");
+      const labels=[0,.25,.5,.75,1].map(f=>'<text x="'+(L+plotW*f)+'" y="'+(H-6)+'" text-anchor="middle" fill="#8296b6" font-size="9">'+formatTime(SONG_LENGTH*f)+'</text>').join("");
+      return '<section class="accuracy-chart"><div class="accuracy-chart-head"><b>accuracy throughout the chart</b><span>rolling 10-note accuracy</span></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Rolling accuracy over chart time, with red crosses for misses and yellow triangles for clusters of three or more goods">'+grid+'<path d="'+line+'" fill="none" stroke="#83baff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+misses+goodMarks+labels+'</svg><div class="accuracy-chart-legend"><span><b>blue line</b> · rolling accuracy</span><span class="miss-key">✕ misses</span><span class="good-key">▲ 3+ goods within 5 seconds</span></div></section>';
+    })();
     const songName=selectedSong==="custom"?(customChart?.name||editor.name.value||"custom chart"):"Beethoven Virus";
     const songKey=(selectedSong==="custom"?"custom:":"builtin:")+songName.toLowerCase();
     const result={songKey,songName,score,accuracy:Number(accuracy.toFixed(2)),rank,maxCombo,totalJudged,judgements:{...judgements},date:new Date().toISOString()};
@@ -1659,7 +1682,7 @@ const blockGameContextMenu = event => {
       cloudScoreStatus=' <span id="cloud-score-status"> · sign in to back up scores to the cloud</span>';
     }
     overlayTitle.textContent=practiceMode?"practice complete":"chart complete";
-    overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div class="result-accuracy">${accuracy.toFixed(2)}% accuracy</div><div class="result-record">${practiceMode?"practice run · score not saved":(isNewBest?"★ NEW PERSONAL BEST":"personal best · "+history.bestScore.toLocaleString())+" <span>play #"+history.plays+"</span>"}</div><div class="result-song">${songName} · ${new Date(result.date).toLocaleString()}</div><div class="result-stats result-grid"><div><b>${maxCombo.toLocaleString()}</b><span>max combo</span></div><div><b>${hitCount.toLocaleString()} / ${totalJudged.toLocaleString()}</b><span>notes cleared</span></div><div><b>${pct(perfectCount)}</b><span>crit + perfect rate</span></div><div><b>${pct(hitCount)}</b><span>clear rate</span></div><div><b>${practiceMode?"—":history.bestAccuracy.toFixed(2)+"%"}</b><span>best accuracy</span></div><div><b>${practiceMode?"—":history.plays}</b><span>total plays</span></div></div>${timingGraph}<div class="result-breakdown"><div><i class="crit-dot"></i><span>crit perfect</span><b>${judgements.CRIT}</b><small>${pct(judgements.CRIT)}</small></div><div><i class="perfect-dot"></i><span>perfect</span><b>${judgements.PERFECT}</b><small>${pct(judgements.PERFECT)}</small></div><div><i class="great-dot"></i><span>great</span><b>${judgements.GREAT}</b><small>${pct(judgements.GREAT)}</small></div><div><i class="good-dot"></i><span>good</span><b>${judgements.GOOD}</b><small>${pct(judgements.GOOD)}</small></div><div><i class="miss-dot"></i><span>miss</span><b>${judgements.MISS}</b><small>${pct(judgements.MISS)}</small></div></div>`;
+    overlayCopy.innerHTML=`<div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div class="result-accuracy">${accuracy.toFixed(2)}% accuracy</div><div class="result-record">${practiceMode?"practice run · score not saved":(isNewBest?"★ NEW PERSONAL BEST":"personal best · "+history.bestScore.toLocaleString())+" <span>play #"+history.plays+"</span>"}</div><div class="result-song">${songName} · ${new Date(result.date).toLocaleString()}</div><div class="result-stats result-grid"><div><b>${maxCombo.toLocaleString()}</b><span>max combo</span></div><div><b>${hitCount.toLocaleString()} / ${totalJudged.toLocaleString()}</b><span>notes cleared</span></div><div><b>${pct(perfectCount)}</b><span>crit + perfect rate</span></div><div><b>${pct(hitCount)}</b><span>clear rate</span></div><div><b>${practiceMode?"—":history.bestAccuracy.toFixed(2)+"%"}</b><span>best accuracy</span></div><div><b>${practiceMode?"—":history.plays}</b><span>total plays</span></div></div>${timingGraph}${accuracyGraph}<div class="result-breakdown"><div><i class="crit-dot"></i><span>crit perfect</span><b>${judgements.CRIT}</b><small>${pct(judgements.CRIT)}</small></div><div><i class="perfect-dot"></i><span>perfect</span><b>${judgements.PERFECT}</b><small>${pct(judgements.PERFECT)}</small></div><div><i class="great-dot"></i><span>great</span><b>${judgements.GREAT}</b><small>${pct(judgements.GREAT)}</small></div><div><i class="good-dot"></i><span>good</span><b>${judgements.GOOD}</b><small>${pct(judgements.GOOD)}</small></div><div><i class="miss-dot"></i><span>miss</span><b>${judgements.MISS}</b><small>${pct(judgements.MISS)}</small></div></div>`;
     overlaySmall.innerHTML=(practiceMode?"practice mode · this run was not saved · press R to retry":"scores are saved locally in this browser · press R to play again")+cloudScoreStatus;
     statusEl.textContent="complete · returning to chart editor in 5 seconds";
     if(returnToEditorAfterResults){
