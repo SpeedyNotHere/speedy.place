@@ -1319,11 +1319,11 @@ const blockGameContextMenu = event => {
         const side = Math.floor(Math.random()*4);
         const inset = 3 + Math.random()*13;
         const along = 18 + Math.random()*Math.max(1,(side%2 ? height : width)-36);
-        const w = 68 + Math.random()*38, h = 20 + Math.random()*14;
+        const shape = Math.floor(Math.random()*6); const size = [0.72,1,1.35,1.65][Math.floor(Math.random()*4)]; const w = (shape===2||shape===4?105:shape===1?54:68+Math.random()*38)*size, h = (shape===0||shape===3?38:shape===2?17:20+Math.random()*14)*size;
         const x = side===1 ? width-inset : side===3 ? inset : along;
         const y = side===0 ? inset : side===2 ? height-inset : along;
         const angle = [0, Math.PI/2, Math.PI, -Math.PI/2][side] + (Math.random()-.5)*.12;
-        edgeTriangles.push({x,y,w,h,angle,color:colors[Math.floor(Math.random()*colors.length)],born:visualTime(),life:.85+Math.random()*.45});
+        edgeTriangles.push({x,y,w,h,shape,angle,color:colors[Math.floor(Math.random()*colors.length)],born:visualTime(),life:.85+Math.random()*.45});
       }
     }
     const gradeColor = grade === "CRIT" ? "hsl("+critHue+" 100% 68%)" : {PERFECT:"#9de6ff", GREAT:"#b9a2ff", GOOD:"#a5e9c5"}[grade];
@@ -1672,7 +1672,7 @@ const blockGameContextMenu = event => {
       const misses=samples.filter(p=>p.grade==="MISS").map(p=>{const x=xAt(p.time),y=T+8;return '<path d="M'+(x-4)+' '+(y-4)+' L'+(x+4)+' '+(y+4)+' M'+(x+4)+' '+(y-4)+' L'+(x-4)+' '+(y+4)+'" stroke="#ff657c" stroke-width="2.5" stroke-linecap="round"><title>miss at '+formatTime(p.time)+'</title></path>';}).join("");
       const goodBuckets=new Map();
       samples.filter(p=>p.grade==="GOOD").forEach(p=>{const key=Math.floor(p.time/5);if(!goodBuckets.has(key))goodBuckets.set(key,[]);goodBuckets.get(key).push(p);});
-      const goodMarks=[...goodBuckets.entries()].filter(([,items])=>items.length>=3).map(([key,items])=>{const time=items.reduce((sum,p)=>sum+p.time,0)/items.length,x=xAt(time),y=T+19;const style=(Number(key)*7+items.length*3)%6;const shapes=[[-5,-10,0,10,5,-10],[-9,-7,9,-7,0,9],[-12,-5,12,-5,0,5],[-7,-9,7,-9,0,12],[-11,-8,11,-8,0,8],[-4,-12,0,12,4,-12]];const q=shapes[style];const scale=style===2?1.15:style===4?1.05:1;return '<path d="M'+(x+q[0]*scale).toFixed(1)+' '+(y+q[1]*scale).toFixed(1)+' L'+(x+q[2]*scale).toFixed(1)+' '+(y+q[3]*scale).toFixed(1)+' L'+(x+q[4]*scale).toFixed(1)+' '+(y+q[5]*scale).toFixed(1)+' Z" fill="#ffd45e" stroke="#5a4513" stroke-width="1"><title>'+items.length+' good judgements around '+formatTime(time)+'</title></path>';}).join("");
+      const goodMarks=[...goodBuckets.entries()].filter(([,items])=>items.length>=3).map(([key,items])=>{const time=items.reduce((sum,p)=>sum+p.time,0)/items.length,x=xAt(time),y=T+19;return '<path d="M'+x.toFixed(1)+' '+(y-6)+' l-6 11 h12 z" fill="#ffd45e" stroke="#5a4513" stroke-width="1"><title>'+items.length+' good judgements around '+formatTime(time)+'</title></path>';}).join("");
       const labels=[0,.25,.5,.75,1].map(f=>'<text x="'+(L+plotW*f)+'" y="'+(H-6)+'" text-anchor="middle" fill="#8296b6" font-size="9">'+formatTime(SONG_LENGTH*f)+'</text>').join("");
       return '<section class="accuracy-chart"><div class="accuracy-chart-head"><b>accuracy throughout the chart</b><span>rolling 10-note accuracy</span></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Rolling accuracy over chart time, with red crosses for misses and yellow triangles for clusters of three or more goods">'+grid+'<path d="'+line+'" fill="none" stroke="#83baff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+misses+goodMarks+labels+'</svg><div class="accuracy-chart-legend"><span><b>blue line</b> · rolling accuracy</span><span class="miss-key">✕ misses</span><span class="good-key">▲ 3+ goods within 5 seconds</span></div></section>';
     })();
@@ -2006,7 +2006,7 @@ const blockGameContextMenu = event => {
   function drawEdgeTriangles() {
     for(const t of edgeTriangles){
       const fade=Math.max(0,1-(visualTime()-t.born)/t.life),c=Math.cos(t.angle),sn=Math.sin(t.angle);
-      const ax=-t.w/2,ay=-t.h/2,bx=t.w/2,by=-t.h/2,cx=0,cy=t.h/2;
+      const shapes=[[-.5,-.5,.5,-.5,0,.5],[-.5,-.18,.5,-.18,0,.5],[-.5,-.5,.5,0,-.5,.5],[-.12,-.5,.12,-.5,0,.5],[-.5,-.35,.5,-.35,.18,.5],[-.5,0,.5,-.5,.5,.5]];const p=shapes[t.shape||0],ax=p[0]*t.w,ay=p[1]*t.h,bx=p[2]*t.w,by=p[3]*t.h,cx=p[4]*t.w,cy=p[5]*t.h;
       ctx.globalAlpha=fade*.38;ctx.fillStyle=t.color;ctx.beginPath();
       ctx.moveTo(t.x+ax*c-ay*sn,t.y+ax*sn+ay*c);
       ctx.lineTo(t.x+bx*c-by*sn,t.y+bx*sn+by*c);
