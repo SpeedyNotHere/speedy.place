@@ -861,6 +861,11 @@
       </div>
       <div id="chart-effects-page" hidden>
         <div class="editor-effect-heading"><div><h3>effects studio</h3><p>edit visual events on the same beat timeline as your chart.</p></div><span>beat 1 starts at the bottom</span></div>
+        <div class="effect-layers" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px;margin:8px 0;border:1px solid #34435e;border-radius:8px;background:#0d1625">
+          <strong style="font-size:11px">layers</strong><select id="effect-layer-select" aria-label="active effect layer" style="min-width:130px;padding:6px;background:#111a2a;color:#e8efff;border:1px solid #40516d;border-radius:6px"></select>
+          <button type="button" id="effect-layer-add">+ layer</button><button type="button" id="effect-layer-rename">rename</button><button type="button" id="effect-layer-visibility">hide layer</button><button type="button" id="effect-layer-lock">lock layer</button><button type="button" id="effect-layer-delete">delete layer</button>
+          <span id="effect-layer-status" style="font-size:10px;color:#91a4c1">new effects go on the selected layer</span>
+        </div>
         <div class="editor-actions" role="toolbar" aria-label="effects studio tools">
           <div class="editor-ribbon-tabs" role="tablist" aria-label="effects studio ribbon tabs">
             <button type="button" class="editor-ribbon-tab" role="tab" data-effect-ribbon-tab="song" aria-selected="false">song settings</button>
@@ -2310,19 +2315,19 @@ const blockGameContextMenu = event => {
     zoom:document.getElementById("chart-zoom"),zoomLabel:document.getElementById("chart-zoom-label"),
     preview:document.getElementById("chart-preview")
   };
-  let editorNotes=[],editorEffects=[],editorAudioData=null,editorAudioName="",editorSelected=-1,editorEffectSelected=-1,editorMode="cursor",editorEffectsNoteMode=false;
+  let editorNotes=[],editorEffects=[],editorLayers=[{id:"layer-1",name:"layer 1",visible:true,locked:false}],editorActiveLayerId="layer-1",editorAudioData=null,editorAudioName="",editorSelected=-1,editorEffectSelected=-1,editorMode="cursor",editorEffectsNoteMode=false;
   let editorSelection=new Set(),editorMarquee=null,editorDrag=null,editorEffectDrag=null;
   let editorSongDuration=0,editorZoom=1,editorBookmarks=[],editorVisualizerLevels=[];
   const editorUndoStack=[],editorRedoStack=[];
   const EDITOR_HISTORY_LIMIT=100;
-  function editorHistoryState(){return {notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),effects:editorEffects.map(editorCloneEffect),selected:editorSelected,selectedEffect:editorEffectSelected,name:editor.name.value,bpm:editor.bpm.value,offset:editor.offset.value,duration:editor.duration.value,timingBpm:editorTimingBpm};}
+  function editorHistoryState(){return {notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),effects:editorEffects.map(editorCloneEffect),layers:editorLayers.map(layer=>({...layer})),activeLayerId:editorActiveLayerId,selected:editorSelected,selectedEffect:editorEffectSelected,name:editor.name.value,bpm:editor.bpm.value,offset:editor.offset.value,duration:editor.duration.value,timingBpm:editorTimingBpm};}
   function editorHistoryButtons(){
     const canUndo=!!editorUndoStack.length,canRedo=!!editorRedoStack.length;
     document.getElementById("chart-undo").disabled=!canUndo;document.getElementById("chart-redo").disabled=!canRedo;
     document.getElementById("effect-undo").disabled=!canUndo;document.getElementById("effect-redo").disabled=!canRedo;
   }
   function editorHistoryPush(){editorUndoStack.push(editorHistoryState());if(editorUndoStack.length>EDITOR_HISTORY_LIMIT)editorUndoStack.shift();editorRedoStack.length=0;editorHistoryButtons();}
-  function editorHistoryRestore(state){editorNotes=state.notes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}));editorEffects=(state.effects||[]).map(editorNormalizeEffect);editorSelected=state.selected;editorEffectSelected=state.selectedEffect??-1;editor.name.value=state.name;editor.bpm.value=state.bpm;editorTimingBpm=Number(state.timingBpm)||Number(state.bpm)||120;editor.offset.value=state.offset;editor.duration.value=state.duration;editorSort();editorSortEffects();if(editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);editorDraw();editorSaveLocal();editorHistoryButtons();}
+  function editorHistoryRestore(state){editorNotes=state.notes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}));editorEffects=(state.effects||[]).map(editorNormalizeEffect);editorSetLayers(state.layers,state.activeLayerId);editorSelected=state.selected;editorEffectSelected=state.selectedEffect??-1;editor.name.value=state.name;editor.bpm.value=state.bpm;editorTimingBpm=Number(state.timingBpm)||Number(state.bpm)||120;editor.offset.value=state.offset;editor.duration.value=state.duration;editorSort();editorSortEffects();if(editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);editorDraw();editorSaveLocal();editorHistoryButtons();}
   function editorUndo(){if(!editorUndoStack.length)return;editorRedoStack.push(editorHistoryState());editorHistoryRestore(editorUndoStack.pop());editorSetStatus("undid last chart edit.");}
   function editorRedo(){if(!editorRedoStack.length)return;editorUndoStack.push(editorHistoryState());editorHistoryRestore(editorRedoStack.pop());editorSetStatus("redid chart edit.");}
   let editorPreviewAudio=null,editorPreviewing=false,editorPreviewFrameId=0,editorPreviewPlayhead=null,editorPreviewHoldScrollUntil=0;
@@ -2460,7 +2465,7 @@ const blockGameContextMenu = event => {
       durationBeats:(n.type==="tap"||n.type==="flick"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
       ...(n.type==="slide"?{pathPositions:Array.isArray(n.pathPositions)?n.pathPositions.slice(0,64):Array(13).fill(Number(n.lane)||0)}:{})
     }));
-    editorEffects=(Array.isArray(doc.effects)?doc.effects:[]).map(editorNormalizeEffect);
+    editorEffects=(Array.isArray(doc.effects)?doc.effects:[]).map(editorNormalizeEffect);editorSetLayers(doc.layers);
     editorBookmarks=Array.isArray(doc.bookmarks)?doc.bookmarks.map(mark=>({...mark})):[];
     editorAudioName=doc.audio?.name||"";editorAudioData=doc.audio?.data||null;cloudAudioData=null;
     if(doc.audio?.storage==="r2"){
@@ -2562,7 +2567,7 @@ const blockGameContextMenu = event => {
     status.textContent="creating your chart…";
     const fresh={format:"spd3",version:3,name,bpm:120,offset:0,duration:0,audio:{name:"",data:null},notes:[],effects:[],bookmarks:[]};
     editor.name.value=name;editor.bpm.value=120;editor.offset.value=0;editorSongDuration=0;
-    editorNotes=[];editorEffects=[];editorBookmarks=[];editorAudioName="";editorAudioData=null;editorAudioPersistedData=null;
+    editorNotes=[];editorEffects=[];editorSetLayers();editorBookmarks=[];editorAudioName="";editorAudioData=null;editorAudioPersistedData=null;
     if(audioFile){
       status.textContent="loading song…";
       editorAudioName=audioFile.name;
@@ -2688,7 +2693,7 @@ const blockGameContextMenu = event => {
       lane:clampEditor(Number(n.lane)||0,0,2),type:["tap","hold","slide","flick","start"].includes(n.type)?n.type:"tap",
       durationBeats:(n.type==="tap"||n.type==="start")?0:Math.max(.25,Number(n.durationBeats)||2),
       ...(n.type==="slide"?{pathPositions:Array.isArray(n.pathPositions)?n.pathPositions.slice(0,13):Array(13).fill(Number(n.lane)||0)}:{})}));
-    editorEffects=(Array.isArray(chart.effects)?chart.effects:[]).map(editorNormalizeEffect);editorBookmarks=Array.isArray(chart.bookmarks)?chart.bookmarks.map(mark=>({...mark})): [];
+    editorEffects=(Array.isArray(chart.effects)?chart.effects:[]).map(editorNormalizeEffect);editorSetLayers(chart.layers);editorBookmarks=Array.isArray(chart.bookmarks)?chart.bookmarks.map(mark=>({...mark})): [];
     if(snapshot.audioKey){try{const saved=await editorLoadAudio(snapshot.audioKey);if(saved){editorAudioData=saved.data;editorAudioName=saved.name;editorAudioPersistedData=null;}}catch(error){editorSetStatus("snapshot restored, but audio could not load: "+error.message);}}
     editorSelected=-1;editorEffectSelected=-1;editorSort();editorSortEffects();editorDraw();editorBuildVisualizer();editorSaveLocal();
     editorSetStatus("restored named snapshot · song, notes, effects, and bookmarks loaded.");
@@ -2934,6 +2939,7 @@ const blockGameContextMenu = event => {
     });
     if(editorPage==="effects"){
       editorEffects.forEach((effect,index)=>{
+        const layer=editorLayers.find(item=>item.id===effect.layerId);if(layer&&!layer.visible)return;
         const duration=Math.max(.125,Number(effect.durationBeats)||1),beat=Math.max(0,Number(effect.beat)||0);
         const marker=document.createElement("div");marker.className="chart-effect"+(index===editorEffectSelected?" selected":"");
         marker.dataset.effectIndex=String(index);
@@ -3034,6 +3040,25 @@ const blockGameContextMenu = event => {
     editorSort();editorSelected=editorNotes.indexOf(note);editorSelection=new Set([editorSelected]);
     editorDraw();editorSaveLocal();editorSetStatus("note properties updated.");
   }
+  function editorSetLayers(layers,activeId){
+    const list=Array.isArray(layers)?layers.filter(layer=>layer&&typeof layer==="object").map((layer,index)=>({id:String(layer.id||("layer-"+(index+1))),name:String(layer.name||("layer "+(index+1))).slice(0,40),visible:layer.visible!==false,locked:!!layer.locked})):[];
+    editorLayers=list.length?list:[{id:"layer-1",name:"layer 1",visible:true,locked:false}];
+    editorActiveLayerId=editorLayers.some(layer=>layer.id===activeId)?activeId:editorLayers[0].id;
+    editorEffects.forEach(effect=>{if(!editorLayers.some(layer=>layer.id===effect.layerId))effect.layerId=editorActiveLayerId;});
+    editorRenderLayers();
+  }
+  function editorRenderLayers(){
+    const select=document.getElementById("effect-layer-select");if(!select)return;
+    select.replaceChildren();
+    editorLayers.forEach(layer=>{const option=document.createElement("option");option.value=layer.id;option.textContent=(layer.visible?"":"◌ ")+(layer.locked?"🔒 ":"")+layer.name;select.appendChild(option);});
+    if(!editorLayers.some(layer=>layer.id===editorActiveLayerId))editorActiveLayerId=editorLayers[0].id;
+    select.value=editorActiveLayerId;
+    const active=editorLayers.find(layer=>layer.id===editorActiveLayerId);
+    document.getElementById("effect-layer-visibility").textContent=active?.visible?"hide layer":"show layer";
+    document.getElementById("effect-layer-lock").textContent=active?.locked?"lock layer":"unlock layer";
+    document.getElementById("effect-layer-status").textContent=active?active.name+" · "+(active.visible?"visible":"hidden")+" · "+(active.locked?"locked":"unlocked"):"";
+  }
+  function editorSaveLayers(){editorRenderLayers();editorDraw();editorSaveLocal();}
   function editorNormalizeEffect(effect){
     const types=["flash","particles","background","lane-tilt","flicker","saturation"];
     const type=types.includes(effect.type)?effect.type:"flash";
@@ -3080,7 +3105,7 @@ const blockGameContextMenu = event => {
       durationBeats:Number(document.getElementById("chart-effect-duration").value)||1,
       color:document.getElementById("chart-effect-color").value,
       intensity:Number(document.getElementById("chart-effect-intensity").value)||editorEffectDefaultIntensity(type),
-      pattern:document.getElementById("chart-effect-pattern").value
+      pattern:document.getElementById("chart-effect-pattern").value,layerId:editorActiveLayerId
     });
     editorHistoryPush();editorEffects.push(effect);editorSortEffects();
     editorEffectSelected=editorEffects.indexOf(effect);editorSelected=-1;editorSelection.clear();
@@ -3128,6 +3153,13 @@ const blockGameContextMenu = event => {
     editorDraw();
   }
   document.querySelectorAll("[data-editor-page]").forEach(button=>button.addEventListener("click",()=>editorSetPage(button.dataset.editorPage)));
+  document.getElementById("effect-layer-select").addEventListener("change",event=>{editorActiveLayerId=event.target.value;editorEffectSelected=-1;editorRenderLayers();editorDraw();editorSaveLocal();});
+  document.getElementById("effect-layer-add").addEventListener("click",()=>{const name=prompt("layer name:","layer "+(editorLayers.length+1));if(name===null||!name.trim())return;editorHistoryPush();const layer={id:"layer-"+Date.now().toString(36),name:name.trim().slice(0,40),visible:true,locked:false};editorLayers.push(layer);editorActiveLayerId=layer.id;editorSaveLayers();});
+  document.getElementById("effect-layer-rename").addEventListener("click",()=>{const layer=editorLayers.find(item=>item.id===editorActiveLayerId);if(!layer)return;const name=prompt("rename layer:",layer.name);if(name===null||!name.trim())return;editorHistoryPush();layer.name=name.trim().slice(0,40);editorSaveLayers();});
+  document.getElementById("effect-layer-visibility").addEventListener("click",()=>{const layer=editorLayers.find(item=>item.id===editorActiveLayerId);if(!layer)return;editorHistoryPush();layer.visible=!layer.visible;if(!layer.visible&&editorEffects[editorEffectSelected]?.layerId===layer.id)editorEffectSelected=-1;editorSaveLayers();});
+  document.getElementById("effect-layer-lock").addEventListener("click",()=>{const layer=editorLayers.find(item=>item.id===editorActiveLayerId);if(!layer)return;editorHistoryPush();layer.locked=!layer.locked;editorSaveLayers();});
+  document.getElementById("effect-layer-delete").addEventListener("click",()=>{if(editorLayers.length<2){editorSetStatus("keep at least one layer.");return;}const layer=editorLayers.find(item=>item.id===editorActiveLayerId);if(!layer||!confirm("delete "+layer.name+" and all effects on it?"))return;editorHistoryPush();editorEffects=editorEffects.filter(effect=>effect.layerId!==layer.id);editorLayers=editorLayers.filter(item=>item.id!==layer.id);editorActiveLayerId=editorLayers[0].id;editorEffectSelected=-1;editorSaveLayers();});
+  editorRenderLayers();
   const editorFullscreenShell=document.getElementById("chart-editor"),editorFullscreenButton=document.getElementById("editor-fullscreen-toggle");
   function editorSyncFullscreen(){
     const active=document.fullscreenElement===editorFullscreenShell||editorFullscreenShell.classList.contains("editor-fullscreen");
@@ -3352,6 +3384,7 @@ const blockGameContextMenu = event => {
       if(effectTarget){
         const index=Number(effectTarget.dataset.effectIndex),effect=editorEffects[index];
         if(!effect)return;
+        const layer=editorLayers.find(item=>item.id===effect.layerId);if(layer&&(layer.locked||!layer.visible))return;
         event.preventDefault();editorHistoryPush();editorEffectSelected=index;editorSelected=-1;editorSelection.clear();editorLoadEffectControls(effect);
         const point=editorEventPoint(event),dot=event.target.closest("[data-curve-point]"),resize=event.target.closest("[data-effect-resize]");
         if(dot){
@@ -3715,7 +3748,7 @@ const blockGameContextMenu = event => {
       bpm:clampEditor(Number(editor.bpm.value)||120,30,300),offset:Number(editor.offset.value)||0,
       duration:editorSongDuration,audio:{name:editorAudioName,data:editorAudioData},
       notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined})),
-      effects:editorEffects.map(e=>({...e}))};
+      effects:editorEffects.map(e=>({...e})),layers:editorLayers.map(layer=>({...layer}))};
   }
   window.addEventListener("beforeunload",event=>{if(editorDirty){event.preventDefault();event.returnValue="your chart is autosaved in this browser, but has not been exported.";return event.returnValue;}});
   document.getElementById("chart-export").addEventListener("click",()=>{editorDirty=false;
@@ -3765,7 +3798,7 @@ const blockGameContextMenu = event => {
   document.getElementById("chart-default").addEventListener("click",async()=>{
     editorStopPreview();
     try{
-      customChart=null;editorEffects=[];editorEffectSelected=-1;BPM=162;BEAT=60/BPM;SONG_START_OFFSET=.604;BAR_SECONDS=BEAT*4;BAR_COUNT=149;SONG_LENGTH=220.15;
+      customChart=null;editorEffects=[];editorSetLayers();editorEffectSelected=-1;BPM=162;BEAT=60/BPM;SONG_START_OFFSET=.604;BAR_SECONDS=BEAT*4;BAR_COUNT=149;SONG_LENGTH=220.15;
       const builtNotes=buildChart();
       editor.bpm.value="162";editorTimingBpm=162;editor.offset.value=".604";editorSongDuration=SONG_LENGTH;editor.name.value="Beethoven Virus";
       editorNotes=builtNotes.map(n=>({beat:Math.max(0,(n.hitTime-SONG_START_OFFSET)/BEAT),lane:n.lane,type:n.kind,
