@@ -2932,7 +2932,7 @@ const blockGameContextMenu = event => {
         timeline.appendChild(slide);
       }
     });
-    if(editorMode==="effects"){
+    if(editorPage==="effects"){
       editorEffects.forEach((effect,index)=>{
         const duration=Math.max(.125,Number(effect.durationBeats)||1),beat=Math.max(0,Number(effect.beat)||0);
         const marker=document.createElement("div");marker.className="chart-effect"+(index===editorEffectSelected?" selected":"");
@@ -3123,7 +3123,7 @@ const blockGameContextMenu = event => {
     editorEffectsNoteMode=false;
     const noteModeButton=document.getElementById("effect-note-mode");
     if(noteModeButton){noteModeButton.classList.remove("active");noteModeButton.textContent="select / move chart notes";}
-    editorSetMode(editorPage==="effects"?"effects":"cursor");
+    editorSetMode(editorPage==="effects"?"cursor":"cursor");
     if(editorPage==="effects"&&editorEffectSelected>=0&&editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);
     editorDraw();
   }
@@ -3152,14 +3152,17 @@ const blockGameContextMenu = event => {
       const active=button.dataset.editorMode===mode;button.classList.toggle("active",active);
       button.setAttribute("aria-pressed",String(active));
     });
-    if(mode==="effects"){
-      editorSelected=-1;editorSelection.clear();
+    if(mode==="effects"||editorPage==="effects"){
+      if(editorPage!=="effects"){editorSelected=-1;editorSelection.clear();}
       if(editorEffectSelected>=0&&editorEffects[editorEffectSelected])editorLoadEffectControls(editorEffects[editorEffectSelected]);
     }
     editorDraw();
     editorSetStatus(mode==="cursor"?"cursor mode · drag notes to move them; press Delete to remove the selected note."
       :mode==="draw"?"draw mode · click a playable lane to place the selected note type."
       :mode==="effects"?"effects editor · click the timeline to place an effect; drag an effect band to move it. chart notes are shown at 10% opacity."
+      :editorPage==="effects"&&mode==="draw"?"effect draw mode · click the timeline to place an effect."
+      :editorPage==="effects"&&mode==="erase"?"effect erase mode · click an effect to delete it."
+      :editorPage==="effects"&&mode==="cursor"?"effect cursor mode · select and move effects."
       :"erase mode · click a note to remove it.");
   }
   for(const id of ["chart-effect-kind","chart-effect-duration","chart-effect-color","chart-effect-intensity","chart-effect-pattern"]){
@@ -3291,7 +3294,7 @@ const blockGameContextMenu = event => {
   editor.timeline.addEventListener("dblclick",event=>{
     const bookmark=event.target.closest("[data-bookmark-id]");
     if(bookmark){event.preventDefault();const mark=editorBookmarks.find(item=>item.id===bookmark.dataset.bookmarkId);if(!mark)return;const next=prompt("edit bookmark text (blank deletes):",mark.text);if(next===null)return;if(!next.trim())editorBookmarks=editorBookmarks.filter(item=>item.id!==mark.id);else mark.text=next.trim().slice(0,80);editorDraw();editorSaveLocal();editorSetStatus("bookmark updated.");return;}
-    if(editorMode==="effects"){
+    if(editorPage==="effects"){
       const marker=event.target.closest("[data-effect-index]");
       if(marker){event.preventDefault();editorSetStatus("fixed curve: 2 intro points, 2 execution points, 2 outro points, and the center maximum. drag points horizontally.");return;}
     }
@@ -3319,7 +3322,15 @@ const blockGameContextMenu = event => {
   },true);
   editor.timeline.addEventListener("pointerdown",event=>{
     editorPreviewHoldScrollUntil=performance.now()+1200;
-    if(editorMode==="effects"){
+    if(editorPage==="effects"){
+      if(editorMode==="erase"){
+        const eraseTarget=event.target.closest("[data-effect-index]");
+        if(eraseTarget){event.preventDefault();editorEffectSelected=Number(eraseTarget.dataset.effectIndex);editorRemoveSelectedEffect();return;}
+        return;
+      }
+      if(editorMode==="draw"){
+        event.preventDefault();const point=editorEventPoint(event);editorAddEffect(editorBeatFromY(point.y));return;
+      }
       if(editorEffectsNoteMode){
         const noteTarget=event.target.closest("[data-note-index]");
         if(noteTarget){
@@ -3353,8 +3364,7 @@ const blockGameContextMenu = event => {
         try{editor.timeline.setPointerCapture(event.pointerId);}catch(_){}
         editorDraw();return;
       }
-      event.preventDefault();
-      const point=editorEventPoint(event);editorAddEffect(editorBeatFromY(point.y));return;
+      return;
     }
     const target=event.target.closest("[data-note-index]");
     if(target){
@@ -3633,9 +3643,15 @@ const blockGameContextMenu = event => {
       event.preventDefault();event.stopImmediatePropagation();editorStopPreview(false);editorScrollToLastNote();editorSetStatus("scrolled to the last note.");return;
     }
     if(event.key==="1"||event.key==="2"||event.key==="3"){
-      event.preventDefault();event.stopImmediatePropagation();editorSetPage("chart");editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);return;
+      event.preventDefault();event.stopImmediatePropagation();
+      if(editorPage==="effects"){
+        editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);
+      }else{
+        editorSetMode(({1:"cursor",2:"draw",3:"erase"})[event.key]);
+      }
+      return;
     }
-    if(event.key===","&&editorMode==="draw"){
+    if((event.key===","||event.code==="Comma")&&editorPage==="chart"&&editorMode==="draw"){
       event.preventDefault();event.stopImmediatePropagation();
       const types=["tap","flick","hold","slide","start"],current=types.indexOf(editor.kind.value);
       editorChooseNoteType(types[(current+1+types.length)%types.length]);return;
