@@ -2315,7 +2315,7 @@ const blockGameContextMenu = event => {
     zoom:document.getElementById("chart-zoom"),zoomLabel:document.getElementById("chart-zoom-label"),
     preview:document.getElementById("chart-preview")
   };
-  let editorNotes=[],editorEffects=[],editorLayers=[{id:"layer-1",name:"layer 1",visible:true,locked:false}],editorActiveLayerId="layer-1",editorAudioData=null,editorAudioName="",editorSelected=-1,editorEffectSelected=-1,editorMode="cursor",editorEffectsNoteMode=false;
+  let editorNotes=[],editorEffects=[],editorLayers=[{id:"layer-1",name:"layer 1",visible:true,locked:false}],editorActiveLayerId="layer-1",editorSoloLayerId=null,editorAudioData=null,editorAudioName="",editorSelected=-1,editorEffectSelected=-1,editorMode="cursor",editorEffectsNoteMode=false;
   let editorSelection=new Set(),editorMarquee=null,editorDrag=null,editorEffectDrag=null;
   let editorSongDuration=0,editorZoom=1,editorBookmarks=[],editorVisualizerLevels=[];
   const editorUndoStack=[],editorRedoStack=[];
@@ -2939,7 +2939,7 @@ const blockGameContextMenu = event => {
     });
     if(editorPage==="effects"){
       editorEffects.forEach((effect,index)=>{
-        const layer=editorLayers.find(item=>item.id===effect.layerId);if(layer&&!layer.visible)return;
+        const layer=editorLayers.find(item=>item.id===effect.layerId);if((layer&&!layer.visible)||(editorSoloLayerId&&effect.layerId!==editorSoloLayerId))return;
         const duration=Math.max(.125,Number(effect.durationBeats)||1),beat=Math.max(0,Number(effect.beat)||0);
         const marker=document.createElement("div");marker.className="chart-effect"+(index===editorEffectSelected?" selected":"");
         marker.dataset.effectIndex=String(index);
@@ -3054,7 +3054,7 @@ const blockGameContextMenu = event => {
     if(!editorLayers.some(layer=>layer.id===editorActiveLayerId))editorActiveLayerId=editorLayers[0].id;
     select.value=editorActiveLayerId;
     const active=editorLayers.find(layer=>layer.id===editorActiveLayerId);
-    document.getElementById("effect-layer-visibility").textContent=active?.visible?"hide layer":"show layer";
+    document.getElementById("effect-layer-visibility").textContent=editorSoloLayerId===editorActiveLayerId?"show all layers":"solo this layer";
     document.getElementById("effect-layer-lock").textContent=active?.locked?"lock layer":"unlock layer";
     document.getElementById("effect-layer-status").textContent=active?active.name+" · "+(active.visible?"visible":"hidden")+" · "+(active.locked?"locked":"unlocked"):"";
   }
@@ -3159,7 +3159,7 @@ const blockGameContextMenu = event => {
   document.getElementById("effect-layer-select").addEventListener("change",event=>{editorActiveLayerId=event.target.value;editorEffectSelected=-1;editorRenderLayers();editorDraw();editorSaveLocal();});
   document.getElementById("effect-layer-add").addEventListener("click",()=>{const name=prompt("layer name:","layer "+(editorLayers.length+1));if(name===null||!name.trim())return;editorHistoryPush();const layer={id:"layer-"+Date.now().toString(36),name:name.trim().slice(0,40),visible:true,locked:false};editorLayers.push(layer);editorActiveLayerId=layer.id;editorSaveLayers();});
   document.getElementById("effect-layer-rename").addEventListener("click",()=>{const layer=editorLayers.find(item=>item.id===editorActiveLayerId);if(!layer)return;const name=prompt("rename layer:",layer.name);if(name===null||!name.trim())return;editorHistoryPush();layer.name=name.trim().slice(0,40);editorSaveLayers();});
-  document.getElementById("effect-layer-visibility").addEventListener("click",()=>{const layer=editorLayers.find(item=>item.id===editorActiveLayerId);if(!layer)return;editorHistoryPush();layer.visible=!layer.visible;if(!layer.visible&&editorEffects[editorEffectSelected]?.layerId===layer.id)editorEffectSelected=-1;editorSaveLayers();});
+  document.getElementById("effect-layer-visibility").addEventListener("click",()=>{const layer=editorLayers.find(item=>item.id===editorActiveLayerId);if(!layer)return;editorSoloLayerId=editorSoloLayerId===layer.id?null:layer.id;if(editorSoloLayerId&&editorEffects[editorEffectSelected]?.layerId!==layer.id)editorEffectSelected=-1;editorRenderLayers();editorDraw();});
   document.getElementById("effect-layer-lock").addEventListener("click",()=>{const layer=editorLayers.find(item=>item.id===editorActiveLayerId);if(!layer)return;editorHistoryPush();layer.locked=!layer.locked;editorSaveLayers();});
   document.getElementById("effect-layer-delete").addEventListener("click",()=>{if(editorLayers.length<2){editorSetStatus("keep at least one layer.");return;}const layer=editorLayers.find(item=>item.id===editorActiveLayerId);if(!layer||!confirm("delete "+layer.name+" and all effects on it?"))return;editorHistoryPush();editorEffects=editorEffects.filter(effect=>effect.layerId!==layer.id);editorLayers=editorLayers.filter(item=>item.id!==layer.id);editorActiveLayerId=editorLayers[0].id;editorEffectSelected=-1;editorSaveLayers();});
   editorRenderLayers();
