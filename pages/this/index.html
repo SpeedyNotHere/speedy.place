@@ -3082,7 +3082,7 @@ const blockGameContextMenu = event => {
     }
     const peak=curve[3].v;
     curve.forEach((point,i)=>{if(i!==3)point.v=Math.min(point.v,peak);});
-    return {beat:Math.max(0,Number(effect.beat)||0),type,durationBeats,color,intensity,pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating",curve,sharpStart:!!effect.sharpStart,instantEnd:!!effect.instantEnd,linearStart:!!effect.linearStart,linearEnd:!!effect.linearEnd,curveModel:EDITOR_EFFECT_CURVE_MODEL};
+    return {beat:Math.max(0,Number(effect.beat)||0),type,durationBeats,color,intensity,pattern:patterns.includes(effect.pattern)?effect.pattern:"alternating",curve,layerId:String(effect.layerId||"layer-1"),sharpStart:!!effect.sharpStart,instantEnd:!!effect.instantEnd,linearStart:!!effect.linearStart,linearEnd:!!effect.linearEnd,curveModel:EDITOR_EFFECT_CURVE_MODEL};
   }
     function editorEffectLabel(type){
     return ({flash:"flash",particles:"particles",background:"background","lane-tilt":"lane tilt",flicker:"flicker",saturation:"saturation"})[type]||"effect";
@@ -3099,6 +3099,8 @@ const blockGameContextMenu = event => {
     document.getElementById("chart-effect-pattern").value=effect.pattern;
   }
   function editorAddEffect(beat){
+    const activeLayer=editorLayers.find(layer=>layer.id===editorActiveLayerId);
+    if(!activeLayer||!activeLayer.visible||activeLayer.locked){editorSetStatus("select a visible, unlocked effect layer first.");return;}
     const type=document.getElementById("chart-effect-kind").value;
     const effect=editorNormalizeEffect({
       beat:editorSnapBeat(beat),type,
@@ -3125,6 +3127,7 @@ const blockGameContextMenu = event => {
   }
   function editorRemoveSelectedEffect(){
     if(editorEffectSelected<0||!editorEffects[editorEffectSelected])return;
+    const layer=editorLayers.find(item=>item.id===editorEffects[editorEffectSelected].layerId);if(layer?.locked){editorSetStatus("that effect layer is locked.");return;}
     editorHistoryPush();editorEffects.splice(editorEffectSelected,1);editorEffectSelected=-1;
     editorDraw();editorSaveLocal();editorSetStatus("effect removed.");
   }
