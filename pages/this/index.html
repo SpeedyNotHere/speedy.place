@@ -823,7 +823,53 @@
     /* give incoming notes a much taller runway so more of the chart is visible ahead */
     .stage{height:min(112vh,1200px)!important;min-height:760px!important}
     @media(max-width:620px){.stage{height:105vh!important;min-height:680px!important}}
-  </style>
+  
+    /* compact chart studio layout */
+    #chart-launcher-actions[hidden]{display:none!important}
+    .chart-launcher{margin:0 0 8px;padding:10px 12px;border-radius:9px;box-shadow:0 5px 16px #0003}
+    .chart-launcher h2{font-size:17px;letter-spacing:-.3px}
+    .chart-launcher p{margin:3px 0 8px;font-size:10px}
+    .chart-launcher-actions{gap:7px}
+    .chart-launch-choice{min-height:66px;padding:9px 11px;border-radius:8px;gap:5px}
+    .chart-launch-choice strong{font-size:12px}
+    .chart-launch-choice small{font-size:9px;line-height:1.3}
+    .chart-library-list{max-height:220px;margin-top:8px;gap:5px}
+    .editor-shell{margin-bottom:8px;padding:8px;border-radius:9px}
+    .editor-page-switch{padding:4px;gap:4px}
+    .editor-page-switch button{padding:6px 8px;font-size:11px}
+    .editor-head{gap:6px;margin-bottom:6px}
+    .editor-head h2{font-size:13px}
+    .editor-head p{font-size:9px}
+    .editor-head-actions{gap:4px}
+    .editor-head button{padding:4px 7px;font-size:10px}
+    .editor-actions{margin:5px 0;padding:5px;gap:4px}
+    .editor-ribbon-tabs{gap:4px}
+    .editor-ribbon-tabs button{padding:5px 7px;font-size:10px}
+    .editor-ribbon-panels{min-height:38px;padding:4px}
+    .editor-ribbon-group{min-height:34px;gap:4px;padding:2px 4px}
+    .editor-ribbon-group button,.editor-tools button{padding:5px 7px;font-size:10px}
+    .editor-settings-grid{gap:4px;margin:4px 0}
+    .editor-section{padding:5px 6px;border-radius:6px}
+    .chart-editor-workspace{grid-template-columns:34px minmax(0,1fr) 166px;gap:5px;margin-top:5px}
+    .editor-tool-rail,.editor-note-sidebar{padding:4px;border-radius:6px}
+    .editor-tool-rail{gap:4px}
+    .editor-icon-tool,.note-type-tool{padding:4px 2px!important;font-size:9px}
+    .editor-icon-tool .tool-glyph,.note-type-tool .tool-glyph{font-size:15px}
+    .editor-icon-tool small,.note-type-tool small{font-size:8px}
+    .editor-note-sidebar{gap:5px}
+    .note-type-palette,.note-property-panel{padding:5px}
+    .note-type-buttons{gap:3px;margin-top:5px}
+    .note-type-tool{padding:5px 1px!important}
+    .note-property-control{font-size:9px}
+    .note-property-control input,.note-property-control select{padding:4px 5px;font-size:10px}
+    .chart-scroll{min-height:260px;height:52vh}
+    .editor-footer{margin-top:5px}
+    @media(max-width:700px){
+      .chart-editor-workspace{grid-template-columns:30px minmax(0,1fr) 140px;gap:4px}
+      .chart-scroll{min-height:240px;height:48vh}
+      .editor-shell{padding:6px}
+    }
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -3826,6 +3872,8 @@ const blockGameContextMenu = event => {
   document.getElementById("chart-snapshots-close").addEventListener("click",()=>{document.getElementById("chart-snapshots").hidden=true;});
   let editorLauncherShownThisVisit=false;
   async function editorOpenEntry(){
+    await accountRefresh();
+    if(!accountUser)return;
     if(!editorLauncherShownThisVisit){
       editorLauncherShownThisVisit=true;
       await editorShowLauncher();return;
