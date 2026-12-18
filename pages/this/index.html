@@ -989,7 +989,7 @@
               <label class="home-setting-row">music volume <input type="range" id="player-volume" min="0" max="100" value="85"></label><label class="home-setting-row">note speed <span><input type="range" id="player-note-speed" min="300" max="1000" step="10" value="610"><output id="player-note-speed-value" for="player-note-speed">610</output> px/s</span></label><label class="home-setting-row">practice speed <select id="practice-speed"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option><option value="0.5">50%</option><option value="0.4">40%</option><option value="0.3">30%</option><option value="0.2">20%</option></select></label><small class="home-setting-row" style="color:#91a2bf">below 100%: pitch preserved · scores are not saved</small>
               <label class="home-setting-row">accuracy display <select id="accuracy-display"><option value="achievement+">achievement +</option><option value="achievement-">achievement −</option><option value="live">live accuracy</option></select></label>
               <label class="home-setting-row">skip empty chart ending<input type="checkbox" id="skip-empty-chart"></label>
-              <label class="home-setting-row">auto restart <select id="auto-restart-grade" aria-label="auto restart judgement threshold"><option value="">off</option><option value="MISS">miss</option><option value="GOOD">good or worse</option><option value="GREAT">great or worse</option><option value="PERFECT">perfect or worse</option><option value="CRIT">crit perfect or worse</option><option value="rank:SSS">when SSS is impossible</option><option value="rank:SS">when SS is impossible</option><option value="rank:S">when S is impossible</option><option value="rank:A">when A is impossible</option><option value="rank:B">when B is impossible</option><option value="rank:C">when C is impossible</option><option value="rank:D">when D is impossible</option><option value="percent:100">when 100% is impossible</option><option value="percent:99">when 99% is impossible</option><option value="percent:98">when 98% is impossible</option><option value="percent:97">when 97% is impossible</option><option value="percent:95">when 95% is impossible</option><option value="percent:90">when 90% is impossible</option><option value="best">when my best is impossible</option></select></label>
+              <label class="home-setting-row">auto restart <select id="auto-restart-grade" aria-label="auto restart judgement threshold"><option value="">off</option><option value="MISS">miss</option><option value="GOOD">good or worse</option><option value="GREAT">great or worse</option><option value="PERFECT">perfect or worse</option><option value="CRIT">crit perfect or worse</option><option value="rank:SSS">when SSS is impossible</option><option value="rank:SS">when SS is impossible</option><option value="rank:S">when S is impossible</option><option value="rank:A">when A is impossible</option><option value="rank:B">when B is impossible</option><option value="rank:C">when C is impossible</option><option value="rank:D">when D is impossible</option><option value="best">when my best is impossible</option></select></label>
               <button type="button" class="menu-back" id="settings-back">back</button>
             </div>
             <div class="count-number" id="overlay-number">3</div>
@@ -1332,12 +1332,11 @@ const blockGameContextMenu = event => {
     combo++;
     if(state==="playing"&&!autoRestartRequested){
       const mode=autoRestartGradeEl.value;
-      if(mode.startsWith("rank:")||mode.startsWith("percent:")||mode==="best"){
+      if(mode.startsWith("rank:")||mode==="best"){
         const earnedNow=judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5;
         const maxAccuracy=100-(totalJudged*100-earnedNow*100)/Math.max(1,notes.length);
         const rankTargets={SSS:100,SS:97,S:95,A:90,B:80,C:70,D:60};
         if(mode.startsWith("rank:")&&maxAccuracy<rankTargets[mode.slice(5)])autoRestartRequested=true;
-        else if(mode.startsWith("percent:")&&maxAccuracy<Number(mode.slice(8)))autoRestartRequested=true;
         else if(mode==="best"){
           const songName=selectedSong==="custom"?(customChart?.name||editor.name.value||"custom chart"):"Beethoven Virus";
           const songKey=(selectedSong==="custom"?"custom:":"builtin:")+songName.toLowerCase();
