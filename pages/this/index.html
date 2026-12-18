@@ -2795,7 +2795,7 @@ const blockGameContextMenu = event => {
       localStorage.setItem("speedyCloudChart:"+accountUser.id,id);
       accountRender();
       await editorCloudApply(chart);
-      cloudSyncEnabled=true;
+      cloudSyncEnabled=true;accountRender();
       document.getElementById("chart-launcher").hidden=true;
       playerRoot.classList.add("editor-open");
       playerRoot.classList.add("editor-open");
@@ -2831,7 +2831,7 @@ const blockGameContextMenu = event => {
     }
     const cloudDoc=editorCloudDocument(editorDocument());
     await accountRequest("/api/charts/"+cloudChartId,{method:"PUT",body:JSON.stringify({title:name,document:cloudDoc})});
-    cloudSyncEnabled=true;cloudInitializedUserId=accountUser.id;
+    cloudSyncEnabled=true;cloudInitializedUserId=accountUser.id;accountRender();
     editorDirty=false;editorDraw();
     document.getElementById("chart-launcher").hidden=true;
     document.getElementById("chart-editor").hidden=false;
