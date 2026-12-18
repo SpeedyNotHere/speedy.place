@@ -819,6 +819,9 @@
       .stage>#player-fullscreen-toggle{top:50px;right:8px}
     }
 
+    /* give incoming notes a much taller runway so more of the chart is visible ahead */
+    .stage{height:min(112vh,1200px)!important;min-height:760px!important}
+    @media(max-width:620px){.stage{height:105vh!important;min-height:680px!important}}
   </style>
 </head>
 <body>
@@ -1296,9 +1299,9 @@ const blockGameContextMenu = event => {
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.imageSmoothingEnabled=false;
-    fieldTop = 72;
-    fieldBottom = height - 38;
-    judgeY = fieldBottom - 19;
+    fieldTop = 54;
+    fieldBottom = height - 34;
+    judgeY = fieldBottom - 17;
     laneWidth = Math.min(118, (width - 28) / 3);
     const total = laneWidth * 3;
     fieldLeft = (width - total) / 2;
