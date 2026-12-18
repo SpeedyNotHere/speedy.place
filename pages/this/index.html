@@ -1221,6 +1221,7 @@ const blockGameContextMenu = event => {
   let slideOffPathSince = null;
   let score = 0, combo = 0, maxCombo = 0, totalJudged = 0;
   let comboPulseAt = -Infinity;
+  let comboBreakFlickerAt = -Infinity;
   let judgements = { CRIT:0, PERFECT:0, GREAT:0, GOOD:0, MISS:0 };
   let timingErrors = [];
   let performanceSamples = [];
@@ -1304,6 +1305,7 @@ const blockGameContextMenu = event => {
     const judgementOrder={CRIT:0,PERFECT:1,GREAT:2,GOOD:3,MISS:4};
     if (state==="playing" && restartThreshold && judgementOrder[grade]>=judgementOrder[restartThreshold]) autoRestartRequested=true;
     if (grade === "MISS") {
+      if(combo>0)comboBreakFlickerAt=performance.now();
       combo = 0;
       spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
       return;
@@ -2191,6 +2193,13 @@ const blockGameContextMenu = event => {
     drawEffects();
     ctx.restore();
     drawChartEffectOverlays(chartVisual);
+    // A brief, subtle red four-frame flicker marks a broken combo.
+    const flickerAge=performance.now()-comboBreakFlickerAt;
+    if(flickerAge>=0&&flickerAge<180){
+      const flickerFrame=Math.floor(flickerAge/45);
+      const flickerAlpha=[.20,0,.10,0][flickerFrame]||0;
+      if(flickerAlpha>0){ctx.save();ctx.fillStyle="rgba(255,35,55,"+flickerAlpha+")";ctx.fillRect(0,0,width,height);ctx.restore();}
+    }
   }
 
   function frame(now) {
