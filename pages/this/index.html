@@ -1540,7 +1540,7 @@ const blockGameContextMenu = event => {
   practiceSpeedEl.addEventListener("change",()=>{const rate=clampEditor(Number(practiceSpeedEl.value)||1,.2,1);try{localStorage.setItem("speedyRhythmPracticeSpeed",String(rate));}catch(_){}audio.playbackRate=rate;if("preservesPitch" in audio)audio.preservesPitch=true;if("mozPreservesPitch" in audio)audio.mozPreservesPitch=true;if("webkitPreservesPitch" in audio)audio.webkitPreservesPitch=true;});
   function startCountdown(startAt = null, restartRequest = false) {
     clearTimeout(achievementResultTimeout);achievementResultTimeout=0;
-    clearTimeout(editorResultsReturnTimeout);editorResultsReturnTimeout=0;
+
     practiceMode=Number(practiceSpeedEl.value)<.999;audio.playbackRate=clampEditor(Number(practiceSpeedEl.value)||1,.2,1);
     if("preservesPitch" in audio)audio.preservesPitch=true;if("mozPreservesPitch" in audio)audio.mozPreservesPitch=true;if("webkitPreservesPitch" in audio)audio.webkitPreservesPitch=true;
     activeCountdownDuration=editorLaunchCountdown?1:3;
