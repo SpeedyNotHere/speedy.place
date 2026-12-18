@@ -2793,6 +2793,7 @@ const blockGameContextMenu = event => {
       const chart=(await accountRequest("/api/charts/"+id,{method:"GET"})).chart;
       cloudChartId=id;cloudAudioData=null;
       localStorage.setItem("speedyCloudChart:"+accountUser.id,id);
+      accountRender();
       await editorCloudApply(chart);
       cloudSyncEnabled=true;
       document.getElementById("chart-launcher").hidden=true;
@@ -2822,6 +2823,7 @@ const blockGameContextMenu = event => {
     }
     const created=await accountRequest("/api/charts",{method:"POST",body:JSON.stringify({title:name,document:editorCloudDocument({...fresh,audio:audioFile?{name:audioFile.name,data:"pending"}:null})})});
     cloudChartId=created.chart.id;localStorage.setItem("speedyCloudChart:"+accountUser.id,cloudChartId);
+    accountRender();
     cloudAudioData=null;
     if(audioFile){
       await editorCloudUploadAudio(cloudChartId,editorAudioData,audioFile.name);
@@ -4323,6 +4325,8 @@ const blockGameContextMenu = event => {
     accountSignedIn.hidden=!accountUser;
     accountOpen.textContent=accountUser?accountUser.username:"account";
     if(accountUser)document.getElementById("account-user-label").textContent="signed in as "+accountUser.username+" · "+accountUser.role;
+    const publishButton=document.getElementById("chart-publish");
+    if(publishButton)publishButton.hidden=!(accountUser?.role==="admin"&&!!cloudChartId);
   }
   async function accountRequest(path,options={}){
     const response=await fetch(accountApi+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})}});
