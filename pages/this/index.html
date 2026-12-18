@@ -1275,7 +1275,7 @@ const blockGameContextMenu = event => {
   let slideFailed = false;
   let mouseX = -1000, mouseY = -1000;
   let slideOffPathSince = null;
-  let slideLastTraceX=-1000,slideLastTraceY=-1000,slidePointerMoved=false;
+  let slideLastTraceX=-1000,slideLastTraceY=-1000;
   let score = 0, combo = 0, maxCombo = 0, totalJudged = 0;
   let technicalMultiplier=1,technicalRaw=0,technicalMaxMultiplierSum=1;
   let comboPulseAt = -Infinity;
@@ -1487,7 +1487,7 @@ const blockGameContextMenu = event => {
       slideProgress = 0;
       slideFailed = false;
       slideOffPathSince = null;
-      slideLastTraceX=mouseX;slideLastTraceY=mouseY;slidePointerMoved=false;
+      slideLastTraceX=mouseX;slideLastTraceY=mouseY;
       lastSparkAt = elapsed;
       score += 250;
       spawnEffect(laneX[note.lane], judgeY-34, "STAR HIT +250", YELLOW);
@@ -1558,7 +1558,7 @@ const blockGameContextMenu = event => {
     notes = buildChart().filter(note => note.hitTime >= startTime);
     elapsed = startTime; songStartedAt = 0; pausedTotal = 0; autoRestartRequested = false;
     pressedKeys.clear(); activeHolds.clear(); activeSlide = null; activeFlick=null;
-    slideProgress = 0; slideFailed = false; slideOffPathSince = null;slideLastTraceX=-1000;slideLastTraceY=-1000;slidePointerMoved=false;
+    slideProgress = 0; slideFailed = false; slideOffPathSince = null;slideLastTraceX=-1000;slideLastTraceY=-1000;
     score = 0; combo = 0; maxCombo = 0; totalJudged = 0; comboPulseAt = -Infinity;
     technicalMultiplier=1;technicalRaw=0;const technicalNoteCount=notes.filter(n=>["tap","flick","hold","slide"].includes(n.kind)).length;const rampNotes=Math.min(technicalNoteCount,100);technicalMaxMultiplierSum=(rampNotes*(rampNotes+1))/2+Math.max(0,technicalNoteCount-100)*100;technicalMaxMultiplierSum=Math.max(1,technicalMaxMultiplierSum);
     feverMeter=0;feverUntil=0;feverActivationFlickerAt=-Infinity;
@@ -1637,6 +1637,8 @@ const blockGameContextMenu = event => {
     const points = note.path.map((entry,i) => [slideLaneX(entry[1]), headY+slideOffsets(i,note)]).reverse();
     let bestDistance = Infinity;
     let bestIndex = slideProgress;
+    let bestSegment = null;
+    let bestT = 0;
     for (let i=0;i<points.length-1;i++) {
       const [x0,y0] = points[i], [x1,y1] = points[i+1];
       const vx=x1-x0, vy=y1-y0, len=vx*vx+vy*vy;
@@ -1646,19 +1648,24 @@ const blockGameContextMenu = event => {
       const dist=Math.hypot(x-px,y-py);
       const routeProgress=i+t;
       if (dist<bestDistance && routeProgress>=slideProgress-.2) {
-        bestDistance=dist; bestIndex=routeProgress;
+        bestDistance=dist; bestIndex=routeProgress; bestSegment={vx,vy}; bestT=t;
       }
     }
-    const traceRadius=SLIDE_TRACE_RADIUS*1.55;
-    if (slidePointerMoved && bestDistance<=traceRadius && bestIndex>slideProgress) {slideProgress=bestIndex;slidePointerMoved=false;slideLastTraceX=x;slideLastTraceY=y;}
+    const moveX=x-slideLastTraceX, moveY=y-slideLastTraceY;
+    const moveLength=Math.hypot(moveX,moveY);
+    const segmentLength=bestSegment?Math.hypot(bestSegment.vx,bestSegment.vy):0;
+    const directionMatch=moveLength>=1 && segmentLength>0 &&
+      (moveX*bestSegment.vx+moveY*bestSegment.vy)/(moveLength*segmentLength)>.35;
+    const nearCorner=bestSegment && (bestT<.2 || bestT>.8);
+    const traceRadius=nearCorner && directionMatch ? SLIDE_TRACE_RADIUS*1.8 : SLIDE_TRACE_RADIUS;
+    if (bestDistance<=traceRadius && bestIndex>slideProgress) slideProgress=bestIndex;
     if (bestDistance>traceRadius) {
       if (slideOffPathSince===null) slideOffPathSince=elapsed;
-      slideFailed=(elapsed-slideOffPathSince)>=.280;
+      slideFailed=(elapsed-slideOffPathSince)>=.160;
     } else {
       slideOffPathSince=null;
       slideFailed=false;
     }
-    slidePointerMoved=false;
   }
   function updateGame(deltaSeconds) {
     elapsed=gameTime();
@@ -2458,8 +2465,8 @@ const blockGameContextMenu = event => {
     mouseX=event.clientX-rect.left;
     mouseY=event.clientY-rect.top;
     if (activeSlide && state==="playing") {
-      if(Math.hypot(mouseX-slideLastTraceX,mouseY-slideLastTraceY)>=3)slidePointerMoved=true;
       updateSlideProgress(mouseX,mouseY);
+      slideLastTraceX=mouseX;slideLastTraceY=mouseY;
     }
     if(state==="playing"&&activeFlick&&!activeFlick.judged&&activeFlick.keyHeld){
       const flick=activeFlick,now=gameTime();
