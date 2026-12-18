@@ -42,6 +42,7 @@ h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{
     <button class="nav-item" data-section="knowledge"><span class="nav-icon">◇</span>ai knowledge</button>
     <button class="nav-item" data-section="users"><span class="nav-icon">◎</span>users & bans</button>
     <button class="nav-item" data-section="charts"><span class="nav-icon">♫</span>chart library</button>
+    <button class="nav-item" data-section="published"><span class="nav-icon">▣</span>published charts</button>
     <button class="nav-item" data-section="pages"><span class="nav-icon">▤</span>page manager</button>
     <button class="nav-item" data-section="website"><span class="nav-icon">◈</span>website</button>
   </nav>
@@ -96,6 +97,11 @@ h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{
     <div class="notice">read-only overview of cloud charts. opening or editing a chart is still done from its owner's account.</div>
     <div class="toolbar"><input class="field search" id="admin-chart-search" placeholder="search chart or username..."><span class="muted" id="admin-chart-count" style="font-size:11px"></span></div>
     <div class="table-wrap"><table style="min-width:700px"><thead><tr><th>chart</th><th>owner</th><th>created</th><th>last updated</th></tr></thead><tbody id="admin-charts-body"><tr><td colspan="4" class="empty">connect the chart account admin to load charts.</td></tr></tbody></table></div>
+  </section>
+  <section class="section" id="published">
+    <div class="heading-row"><div><h1>published charts</h1><p class="subtitle">charts published by the admin account and visible in the player song selection.</p></div><button class="button secondary" id="refresh-published-charts">↻ refresh</button></div>
+    <div class="notice">only charts owned by the admin account can be published from chart studio. each published chart needs a thumbnail.</div>
+    <div id="published-admin-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px"><p class="empty">connect the chart account admin to load published charts.</p></div>
   </section>
   <section class="section" id="pages">
     <div class="heading-row"><div><h1>page manager</h1><p class="subtitle">publish custom HTML, CSS and JavaScript pages to speedy.place.</p></div><button class="button" id="new-page">＋ create page</button></div>
@@ -185,6 +191,7 @@ function openSection(name) {
   if (name === "knowledge" && adminKey) loadKnowledge();
   if (name === "pages" && pageAdminKey) loadPages();
   if (name === "users" || name === "charts") loadChartAdminSection(name);
+  if (name === "published") loadAdminPublishedCharts();
 }
 document.querySelectorAll(".nav-item").forEach(b => b.addEventListener("click", () => openSection(b.dataset.section)));
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => openSection(b.dataset.go)));
@@ -271,6 +278,25 @@ async function loadManagedCharts() {
   $("admin-charts-body").innerHTML='<tr><td colspan="4" class="empty">loading charts…</td></tr>';
   const data=await chartAdminRequest("/api/admin/charts");managedCharts=data.charts||[];renderManagedCharts();
 }
+async function loadAdminPublishedCharts(){
+  const host=$("published-admin-list");host.innerHTML="<p class=\\"empty\\">loading published charts…</p>";
+  try{
+    const data=await chartAdminRequest("/api/admin/published-charts");const charts=data.charts||[];host.replaceChildren();
+    if(!charts.length){host.textContent="no charts have been published from the admin account yet.";return;}
+    charts.forEach(chart=>{
+      const card=document.createElement("div");card.className="card";card.style.padding="12px";
+      const img=document.createElement("img");img.src=chart.thumbnail_data_url;img.alt="thumbnail for "+chart.title;img.style.cssText="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px;background:#080d16";
+      const title=document.createElement("strong");title.textContent=chart.title;
+      const date=document.createElement("small");date.style.cssText="display:block;color:var(--muted);margin:5px 0 10px";date.textContent="updated "+(chart.updated_at?new Date(chart.updated_at).toLocaleString():"unknown");
+      const remove=document.createElement("button");remove.className="button secondary";remove.textContent="unpublish";remove.addEventListener("click",async()=>{
+        if(!confirm("unpublish "+chart.title+" from song selection?"))return;remove.disabled=true;
+        try{await chartAdminRequest("/api/admin/published-charts/"+encodeURIComponent(chart.id),{method:"DELETE"});card.remove();showToast("chart unpublished");if(!host.children.length)host.textContent="no charts have been published from the admin account yet.";}catch(error){showToast(error.message);remove.disabled=false;}
+      });
+      card.append(img,title,date,remove);host.appendChild(card);
+    });
+  }catch(error){host.textContent="could not load published charts: "+error.message;showToast(error.message);}
+}
+$("refresh-published-charts").addEventListener("click",loadAdminPublishedCharts);
 function renderManagedCharts() {
   const query=$("admin-chart-search").value.trim().toLowerCase();
   const rows=managedCharts.filter(chart=>(chart.title+" "+chart.username).toLowerCase().includes(query));
