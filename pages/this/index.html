@@ -1302,7 +1302,6 @@ const blockGameContextMenu = event => {
   const mobileButtons = [...document.querySelectorAll(".mobile-keys button")];
 
   let width = 980, height = 680, dpr = 1;
-  let potetoStaticLayer=null;
   let fieldTop = 110, fieldBottom = 620, judgeY = 600, laneWidth = 150;
   let fieldLeft = 260, fieldRight = 710, laneX = [335,485,635];
   let state = "ready";
@@ -1357,48 +1356,6 @@ const blockGameContextMenu = event => {
     fieldLeft = (width - total) / 2;
     fieldRight = fieldLeft + total;
     laneX = [0,1,2].map(i => fieldLeft + laneWidth * (i + .5));
-    rebuildPotetoStaticLayer();
-  }
-  function rebuildPotetoStaticLayer() {
-    if(!potetoMode){potetoStaticLayer=null;return;}
-    const layer=document.createElement("canvas");
-    layer.width=canvas.width;layer.height=canvas.height;
-    const g=layer.getContext("2d");
-    if(!g){potetoStaticLayer=null;return;}
-    g.setTransform(dpr,0,0,dpr,0,0);
-    // Cache everything in the playfield that does not change frame-to-frame.
-    for(let i=0;i<14;i++){
-      const x=(i*137+31)%width,y=(i*83+19)%height;
-      g.fillStyle="#26334b";g.fillRect(x,y,2,2);
-    }
-    for(let lane=0;lane<3;lane++){
-      const left=fieldLeft+lane*laneWidth;
-      g.fillStyle="#111a2a";g.fillRect(left,fieldTop,laneWidth,fieldBottom-fieldTop);
-      g.strokeStyle="#283650";g.lineWidth=2;g.strokeRect(left,fieldTop,laneWidth,fieldBottom-fieldTop);
-      g.fillStyle=COLORS[lane];g.font="700 13px Segoe UI, sans-serif";g.textAlign="center";
-      g.fillText(LANE_KEYS[lane].toUpperCase(),laneX[lane],fieldBottom+26);
-    }
-    g.strokeStyle="#e8f1ff";g.lineWidth=3;g.beginPath();
-    g.moveTo(Math.max(8,fieldLeft-laneWidth),judgeY);
-    g.lineTo(Math.min(width-8,fieldRight+laneWidth),judgeY);g.stroke();
-    g.fillStyle=MUTED;g.font="700 9px Segoe UI, sans-serif";g.textAlign="left";
-    g.fillText("JUDGE LINE  ↓",fieldLeft,fieldTop-13);
-    potetoStaticLayer=layer;
-  }
-  function drawPotetoFieldDynamic(){
-    for(let lane=0;lane<3;lane++){
-      if(!pressedKeys.has(LANE_KEYS[lane]))continue;
-      const left=fieldLeft+lane*laneWidth,hex=COLORS[lane];
-      ctx.fillStyle="#19283d";ctx.fillRect(left,fieldTop,laneWidth,fieldBottom-fieldTop);
-      ctx.strokeStyle="#283650";ctx.lineWidth=2;ctx.strokeRect(left,fieldTop,laneWidth,fieldBottom-fieldTop);
-      ctx.strokeStyle=hex;ctx.lineWidth=2;ctx.strokeRect(left+3,fieldTop+3,laneWidth-6,fieldBottom-fieldTop-6);
-      const red=parseInt(hex.slice(1,3),16),green=parseInt(hex.slice(3,5),16),blue=parseInt(hex.slice(5,7),16);
-      const glow=ctx.createLinearGradient(0,judgeY-34,0,judgeY+2);
-      glow.addColorStop(0,"rgba("+red+","+green+","+blue+",0)");
-      glow.addColorStop(.58,"rgba("+red+","+green+","+blue+",0.10)");
-      glow.addColorStop(1,"rgba("+red+","+green+","+blue+",0.34)");
-      ctx.fillStyle=glow;ctx.fillRect(left,judgeY-34,laneWidth,36);
-    }
   }
   new ResizeObserver(resize).observe(stage);
   window.addEventListener("resize", resize);
@@ -2025,68 +1982,7 @@ const blockGameContextMenu = event => {
     while(lo<hi){const mid=(lo+hi)>>1;if(notes[mid].hitTime<=toTime)lo=mid+1;else hi=mid;}
     return [start,lo];
   }
-  function drawNotesPoteto() {
-    const [start,end]=noteRange(elapsed-1.35,elapsed+2.6);
-    // Low-overhead note pass: solid geometry, no rounded-rectangle paths,
-    // decorative outlines, hold notches, route beads, or per-note gradients.
-    for(let ni=start;ni<end;ni++){
-      const note=notes[ni];
-      if(note.judged||note.kind!=="slide"||note.state==="sliding")continue;
-      const routeHeight=slideOffsets(note.path.length-1,note);
-      const headY=judgeY-routeHeight-(note.hitTime-elapsed)*NOTE_SPEED;
-      const endY=headY+routeHeight;
-      if(endY<fieldTop-700||headY>fieldBottom+30)continue;
-      ctx.beginPath();
-      for(let i=0;i<note.path.length;i++){
-        const px=slideLaneX(note.path[i][1]),py=headY+slideOffsets(i,note);
-        if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
-      }
-      ctx.strokeStyle="#c6a64e";ctx.lineWidth=9;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
-      const last=note.path[note.path.length-1];
-      if(last){ctx.fillStyle=YELLOW;ctx.fillRect(slideLaneX(last[1])-5,headY+routeHeight-5,10,10);}
-    }
-    for(let ni=start;ni<end;ni++){
-      const note=notes[ni];
-      if(note.judged||(note.kind==="hold"&&(note.state==="holding"||note.state==="released")))continue;
-      const y=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
-      if(y<fieldTop-700||y>fieldBottom+70)continue;
-      const x=laneX[note.lane],color=COLORS[note.lane];
-      if(note.kind==="tap"){
-        ctx.fillStyle=color;ctx.fillRect(x-laneWidth*.28,y-10,laneWidth*.56,20);
-      }else if(note.kind==="flick"){
-        const fw=laneWidth*.88,dir=Number(note.direction)<0?-1:1;
-        ctx.fillStyle="#f7a9c6";ctx.fillRect(x-fw/2,y-15,fw,30);
-        ctx.fillStyle="#171018";ctx.fillRect(x-2,y-8,4,16);
-        if(Number(note.direction)!==0){ctx.fillRect(x-13*dir,y-2,26,4);}
-      }else if(note.kind==="hold"){
-        const tailY=judgeY-(note.hitTime+note.duration-elapsed)*NOTE_SPEED;
-        const top=Math.max(fieldTop-50,Math.min(y,tailY)),bottom=Math.min(fieldBottom+60,Math.max(y,tailY));
-        if(bottom>top){ctx.fillStyle=note.state==="holding"?"#245c7a":"#173044";ctx.fillRect(x-17,top,34,bottom-top);}
-        ctx.fillStyle=color;ctx.fillRect(x-laneWidth*.28,y-10,laneWidth*.56,20);
-      }
-    }
-    for(const note of activeHolds.values()){
-      if(note.judged)continue;
-      const x=laneX[note.lane],tailY=judgeY-(note.hitTime+note.duration-elapsed)*NOTE_SPEED;
-      const top=Math.max(fieldTop-50,Math.min(judgeY,tailY)),bottom=Math.min(fieldBottom+60,Math.max(judgeY,tailY));
-      if(bottom>top){ctx.fillStyle=note.state==="holding"?"#245c7a":"#173044";ctx.fillRect(x-17,top,34,bottom-top);}
-      ctx.fillStyle=COLORS[note.lane];ctx.fillRect(x-laneWidth*.28,judgeY-10,laneWidth*.56,20);
-    }
-    if(activeSlide){
-      const path=activeSlide.path,routeHeight=slideOffsets(path.length-1,activeSlide);
-      const headY=judgeY-routeHeight-(activeSlide.hitTime-elapsed)*NOTE_SPEED;
-      ctx.beginPath();
-      for(let i=0;i<path.length;i++){
-        const px=slideLaneX(path[i][1]),py=headY+slideOffsets(i,activeSlide);
-        if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
-      }
-      ctx.strokeStyle=slideFailed?"#b84b0b":"#ffe17a";ctx.lineWidth=11;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
-      ctx.fillStyle=YELLOW;ctx.font="700 10px Segoe UI,sans-serif";ctx.textAlign="left";
-      ctx.fillText("TRACE "+Math.floor(100*slideProgress/Math.max(1,path.length-1))+"%",fieldLeft+8,fieldTop+16);
-    }
-  }
   function drawNotes() {
-    if(potetoMode){drawNotesPoteto();return;}
     const [start,end]=noteRange(elapsed-1.35,elapsed+2.6);
     for (let ni=start;ni<end;ni++) {
       const note=notes[ni];
@@ -2462,19 +2358,16 @@ const blockGameContextMenu = event => {
         ctx.fillRect(0,0,width,height);
       }
     }
-    if(potetoMode){
-      if(potetoStaticLayer)ctx.drawImage(potetoStaticLayer,0,0,width,height);
-      else for(let i=0;i<14;i++){const x=(i*137+31)%width,y=(i*83+19)%height;ctx.fillStyle="#26334b";ctx.fillRect(x,y,2,2);}
-    }else{
-      for(let i=0;i<14;i++){const x=(i*137+31)%width,y=(i*83+19)%height;ctx.fillStyle="#26334b";ctx.fillRect(x,y,2,2);}
-      drawEdgeTriangles();
+    for (let i=0;i<14;i++) {
+      const x=(i*137+31)%width, y=(i*83+19)%height;
+      ctx.fillStyle="#26334b"; ctx.fillRect(x,y,2,2);
     }
+    if(!potetoMode)drawEdgeTriangles();
     // The page HUD already shows score, combo, and accuracy; keep the playfield free of a duplicate banner.
     ctx.save();
     const tiltCenterX=(fieldLeft+fieldRight)/2,tiltCenterY=(fieldTop+fieldBottom)/2;
     ctx.translate(tiltCenterX,tiltCenterY);ctx.rotate(chartVisual.tilt*Math.PI/180);ctx.translate(-tiltCenterX,-tiltCenterY);
-    if(potetoMode)drawPotetoFieldDynamic();else drawField();
-    drawNotes();
+    drawField();drawNotes();
     ctx.restore();
     if(potetoMode){drawEffects(true);}
     else{drawLiveStats();drawEffects();}
