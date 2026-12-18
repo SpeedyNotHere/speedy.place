@@ -780,7 +780,12 @@
       .editor-ribbon-buttons{flex-wrap:wrap}
       .editor-ribbon-buttons button{min-height:42px}
     }
-</style>
+
+    .game-shell.editor-open{display:block;max-width:1200px;min-height:80vh;padding:14px;overflow:visible}
+    .game-shell.editor-open> :not(#chart-launcher):not(#chart-editor){display:none!important}
+    .game-shell.editor-open>#chart-launcher,.game-shell.editor-open>#chart-editor{display:block;width:100%;max-width:none;margin:0;}
+    .game-shell.editor-open>#chart-editor{min-height:70vh;}
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -1016,6 +1021,8 @@
 <script>
 (() => {
   "use strict";
+  const playerRoot=document.querySelector(".game-shell");
+  playerRoot.append(document.getElementById("chart-launcher"),document.getElementById("chart-editor"));
   let audio = new Audio("/this/Diana%20Boncheva%20feat.%20BanYa%20-%20Beethoven%20Virus%20Full%20Version.mp3");
   audio.preload = "auto";
   audio.volume = 0.85;
@@ -2740,6 +2747,7 @@ const blockGameContextMenu = event => {
     });
   }
   async function editorShowLauncher(){
+    playerRoot.classList.add("editor-open");
     await editorCloudInitialize();
     document.getElementById("chart-editor").hidden=true;
     document.getElementById("chart-launcher").hidden=false;
@@ -2760,7 +2768,9 @@ const blockGameContextMenu = event => {
       await editorCloudApply(chart);
       cloudSyncEnabled=true;
       document.getElementById("chart-launcher").hidden=true;
-      document.getElementById("chart-editor").hidden=false;
+      playerRoot.classList.add("editor-open");
+      playerRoot.classList.add("editor-open");
+    document.getElementById("chart-editor").hidden=false;
       document.getElementById("editor-toggle").textContent="hide chart studio";
       document.getElementById("editor-toggle").setAttribute("aria-expanded","true");
       editorSetStatus("opened "+(chart.title||"chart")+" · cloud autosave is on.");
@@ -3765,6 +3775,7 @@ const blockGameContextMenu = event => {
       editorLauncherShownThisVisit=true;
       await editorShowLauncher();return;
     }
+    playerRoot.classList.add("editor-open");
     const shell=document.getElementById("chart-editor");shell.hidden=false;
     document.getElementById("chart-launcher").hidden=true;
     document.getElementById("editor-toggle").textContent="hide chart studio";
@@ -3809,10 +3820,10 @@ const blockGameContextMenu = event => {
     catch(error){document.getElementById("chart-launch-status").textContent="chart creation failed: "+(error.message||"unknown error");}
     finally{submit.disabled=false;}
   });
-  document.getElementById("chart-launch-back").addEventListener("click",()=>{document.getElementById("chart-launcher").hidden=true;if(state==="ready")showHomeMenu();});
+  document.getElementById("chart-launch-back").addEventListener("click",()=>{document.getElementById("chart-launcher").hidden=true;playerRoot.classList.remove("editor-open");if(state==="ready")showHomeMenu();});
   
   document.getElementById("editor-close").addEventListener("click",()=>{
-    document.getElementById("chart-editor").hidden=true;
+    document.getElementById("chart-editor").hidden=true;playerRoot.classList.remove("editor-open");
     document.getElementById("editor-toggle").textContent="open chart studio";
     document.getElementById("editor-toggle").setAttribute("aria-expanded","false");
     document.getElementById("chart-launcher").hidden=true;
@@ -4186,7 +4197,7 @@ const blockGameContextMenu = event => {
     document.querySelectorAll("[data-ribbon-panel]").forEach(panel=>panel.classList.toggle("active",panel.dataset.ribbonPanel===selected));
   }));
   function editorCloseStudio(){
-    editorStopPreview();
+    editorStopPreview();playerRoot.classList.remove("editor-open");
     document.getElementById("chart-editor").hidden=true;
     document.getElementById("editor-toggle").textContent="open chart studio";
     document.getElementById("editor-toggle").setAttribute("aria-expanded","false");
@@ -4201,7 +4212,7 @@ const blockGameContextMenu = event => {
     const doc=editorDocument();customChart={...doc,notes:editorNotes.map(n=>({...n,pathPositions:n.type==="slide"?n.pathPositions.slice():undefined}))};
     audio.pause();audio=new Audio(editorAudioData);audio.preload="auto";audio.volume=Number(playerVolumeEl.value)/100;
     audio.addEventListener("ended",()=>{if(state==="playing")showResults();});
-    selectedSong="custom";document.getElementById("chart-editor").hidden=true;
+    selectedSong="custom";document.getElementById("chart-editor").hidden=true;playerRoot.classList.remove("editor-open");
     document.getElementById("editor-toggle").textContent="open chart studio";
     document.getElementById("editor-toggle").setAttribute("aria-expanded","false");
     showHomeMenu();editorSetStatus("custom chart saved as the selected song.");
