@@ -1326,7 +1326,8 @@ const blockGameContextMenu = event => {
     comboPulseAt = performance.now();
     maxCombo = Math.max(maxCombo, combo);
     if (grade === "PERFECT" || grade === "CRIT") {
-      const count = Math.min(6, 1 + Math.floor(combo / 20));
+      const baseCount = Math.min(6, 1 + Math.floor(combo / 20));
+      const count = baseCount * (Math.random() < 0.20 ? 2 : 1);
       const colors = grade === "CRIT" ? ["hsl("+critHue+" 100% 68%)"] : ["#9de6ff", "#b9a2ff", "#a5e9c5", "#ffe17a"];
       for (let i=0;i<count;i++) {
         const side = Math.floor(Math.random()*4);
@@ -1335,7 +1336,7 @@ const blockGameContextMenu = event => {
         const shape = Math.floor(Math.random()*6); const size = [0.72,1,1.35,1.65][Math.floor(Math.random()*4)]; const w = (shape===2||shape===4?105:shape===1?54:68+Math.random()*38)*size, h = (shape===0||shape===3?38:shape===2?17:20+Math.random()*14)*size;
         const x = side===1 ? width-inset : side===3 ? inset : along;
         const y = side===0 ? inset : side===2 ? height-inset : along;
-        const angle = [0, Math.PI/2, Math.PI, -Math.PI/2][side] + (Math.random()-.5)*.12;
+        const angle = [0, Math.PI/2, Math.PI, -Math.PI/2][side];
         edgeTriangles.push({x,y,w,h,shape,angle,color:colors[Math.floor(Math.random()*colors.length)],born:visualTime(),life:.85+Math.random()*.45});
       }
     }
