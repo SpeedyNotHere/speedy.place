@@ -783,6 +783,7 @@
       .editor-ribbon-buttons button{min-height:42px}
     }
 
+    .published-song-section{width:100%;margin:12px 0;text-align:left;border-top:1px solid #34435e;padding-top:12px}.published-song-section h3{font-size:12px;color:#b8c8e4;margin:0 0 8px}.published-charts-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;max-height:220px;overflow:auto}.published-chart-card{display:flex;flex-direction:column;gap:6px;padding:7px;border:1px solid #34435e;border-radius:9px;background:#101a2b;color:#eaf1ff;text-align:left;cursor:pointer}.published-chart-card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:#080d16}.published-chart-card strong{font-size:11px}.published-chart-card small{font-size:9px;color:#9eacc4}.published-chart-card:disabled{opacity:.55;cursor:wait}
     .game-shell.editor-open{display:block;max-width:1200px;min-height:80vh;padding:14px;overflow:visible}
     .game-shell.editor-open> :not(#chart-launcher):not(#chart-editor){display:none!important}
     .game-shell.editor-open>#chart-launcher,.game-shell.editor-open>#chart-editor{display:block;width:100%;max-width:none;margin:0;}
@@ -893,7 +894,7 @@
         <div class="editor-ribbon-group active" data-ribbon-panel="edit"><span class="editor-ribbon-label">chart editing</span><div class="editor-ribbon-buttons"><button type="button" id="chart-retime">retime to BPM</button><button type="button" id="chart-snapshots-toggle">snapshots</button><button type="button" id="chart-save-snapshot">save named snapshot</button><button type="button" id="chart-add-bookmark">add bookmark</button><button type="button" id="chart-delete">delete selected</button><button type="button" id="chart-duplicate">duplicate selected</button><button type="button" id="chart-quantize">quantize selected</button><button type="button" id="chart-clear">clear chart</button></div></div>
         <div class="editor-ribbon-group" data-ribbon-panel="slides"><span class="editor-ribbon-label">slide tools</span><div class="editor-ribbon-buttons"><button type="button" id="chart-zigzag">zigzag selected slide</button><button type="button" id="chart-straight">straighten selected slide</button></div></div>
         <div class="editor-ribbon-group" data-ribbon-panel="files"><span class="editor-ribbon-label">chart files</span><div class="editor-ribbon-buttons"><button type="button" id="chart-import">open .spd3</button><button type="button" id="chart-default">load built-in chart</button><button type="button" class="primary" id="chart-export">export .spd3</button></div></div>
-        <div class="editor-ribbon-group" data-ribbon-panel="playback"><span class="editor-ribbon-label">playback</span><div class="editor-ribbon-buttons"><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" id="chart-select-song">use as selected song</button><button type="button" id="chart-scroll-last">scroll to last note</button></div></div>
+        <div class="editor-ribbon-group" data-ribbon-panel="playback"><span class="editor-ribbon-label">playback</span><div class="editor-ribbon-buttons"><button type="button" class="primary" id="chart-preview">preview chart</button><button type="button" id="chart-publish" hidden>publish chart</button><input type="file" id="chart-thumbnail" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="chart-select-song">use as selected song</button><button type="button" id="chart-scroll-last">scroll to last note</button></div></div>
         </div>
       </div>
       </div>
@@ -1018,6 +1019,7 @@
               <h2>song selection</h2><p id="song-current-label">selected: beethoven virus</p>
               <button type="button" class="menu-choice" id="song-built-in" aria-pressed="true"><span>beethoven virus<small>built-in chart · 162 BPM · 3:40</small></span><span>›</span></button>
               <button type="button" class="menu-choice" id="song-custom" aria-pressed="false" disabled><span>custom chart<small>open a .spd3 in chart studio first</small></span><span>›</span></button>
+              <div class="published-song-section"><h3>published charts</h3><div id="published-charts-list" class="published-charts-list"><p>loading published charts…</p></div></div>
               <button type="button" id="song-open-editor">open a chart file</button>
               <button type="button" class="menu-back" id="song-back">back</button>
             </div>
