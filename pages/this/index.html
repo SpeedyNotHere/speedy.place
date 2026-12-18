@@ -1964,6 +1964,13 @@ const blockGameContextMenu = event => {
       ctx.fillStyle=YELLOW; ctx.textAlign="left"; ctx.font="700 11px Segoe UI, sans-serif";
       ctx.fillText(`TRACE ${Math.floor(100*slideProgress/Math.max(1,activeSlide.path.length-1))}%  ·  FOLLOW THE MOVING PATH`,fieldLeft+10,fieldTop+22);
       if (mouseX>=0 && mouseX<=width && mouseY>=0 && mouseY<=height) {
+        const glowFlicker=.91+.09*Math.sin(visualTime()*Math.PI*2*7);
+        const glow=ctx.createRadialGradient(mouseX,mouseY,1,mouseX,mouseY,27);
+        glow.addColorStop(0,`rgba(255,238,177,${.105*glowFlicker})`);
+        glow.addColorStop(.55,`rgba(255,220,130,${.045*glowFlicker})`);
+        glow.addColorStop(1,"rgba(255,220,130,0)");
+        ctx.fillStyle=glow;
+        ctx.beginPath();ctx.arc(mouseX,mouseY,27,0,Math.PI*2);ctx.fill();
         ctx.beginPath(); ctx.arc(mouseX,mouseY,11,0,Math.PI*2); ctx.strokeStyle="#dcecff88"; ctx.lineWidth=1; ctx.stroke();
         ctx.beginPath(); ctx.arc(mouseX,mouseY,2,0,Math.PI*2); ctx.fillStyle="#dcecff"; ctx.fill();
       }
