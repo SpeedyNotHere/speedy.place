@@ -267,7 +267,7 @@ async function handle(request, env) {
         const chart = await env.DB.prepare("SELECT id, title, document_json FROM charts WHERE id = ? AND user_id = ?").bind(chartId, session.user_id).first();
         if (!chart) return json({ error: "admin_chart_not_found" }, 404, headers);
         const thumbnail = String(body.thumbnail || "");
-        if (!/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(thumbnail)) return json({ error: "thumbnail_required_png_jpg_or_webp" }, 400, headers);
+        if (!(thumbnail.startsWith("data:image/png;base64,") || thumbnail.startsWith("data:image/jpeg;base64,") || thumbnail.startsWith("data:image/webp;base64,")) || !/^[A-Za-z0-9+/=]+$/.test(thumbnail.split(",")[1] || "")) return json({ error: "thumbnail_required_png_jpg_or_webp" }, 400, headers);
         if (thumbnail.length > 360000) return json({ error: "thumbnail_too_large_max_260kb" }, 413, headers);
         const document = JSON.stringify(body.document ?? JSON.parse(chart.document_json));
         if (encoder.encode(document).length > 900000) return json({ error: "chart_too_large" }, 413, headers);
