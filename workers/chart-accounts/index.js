@@ -136,11 +136,10 @@ async function handle(request, env) {
   }
   if (request.headers.get("Origin") !== ORIGIN) return json({ error: "origin_not_allowed" }, 403, headers);
 
-  if (path.startsWith("/api/published-charts") || path.startsWith("/api/admin/published-charts")) {
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS published_charts (id TEXT PRIMARY KEY, chart_id TEXT NOT NULL UNIQUE REFERENCES charts(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, document_json TEXT NOT NULL, thumbnail_data_url TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
-  }
-
   try {
+    if (path.startsWith("/api/published-charts") || path.startsWith("/api/admin/published-charts")) {
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS published_charts (id TEXT PRIMARY KEY, chart_id TEXT NOT NULL UNIQUE REFERENCES charts(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, document_json TEXT NOT NULL, thumbnail_data_url TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+    }
 
     if (method === "POST" && path === "/api/register") {
       if (!validOrigin(request)) return json({ error: "origin_not_allowed" }, 403, headers);
@@ -271,6 +270,9 @@ async function handle(request, env) {
         if (thumbnail.length > 360000) return json({ error: "thumbnail_too_large_max_260kb" }, 413, headers);
         const document = JSON.stringify(body.document ?? JSON.parse(chart.document_json));
         if (encoder.encode(document).length > 900000) return json({ error: "chart_too_large" }, 413, headers);
+        const chartDocument = JSON.parse(document);
+        if (!chartDocument.audio || chartDocument.audio.storage !== "r2") return json({ error: "music_file_required_before_publishing" }, 400, headers);
+        if (!env.CHARTS_BUCKET || !(await env.CHARTS_BUCKET.head("users/" + session.user_id + "/charts/" + chartId + "/audio"))) return json({ error: "uploaded_music_file_missing" }, 400, headers);
         const title = String(body.title || chart.title || "untitled chart").trim().slice(0, 100) || "untitled chart";
         const now = new Date().toISOString();
         const existing = await env.DB.prepare("SELECT id, created_at FROM published_charts WHERE chart_id = ?").bind(chartId).first();
