@@ -1337,7 +1337,8 @@ const blockGameContextMenu = event => {
         const x = side===1 ? width-inset : side===3 ? inset : along;
         const y = side===0 ? inset : side===2 ? height-inset : along;
         const angle = [0, Math.PI/2, Math.PI, -Math.PI/2][side];
-        edgeTriangles.push({x,y,w,h,shape,angle,color:colors[Math.floor(Math.random()*colors.length)],born:visualTime(),life:.85+Math.random()*.45});
+        const born=visualTime(),life=.85+Math.random()*.45;
+        edgeTriangles.push({x,y,w,h,shape,angle,color:colors[Math.floor(Math.random()*colors.length)],born,life,glowLife:life+.3});
       }
     }
     const gradeColor = grade === "CRIT" ? "hsl("+critHue+" 100% 68%)" : {PERFECT:"#9de6ff", GREAT:"#b9a2ff", GOOD:"#a5e9c5"}[grade];
@@ -1615,7 +1616,7 @@ const blockGameContextMenu = event => {
     for (const spark of sparks) { spark.x+=spark.vx*deltaSeconds; spark.y+=spark.vy*deltaSeconds; spark.life-=deltaSeconds; }
     sparks=sparks.filter(s=>s.life>0);
     flickSweeps=flickSweeps.filter(s=>visualTime()-s.born<(s.full?.36:.24));
-    edgeTriangles=edgeTriangles.filter(t=>visualTime()-t.born<t.life);
+    edgeTriangles=edgeTriangles.filter(t=>visualTime()-t.born<t.glowLife);
     effects=effects.filter(e=>visualTime()-e.born<.65);
     if (skipEmptyChartEl.checked && notes.length>0 && notes.every(note=>note.judged) && activeHolds.size===0 && !activeSlide) showResults();
     else if (elapsed>=SONG_LENGTH) showResults();
@@ -2036,8 +2037,16 @@ const blockGameContextMenu = event => {
   }
   function drawEdgeTriangles() {
     for(const t of edgeTriangles){
-      const fade=Math.max(0,1-(visualTime()-t.born)/t.life),c=Math.cos(t.angle),sn=Math.sin(t.angle);
+      const age=visualTime()-t.born;
+      const fade=Math.max(0,1-age/t.life),glowFade=Math.max(0,1-age/t.glowLife),c=Math.cos(t.angle),sn=Math.sin(t.angle);
       const shapes=[[-.5,-.5,.5,-.5,0,.5],[-.5,-.18,.5,-.18,0,.5],[-.5,-.5,.5,0,-.5,.5],[-.12,-.5,.12,-.5,0,.5],[-.5,-.35,.5,-.35,.18,.5],[-.5,0,.5,-.5,.5,.5]];const p=shapes[t.shape||0],ax=p[0]*t.w,ay=p[1]*t.h,bx=p[2]*t.w,by=p[3]*t.h,cx=p[4]*t.w,cy=p[5]*t.h;
+      if(glowFade>0){
+        const radius=Math.max(t.w,t.h)*.72;
+        const glow=ctx.createRadialGradient(t.x,t.y,0,t.x,t.y,radius);
+        glow.addColorStop(0,t.color);glow.addColorStop(1,"rgba(0,0,0,0)");
+        ctx.globalAlpha=glowFade*.16;ctx.fillStyle=glow;ctx.beginPath();ctx.arc(t.x,t.y,radius,0,Math.PI*2);ctx.fill();
+      }
+      if(fade<=0)continue;
       ctx.globalAlpha=fade*.38;ctx.fillStyle=t.color;ctx.beginPath();
       ctx.moveTo(t.x+ax*c-ay*sn,t.y+ax*sn+ay*c);
       ctx.lineTo(t.x+bx*c-by*sn,t.y+bx*sn+by*c);
