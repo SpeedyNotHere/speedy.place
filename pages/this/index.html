@@ -868,7 +868,6 @@
     <section class="chart-launcher" id="chart-launcher" hidden aria-labelledby="chart-launch-title">
       <h2 id="chart-launch-title">your chart library</h2>
       <p>create a new chart or continue working on one saved to your account.</p>
-      <p id="chart-launch-signin" hidden>sign in with the account button above to access chart studio.</p>
       <div class="chart-launcher-actions" id="chart-launcher-actions">
         <button type="button" class="chart-launch-choice primary" id="chart-start-scratch"><strong>＋ start from scratch</strong><small>name your chart, add a song, and open a clean editor.</small></button>
         <button type="button" class="chart-launch-choice" id="chart-open-existing"><strong>▤ open existing chart</strong><small>choose one of your cloud charts. editor autosaves and snapshots stay separate.</small></button>
@@ -4407,9 +4406,7 @@ const blockGameContextMenu = event => {
     const publishButton=document.getElementById("chart-publish");
     if(publishButton)publishButton.hidden=!(accountUser?.role==="admin"&&!!cloudChartId&&cloudSyncEnabled);
     const chartActions=document.getElementById("chart-launcher-actions");
-    const chartSignIn=document.getElementById("chart-launch-signin");
     if(chartActions)chartActions.hidden=!accountUser;
-    if(chartSignIn)chartSignIn.hidden=!!accountUser;
   }
   async function accountRequest(path,options={}){
     const response=await fetch(accountApi+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})}});
