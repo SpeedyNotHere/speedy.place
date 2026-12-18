@@ -58,7 +58,7 @@
     .progress-track { height: 4px; overflow: hidden; border-radius: 10px; background: #2b354b; }
     #progress { width: 0%; height: 100%; background: #82baff; transition: width 80ms linear; }
     .progress-meta { display: flex; justify-content: space-between; color: var(--muted); font: 10px Consolas, monospace; margin-top: 5px; }
-    .stage { position: relative; width: 100%; height: min(88vh, 920px); min-height: 600px; background: #0c0f18; }
+    .stage { position: relative; width: 100%; height: min(74vh, 760px); min-height: 420px; background: #0c0f18; }
     canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
     #record-stop{position:absolute;z-index:45;top:12px;right:12px;padding:9px 13px;border:1px solid #91baff;border-radius:8px;background:#1d3554;color:#fff;font:700 12px "Segoe UI",system-ui;cursor:pointer;box-shadow:0 4px 18px #0008}#record-stop[hidden]{display:none}
     .overlay {
@@ -1296,10 +1296,10 @@ const blockGameContextMenu = event => {
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.imageSmoothingEnabled=false;
-    fieldTop = 105;
-    fieldBottom = height - 49;
-    judgeY = fieldBottom - 24;
-    laneWidth = Math.min(154, (width - 28) / 3);
+    fieldTop = 72;
+    fieldBottom = height - 38;
+    judgeY = fieldBottom - 19;
+    laneWidth = Math.min(118, (width - 28) / 3);
     const total = laneWidth * 3;
     fieldLeft = (width - total) / 2;
     fieldRight = fieldLeft + total;
@@ -1373,9 +1373,9 @@ const blockGameContextMenu = event => {
     if(state==="playing"&&restartThreshold==="AP"&&grade!=="CRIT"&&grade!=="PERFECT")autoRestartRequested=true;
     else if(state==="playing"&&restartThreshold==="FC"&&grade==="MISS")autoRestartRequested=true;
     else if(state==="playing"&&restartThreshold&&judgementOrder[restartThreshold]!==undefined&&judgementOrder[grade]>=judgementOrder[restartThreshold])autoRestartRequested=true;
-    if(funModeEl.checked){if(grade==="CRIT")feverMeter=Math.min(100,feverMeter+5);else if(grade==="PERFECT")feverMeter=Math.min(100,feverMeter+2.5);else if(grade==="GOOD")feverMeter=Math.max(0,feverMeter-8);}
+    if(funModeEl.checked){if(grade==="CRIT")feverMeter=Math.min(100,feverMeter+3);else if(grade==="PERFECT")feverMeter=Math.min(100,feverMeter+1.5);else if(grade==="GOOD")feverMeter=Math.max(0,feverMeter-4);}
     if (grade === "MISS") {
-      if(funModeEl.checked){if(feverUntil>performance.now())feverUntil=performance.now()+(feverUntil-performance.now())*.5;else feverMeter=Math.max(0,feverMeter-35);}
+      if(funModeEl.checked){if(feverUntil>performance.now())feverUntil=performance.now()+(feverUntil-performance.now())*.5;else feverMeter=Math.max(0,feverMeter-15);}
       if(combo>=20)comboBreakFlickerAt=performance.now();
       combo = 0;
       spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
@@ -2304,14 +2304,12 @@ const blockGameContextMenu = event => {
     if(!potetoMode)drawChartEffectOverlays(chartVisual);
     drawFeverOverlay();
     const feverFlashAge=performance.now()-feverActivationFlickerAt;
-    const feverFlashFrame=Math.floor(feverFlashAge/17);
-    const feverFlashOn=!potetoMode&&feverFlashAge>=0&&feverFlashAge<1400&&feverFlashFrame%2===0;
+    const feverFlashFrame=Math.floor(feverFlashAge/28);
+    const feverFlashOn=feverFlashAge>=0&&feverFlashAge<1550&&feverFlashFrame%2===0;
     if(feverFlashOn){
-      const strength=Math.pow(1-feverFlashFrame/82,1.35);
-      ctx.save();ctx.globalCompositeOperation="saturation";ctx.globalAlpha=.34*strength;
-      ctx.fillStyle="hsl("+((feverFlashFrame*13)%360)+" 100% 50%)";ctx.fillRect(0,0,width,height);ctx.restore();
-      // Softer, longer alternating saturation pulses.
-      canvas.style.filter="saturate("+(1+1.45*strength)+") hue-rotate("+((feverFlashFrame*13)%360)+"deg)";
+      const strength=Math.pow(1-feverFlashAge/1550,1.35);
+      // A subtle saturation-only pulse. No hue rotation or colored overlay.
+      canvas.style.filter="saturate("+(1+0.32*strength)+")";
     }else{
       canvas.style.filter="";
     }
@@ -2396,9 +2394,10 @@ const blockGameContextMenu = event => {
         ctx.globalAlpha=.18;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=2;ctx.strokeRect(4,4,width-8,height-8);
       }
     }
+    const barPulse=active?(0.78+0.18*(0.5+0.5*Math.sin(now/105))):1;
     makeBarPath();ctx.globalAlpha=.88;ctx.fillStyle="rgba(15,24,42,.84)";ctx.fill();
     if(value>0){
-      ctx.save();makeBarPath();ctx.clip();
+      ctx.save();ctx.globalAlpha=barPulse;makeBarPath();ctx.clip();
       if(potetoMode)ctx.fillStyle="#78cfff";
       else{
         const g=ctx.createLinearGradient(0,barY+barH,0,barY);
@@ -2407,7 +2406,7 @@ const blockGameContextMenu = event => {
       }
       ctx.fillRect(barX-8,barY+barH*(1-value),barW+20,barH*value+8);ctx.restore();
     }
-    ctx.shadowBlur=0;ctx.globalAlpha=.92;ctx.fillStyle=active?"#fff":"#a9c9e8";
+    ctx.shadowBlur=0;ctx.globalAlpha=active?barPulse:.92;ctx.fillStyle=active?"#fff":"#a9c9e8";
     ctx.font="800 10px Segoe UI,sans-serif";ctx.textAlign="center";ctx.textBaseline="top";
     ctx.fillText("FEVER",barX+barW*.48,barY+5);
     if(!active){ctx.font="700 9px Segoe UI,sans-serif";ctx.fillText(Math.round(feverMeter)+"%",barX+barW*.48,barY+19);}
