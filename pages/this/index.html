@@ -3881,7 +3881,7 @@ const blockGameContextMenu = event => {
       const key=event.key.toLowerCase();
       if(key==="z"||key==="y"){event.preventDefault();event.stopImmediatePropagation();if(key==="z")editorUndo();else editorRedo();return;}
       if(key==="d"){event.preventDefault();event.stopImmediatePropagation();editorDuplicateSelected();return;}
-      if(key==="enter"){event.preventDefault();event.stopImmediatePropagation();document.getElementById("chart-play").click();return;}
+      if(key==="enter"){event.preventDefault();event.stopImmediatePropagation();document.getElementById("chart-preview").click();return;}
       return;
     }
     if(event.altKey||event.metaKey)return;
