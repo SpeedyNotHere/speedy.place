@@ -1982,7 +1982,68 @@ const blockGameContextMenu = event => {
     while(lo<hi){const mid=(lo+hi)>>1;if(notes[mid].hitTime<=toTime)lo=mid+1;else hi=mid;}
     return [start,lo];
   }
+  function drawNotesPoteto() {
+    const [start,end]=noteRange(elapsed-1.35,elapsed+2.6);
+    // Minimal canvas path for low-power devices: retain note types and positions,
+    // but skip rounded corners, decorative strokes, route markers, and hold notches.
+    for(let ni=start;ni<end;ni++){
+      const note=notes[ni];
+      if(note.judged||note.state==="sliding")continue;
+      if(note.kind==="hold"&&(note.state==="holding"||note.state==="released"))continue;
+      const y=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
+      if(y<fieldTop-700||y>fieldBottom+70)continue;
+      const x=laneX[note.lane],color=COLORS[note.lane];
+      if(note.kind==="slide"){
+        const path=note.path;
+        const routeHeight=slideOffsets(path.length-1,note);
+        const headY=y-routeHeight;
+        if(headY<fieldTop-700||y>fieldBottom+30)continue;
+        ctx.beginPath();
+        for(let i=0;i<path.length;i++){
+          const px=slideLaneX(path[i][1]),py=headY+slideOffsets(i,note);
+          if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+        }
+        ctx.strokeStyle="#c6a64e";ctx.lineWidth=8;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
+        const last=path[path.length-1];
+        if(last){ctx.fillStyle=YELLOW;ctx.fillRect(slideLaneX(last[1])-5,headY+slideOffsets(path.length-1,note)-5,10,10);}
+      }else if(note.kind==="hold"){
+        const tailY=judgeY-(note.hitTime+note.duration-elapsed)*NOTE_SPEED;
+        const top=Math.max(fieldTop-50,Math.min(y,tailY));
+        const bottom=Math.min(fieldBottom+60,Math.max(y,tailY));
+        if(bottom>top){ctx.fillStyle="#245c7a";ctx.fillRect(x-18,top,36,bottom-top);}
+        ctx.fillStyle=color;ctx.fillRect(x-laneWidth*.28,y-8,laneWidth*.56,16);
+      }else if(note.kind==="flick"){
+        ctx.fillStyle="#f7a9c6";ctx.fillRect(x-laneWidth*.38,y-13,laneWidth*.76,26);
+        ctx.fillStyle="#171018";ctx.fillRect(x-2,y-7,4,14);
+      }else{
+        ctx.fillStyle=color;ctx.fillRect(x-laneWidth*.28,y-8,laneWidth*.56,16);
+      }
+    }
+    for(const note of activeHolds.values()){
+      if(note.judged)continue;
+      const x=laneX[note.lane],tailY=judgeY-(note.hitTime+note.duration-elapsed)*NOTE_SPEED;
+      const top=Math.max(fieldTop-50,Math.min(judgeY,tailY));
+      const bottom=Math.min(fieldBottom+60,Math.max(judgeY,tailY));
+      if(bottom>top){ctx.fillStyle=note.state==="holding"?"#245c7a":"#173044";ctx.fillRect(x-18,top,36,bottom-top);}
+      ctx.fillStyle=COLORS[note.lane];ctx.fillRect(x-laneWidth*.28,judgeY-8,laneWidth*.56,16);
+    }
+    // Active slide keeps its route for tracing feedback, without the glow layers.
+    if(activeSlide){
+      const path=activeSlide.path;
+      const routeHeight=slideOffsets(path.length-1,activeSlide);
+      const headY=judgeY-routeHeight-(activeSlide.hitTime-elapsed)*NOTE_SPEED;
+      ctx.beginPath();
+      for(let i=0;i<path.length;i++){
+        const px=slideLaneX(path[i][1]),py=headY+slideOffsets(i,activeSlide);
+        if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.strokeStyle=slideFailed?"#b84b0b":"#ffe17a";ctx.lineWidth=9;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
+      ctx.fillStyle=YELLOW;ctx.font="700 10px Segoe UI,sans-serif";ctx.textAlign="left";
+      ctx.fillText("TRACE "+Math.floor(100*slideProgress/Math.max(1,path.length-1))+"%",fieldLeft+8,fieldTop+16);
+    }
+  }
   function drawNotes() {
+    if(potetoMode){drawNotesPoteto();return;}
     const [start,end]=noteRange(elapsed-1.35,elapsed+2.6);
     for (let ni=start;ni<end;ni++) {
       const note=notes[ni];
