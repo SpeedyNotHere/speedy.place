@@ -110,7 +110,9 @@
     .home-setting-row input[type=checkbox]{accent-color:#91baff}
     .overlay-home{min-width:0;margin-top:14px;padding:7px 13px;font-size:11px;background:#111a2a}
     @media (prefers-reduced-motion:reduce){.count-number.pop{animation:none}.home-menu button,.home-submenu button{transition:none}}
-    .bottomline { display: none!important; }\n    /* legacy bottom bar hidden in the full-page player */\n    .bottomline-legacy { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11px; padding: 11px 16px; border-top: 1px solid #263249; }
+    .bottomline { display: none!important; }
+    /* legacy bottom bar hidden in the full-page player */
+    .bottomline-legacy { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11px; padding: 11px 16px; border-top: 1px solid #263249; }
     .keys { color: #c8d8f1; }
     .skip-empty-option { display:flex; align-items:center; gap:6px; color:#aebbd1; cursor:pointer; }
     .skip-empty-option input { accent-color:#91baff; cursor:pointer; }
@@ -1808,9 +1810,9 @@ const blockGameContextMenu = event => {
     overlaySmall.innerHTML=(practiceMode?"practice mode · this run was not saved · press R to retry":"scores are saved locally in this browser · press R to play again")+cloudScoreStatus;
     statusEl.textContent="complete";
   }
-  function updateHud() {
+  function updateHud(force=false) {
     const hudNow=performance.now();
-    if(hudNow-lastHudUpdate<100)return;
+    if(!force&&hudNow-lastHudUpdate<100)return;
     lastHudUpdate=hudNow;
     scoreEl.textContent=score.toLocaleString();
     comboEl.textContent=String(combo);
@@ -1818,7 +1820,8 @@ const blockGameContextMenu = event => {
     const liveAcc=(judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
     const totalNotes=Math.max(1,notes.length);
     const earned=judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5;
-    const achievementPlus=100-(totalJudged*100-earned*100)/totalNotes;
+    const remainingNotes=Math.max(0,totalNotes-totalJudged);
+    const achievementPlus=(earned+remainingNotes)/totalNotes*100;
     const achievementMinus=earned/totalNotes*100;
     const displayAccuracy=accuracyDisplayEl.value==="live"?liveAcc:
       accuracyDisplayEl.value==="achievement-"?achievementMinus:achievementPlus;
