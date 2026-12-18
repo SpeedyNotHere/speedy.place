@@ -2370,17 +2370,25 @@ const blockGameContextMenu = event => {
       const x=(i*137+31)%width, y=(i*83+19)%height;
       ctx.fillStyle="#26334b"; ctx.fillRect(x,y,2,2);
     }
-    if(!potetoMode)drawEdgeTriangles();
+    // Draw the playfield first; active slide routes must not cover edge effects.
     // The page HUD already shows score, combo, and accuracy; keep the playfield free of a duplicate banner.
     ctx.save();
     const tiltCenterX=(fieldLeft+fieldRight)/2,tiltCenterY=(fieldTop+fieldBottom)/2;
     ctx.translate(tiltCenterX,tiltCenterY);ctx.rotate(chartVisual.tilt*Math.PI/180);ctx.translate(-tiltCenterX,-tiltCenterY);
     drawField();drawNotes();
     ctx.restore();
-    // Keep chart-wide flashes behind the HUD, not over the fever bar or numbers.
+    // Keep every gameplay effect in a clean, untransformed canvas state and above notes.
+    ctx.save();
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation="source-over";
+    ctx.filter="none";
+    ctx.shadowBlur=0;
+    if(!potetoMode)drawEdgeTriangles();
     if(!potetoMode)drawChartEffectOverlays(chartVisual);
     if(potetoMode){drawEffects(true);}
     else{drawEffects();drawLiveStats();}
+    ctx.restore();
     ctx.restore();
     drawFeverOverlay();
     const feverFlashAge=performance.now()-feverActivationFlickerAt;
