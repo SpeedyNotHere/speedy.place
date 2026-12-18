@@ -1950,6 +1950,7 @@ const blockGameContextMenu = event => {
     ctx.closePath(); ctx.fillStyle=color; ctx.fill(); ctx.strokeStyle="#fff5ca"; ctx.lineWidth=1; ctx.stroke();
   }
   function drawSlideRoute(note, active) {
+    ctx.save();
     const path=note.path;
     const previousAlpha=ctx.globalAlpha;
     const tracingCorrectly=active && !slideFailed && slideOffPathSince===null;
@@ -1973,7 +1974,7 @@ const blockGameContextMenu = event => {
       ctx.beginPath();ctx.arc(x,y,active?6:4,0,Math.PI*2);ctx.fill();
     }
     if(path.length){const i=path.length-1;drawStar(slideLaneX(path[i][1]),headY+slideOffsets(i,note),17,YELLOW);}
-    ctx.globalAlpha=previousAlpha;
+    ctx.restore();
   }
   function noteRange(fromTime,toTime) {
     let lo=0,hi=notes.length;
