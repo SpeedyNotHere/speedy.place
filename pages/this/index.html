@@ -2193,12 +2193,12 @@ const blockGameContextMenu = event => {
     drawEffects();
     ctx.restore();
     drawChartEffectOverlays(chartVisual);
-    // 20 distinct 25ms frames: alternate red flashes with clear frames.
-    // Fade the 10 red flashes progressively to zero.
+    // 30 distinct 17ms frames: alternate red flashes with clear frames.
+    // Fade each red flash progressively to zero.
     const flickerAge=performance.now()-comboBreakFlickerAt;
-    if(flickerAge>=0&&flickerAge<500){
-      const flickerFrame=Math.floor(flickerAge/25);
-      const flickerAlpha=flickerFrame%2===0?.20*(1-(flickerFrame/2)/9):0;
+    if(flickerAge>=0&&flickerAge<510){
+      const flickerFrame=Math.floor(flickerAge/17);
+      const flickerAlpha=flickerFrame%2===0?.20*(1-(flickerFrame/2)/14):0;
       if(flickerAlpha>0){ctx.save();ctx.fillStyle="rgba(255,35,55,"+flickerAlpha+")";ctx.fillRect(0,0,width,height);ctx.restore();}
     }
   }
