@@ -1723,9 +1723,11 @@ const blockGameContextMenu = event => {
     lastHudUpdate=hudNow;
     scoreEl.textContent=score.toLocaleString();
     comboEl.textContent=String(combo);
-    const total=Math.max(1,totalJudged);
-    const acc=(judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
-    accuracyEl.textContent=acc.toFixed(2)+"%";
+    const totalNotes=Math.max(1,notes.length);
+    const earned=judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5;
+    const acc=100-(totalJudged*100-earned*100)/totalNotes;
+    const delta=acc-100;
+    accuracyEl.textContent=acc.toFixed(2)+"% ("+(delta>=0?"+":"")+delta.toFixed(2)+"%)";
     progressEl.style.width=(Math.max(0,Math.min(1,elapsed/SONG_LENGTH))*100)+"%";
     currentTimeEl.textContent=formatTime(elapsed);
     const totalTimeEl=document.getElementById("total-time"); if(totalTimeEl) totalTimeEl.textContent=formatTime(SONG_LENGTH);
