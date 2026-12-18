@@ -136,6 +136,10 @@ async function handle(request, env) {
   }
   if (request.headers.get("Origin") !== ORIGIN) return json({ error: "origin_not_allowed" }, 403, headers);
 
+  if (path.startsWith("/api/published-charts") || path.startsWith("/api/admin/published-charts")) {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS published_charts (id TEXT PRIMARY KEY, chart_id TEXT NOT NULL UNIQUE REFERENCES charts(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, document_json TEXT NOT NULL, thumbnail_data_url TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+  }
+
   try {
 
     if (method === "POST" && path === "/api/register") {
@@ -208,6 +212,21 @@ async function handle(request, env) {
       return json({ user: session ? { id: session.user_id, username: session.username, role: session.role } : null }, 200, headers);
     }
 
+    if (method === "GET" && path === "/api/published-charts") {
+      const result = await env.DB.prepare("SELECT id, title, document_json, thumbnail_data_url, created_at, updated_at FROM published_charts ORDER BY updated_at DESC LIMIT 100").all();
+      return json({ charts: (result.results || []).map(row => ({ id: row.id, title: row.title, document: JSON.parse(row.document_json), thumbnail: row.thumbnail_data_url, created_at: row.created_at, updated_at: row.updated_at })) }, 200, headers);
+    }
+
+    const publishedAudioMatch = path.match(/^\/api\/published-charts\/([a-f0-9-]{36})\/audio$/i);
+    if (method === "GET" && publishedAudioMatch) {
+      const published = await env.DB.prepare("SELECT chart_id, user_id FROM published_charts WHERE id = ?").bind(publishedAudioMatch[1]).first();
+      if (!published) return json({ error: "published_chart_not_found" }, 404, headers);
+      if (!env.CHARTS_BUCKET) return json({ error: "audio_storage_unavailable" }, 503, headers);
+      const object = await env.CHARTS_BUCKET.get("users/" + published.user_id + "/charts/" + published.chart_id + "/audio");
+      if (!object) return json({ error: "published_audio_not_found" }, 404, headers);
+      return new Response(object.body, { status: 200, headers: { ...headers, "content-type": object.httpMetadata?.contentType || "application/octet-stream", "content-length": String(object.size), "cache-control": "public, max-age=3600", "content-disposition": "inline" } });
+    }
+
     const session = await requireSession(request, env);
     if (!session) return json({ error: "authentication_required" }, 401, headers);
 
@@ -235,6 +254,36 @@ async function handle(request, env) {
           "SELECT c.id, c.title, c.created_at, c.updated_at, u.username FROM charts c JOIN users u ON u.id = c.user_id ORDER BY c.updated_at DESC LIMIT 500"
         ).all();
         return json({ charts: result.results || [] }, 200, headers);
+      }
+
+      if (method === "GET" && path === "/api/admin/published-charts") {
+        const result = await env.DB.prepare("SELECT id, chart_id, title, thumbnail_data_url, created_at, updated_at FROM published_charts WHERE user_id = ? ORDER BY updated_at DESC").bind(session.user_id).all();
+        return json({ charts: result.results || [] }, 200, headers);
+      }
+
+      if (method === "POST" && path === "/api/admin/published-charts") {
+        const body = await readBody(request, 1400000);
+        const chartId = String(body.chartId || "");
+        const chart = await env.DB.prepare("SELECT id, title, document_json FROM charts WHERE id = ? AND user_id = ?").bind(chartId, session.user_id).first();
+        if (!chart) return json({ error: "admin_chart_not_found" }, 404, headers);
+        const thumbnail = String(body.thumbnail || "");
+        if (!/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(thumbnail)) return json({ error: "thumbnail_required_png_jpg_or_webp" }, 400, headers);
+        if (thumbnail.length > 360000) return json({ error: "thumbnail_too_large_max_260kb" }, 413, headers);
+        const document = JSON.stringify(body.document ?? JSON.parse(chart.document_json));
+        if (encoder.encode(document).length > 900000) return json({ error: "chart_too_large" }, 413, headers);
+        const title = String(body.title || chart.title || "untitled chart").trim().slice(0, 100) || "untitled chart";
+        const now = new Date().toISOString();
+        const existing = await env.DB.prepare("SELECT id, created_at FROM published_charts WHERE chart_id = ?").bind(chartId).first();
+        const id = existing?.id || crypto.randomUUID(), createdAt = existing?.created_at || now;
+        await env.DB.prepare("INSERT INTO published_charts (id, chart_id, user_id, title, document_json, thumbnail_data_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(chart_id) DO UPDATE SET title = excluded.title, document_json = excluded.document_json, thumbnail_data_url = excluded.thumbnail_data_url, updated_at = excluded.updated_at").bind(id, chartId, session.user_id, title, document, thumbnail, createdAt, now).run();
+        return json({ ok: true, chart: { id, chart_id: chartId, title, created_at: createdAt, updated_at: now } }, existing ? 200 : 201, headers);
+      }
+
+      const publishedDeleteMatch = path.match(/^\\/api\\/admin\\/published-charts\\/([a-f0-9-]{36})$/i);
+      if (method === "DELETE" && publishedDeleteMatch) {
+        const result = await env.DB.prepare("DELETE FROM published_charts WHERE id = ? AND user_id = ?").bind(publishedDeleteMatch[1], session.user_id).run();
+        if (!result.meta?.changes) return json({ error: "published_chart_not_found" }, 404, headers);
+        return json({ ok: true }, 200, headers);
       }
 
       const userAdminMatch = path.match(/^\/api\/admin\/users\/([a-f0-9-]{36})$/i);
