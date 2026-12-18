@@ -4247,6 +4247,26 @@ const blockGameContextMenu = event => {
     showHomeMenu();editorSetStatus("custom chart saved as the selected song.");
   });
 
+  const publishChartButton=document.getElementById("chart-publish"),chartThumbnailInput=document.getElementById("chart-thumbnail");
+  publishChartButton.addEventListener("click",()=>{
+    if(!accountUser||accountUser.role!=="admin"||!cloudChartId){editorSetStatus("sign in with the admin account and open one of its cloud charts first.");return;}
+    chartThumbnailInput.click();
+  });
+  chartThumbnailInput.addEventListener("change",async()=>{
+    const file=chartThumbnailInput.files?.[0];if(!file)return;
+    if(!["image/png","image/jpeg","image/webp"].includes(file.type)){editorSetStatus("thumbnail must be PNG, JPG, or WebP.");chartThumbnailInput.value="";return;}
+    if(file.size>260*1024){editorSetStatus("thumbnail must be 260 KB or smaller.");chartThumbnailInput.value="";return;}
+    try{
+      editorSetStatus("saving chart before publishing…");
+      while(window.cloudSyncBusy)await new Promise(resolve=>setTimeout(resolve,100));
+      await editorCloudSync();
+      const thumbnail=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error("thumbnail_read_failed"));reader.readAsDataURL(file);});
+      const doc=editorDocument();
+      await accountRequest("/api/admin/published-charts",{method:"POST",body:JSON.stringify({chartId:cloudChartId,title:doc.name,document:editorCloudDocument(doc),thumbnail})});
+      editorSetStatus("published "+doc.name+" to song selection.");
+    }catch(error){editorSetStatus("could not publish chart: "+(error.message||"unknown error"));}
+    finally{chartThumbnailInput.value="";}
+  });
   editorDraw();
   const editorLocalRestorePromise=editorRestoreLocal().then(restoredAutosave=>{
     editorRestorePending=false;
