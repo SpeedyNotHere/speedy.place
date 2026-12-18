@@ -1979,7 +1979,9 @@ const blockGameContextMenu = event => {
     }
     if (activeSlide) {
       drawSlideRoute(activeSlide,true);
-      const glowX=laneX[activeSlide.lane],glowY=judgeY;
+      const glowIndex=Math.min(activeSlide.path.length-1,Math.max(0,Math.floor(slideProgress)));
+      const glowPoint=activeSlide.path[glowIndex]||activeSlide.path[0];
+      const glowX=laneX[glowPoint[1]],glowY=judgeY+slideOffsets(glowIndex,activeSlide);
       const flicker=.94+.06*Math.sin(visualTime()*Math.PI*2*6);
       const glow=ctx.createRadialGradient(glowX,glowY,1,glowX,glowY,34);
       glow.addColorStop(0,`rgba(255,238,177,${.14*flicker})`);
@@ -1994,7 +1996,8 @@ const blockGameContextMenu = event => {
       }
     }
   }
-  function drawEffects() {
+  function drawEffects(potetoOnly=false) {
+    if(!potetoOnly){
     for(const sweep of flickSweeps){
       const age=Math.max(0,visualTime()-sweep.born),duration=sweep.full?.36:.24,progress=Math.min(1,age/duration),fade=1-progress;
       ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fade*(sweep.full?.055:.22);ctx.lineCap="round";
@@ -2052,6 +2055,7 @@ const blockGameContextMenu = event => {
       ctx.arc(spark.x,spark.y,Math.max(1,(spark.size||2)*.65),0,Math.PI*2);
       ctx.fill();
       ctx.restore();
+    }
     }
     let latestGrade=null,latestTiming=null;
     for(let i=effects.length-1;i>=0&&(!latestGrade||!latestTiming);i--){
@@ -2265,7 +2269,8 @@ const blockGameContextMenu = event => {
     ctx.translate(tiltCenterX,tiltCenterY);ctx.rotate(chartVisual.tilt*Math.PI/180);ctx.translate(-tiltCenterX,-tiltCenterY);
     drawField();drawNotes();
     ctx.restore();
-    if(!potetoMode){drawLiveStats();drawEffects();}
+    if(potetoMode){drawEffects(true);}
+    else{drawLiveStats();drawEffects();}
     ctx.restore();
     if(!potetoMode)drawChartEffectOverlays(chartVisual);
     drawFeverOverlay();
