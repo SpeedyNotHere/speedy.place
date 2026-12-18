@@ -279,7 +279,7 @@ async function loadManagedCharts() {
   const data=await chartAdminRequest("/api/admin/charts");managedCharts=data.charts||[];renderManagedCharts();
 }
 async function loadAdminPublishedCharts(){
-  const host=$("published-admin-list");host.innerHTML="<p class=\\"empty\\">loading published charts…</p>";
+  const host=$("published-admin-list");host.textContent="loading published charts…";
   try{
     const data=await chartAdminRequest("/api/admin/published-charts");const charts=data.charts||[];host.replaceChildren();
     if(!charts.length){host.textContent="no charts have been published from the admin account yet.";return;}
