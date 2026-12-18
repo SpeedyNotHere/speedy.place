@@ -4286,10 +4286,43 @@ const blockGameContextMenu = event => {
     songBuiltInEl.setAttribute("aria-pressed",String(selectedSong==="builtin"));
     songCustomEl.setAttribute("aria-pressed",String(selectedSong==="custom"));
   }
+  let publishedChartsCache=[],publishedAudioUrl=null;
+  async function loadPublishedCharts(){
+    const list=document.getElementById("published-charts-list");list.textContent="loading published charts…";
+    try{
+      const response=await fetch(accountApi+"/api/published-charts");const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"could_not_load_published_charts");
+      publishedChartsCache=data.charts||[];list.replaceChildren();
+      if(!publishedChartsCache.length){const empty=document.createElement("p");empty.textContent="no published charts yet.";list.appendChild(empty);return;}
+      publishedChartsCache.forEach(chart=>{
+        const button=document.createElement("button");button.type="button";button.className="published-chart-card";
+        const image=document.createElement("img");image.src=chart.thumbnail;image.alt="thumbnail for "+chart.title;
+        const title=document.createElement("strong");title.textContent=chart.title||"untitled chart";
+        const meta=document.createElement("small");meta.textContent=(chart.document?.bpm||"—")+" BPM · published";
+        button.append(image,title,meta);button.addEventListener("click",()=>selectPublishedChart(chart,button));list.appendChild(button);
+      });
+    }catch(error){list.textContent="could not load published charts: "+(error.message||"unknown error");}
+  }
+  async function selectPublishedChart(chart,button){
+    button.disabled=true;
+    try{
+      const response=await fetch(accountApi+"/api/published-charts/"+encodeURIComponent(chart.id)+"/audio");
+      if(!response.ok)throw new Error(response.status===404?"this chart has no uploaded music file.":"could_not_load_chart_audio");
+      const blob=await response.blob();if(publishedAudioUrl)URL.revokeObjectURL(publishedAudioUrl);
+      publishedAudioUrl=URL.createObjectURL(blob);const doc=chart.document||{};
+      customChart={...doc,notes:Array.isArray(doc.notes)?doc.notes.map(note=>({...note,pathPositions:Array.isArray(note.pathPositions)?note.pathPositions.slice():[]})):[]};
+      audio.pause();audio=new Audio(publishedAudioUrl);audio.preload="auto";audio.volume=Number(playerVolumeEl.value)/100;
+      audio.addEventListener("ended",()=>{if(state==="playing")showResults();});
+      selectedSong="custom";songCurrentLabelEl.textContent="selected: "+(chart.title||"published chart");
+      songCustomEl.disabled=false;songCustomEl.setAttribute("aria-pressed","true");songBuiltInEl.setAttribute("aria-pressed","false");
+      statusEl.textContent="published chart selected: "+chart.title;
+    }catch(error){statusEl.textContent=error.message||"could_not_load_published_chart";}
+    finally{button.disabled=false;}
+  }
   function showMenuPanel(panel){
     homeMenuEl.hidden=true;songMenuEl.hidden=panel!=="songs";settingsMenuEl.hidden=panel!=="settings";
     overlayNumber.hidden=true;overlayTitle.hidden=true;overlayCopy.hidden=true;overlaySmall.hidden=true;overlayHomeEl.hidden=true;
-    overlay.hidden=false;
+    overlay.hidden=false;if(panel==="songs")loadPublishedCharts();
   }
   document.getElementById("home-play").addEventListener("click",()=>startCountdown());
   document.getElementById("home-songs").addEventListener("click",()=>showMenuPanel("songs"));
