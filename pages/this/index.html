@@ -985,7 +985,7 @@
             </div>
             <div class="home-submenu" id="settings-menu" hidden>
               <h2>settings</h2><p>gameplay and restart preferences</p>
-              <label class="home-setting-row">fun mode (fever system)<input type="checkbox" id="fun-mode" checked></label><label class="home-setting-row">skip countdown on restart<input type="checkbox" id="skip-restart-countdown"></label>
+              <label class="home-setting-row">fun mode (fever system)<input type="checkbox" id="fun-mode" checked></label><label class="home-setting-row">poteto mode (minimum effects + max fps)<input type="checkbox" id="poteto-mode"></label><label class="home-setting-row">skip countdown on restart<input type="checkbox" id="skip-restart-countdown"></label>
               <label class="home-setting-row">music volume <input type="range" id="player-volume" min="0" max="100" value="85"></label><label class="home-setting-row">note speed <span><input type="range" id="player-note-speed" min="300" max="1000" step="10" value="610"><output id="player-note-speed-value" for="player-note-speed">610</output> px/s</span></label><label class="home-setting-row">practice speed <select id="practice-speed"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option><option value="0.5">50%</option><option value="0.4">40%</option><option value="0.3">30%</option><option value="0.2">20%</option></select></label><small class="home-setting-row" style="color:#91a2bf">below 100%: pitch preserved · scores are not saved</small>
               <label class="home-setting-row">accuracy display <select id="accuracy-display"><option value="achievement+">achievement +</option><option value="achievement-">achievement −</option><option value="live">live accuracy</option></select></label>
               <label class="home-setting-row">skip empty chart ending<input type="checkbox" id="skip-empty-chart"></label>
@@ -1189,6 +1189,10 @@ const blockGameContextMenu = event => {
   const funModeEl=document.getElementById("fun-mode");
   try{funModeEl.checked=localStorage.getItem("speedyRhythmFunMode")!=="false";}catch(_){}
   funModeEl.addEventListener("change",()=>{try{localStorage.setItem("speedyRhythmFunMode",String(funModeEl.checked));}catch(_){} if(!funModeEl.checked){feverMeter=0;feverUntil=0;}});
+  const potetoModeEl=document.getElementById("poteto-mode");
+  try{potetoModeEl.checked=localStorage.getItem("speedyRhythmPotetoMode")==="true";}catch(_){}
+  let potetoMode=potetoModeEl.checked;
+  potetoModeEl.addEventListener("change",()=>{potetoMode=potetoModeEl.checked;try{localStorage.setItem("speedyRhythmPotetoMode",String(potetoMode));}catch(_){}if(potetoMode){effects.length=0;sparks.length=0;flickSweeps.length=0;edgeTriangles.length=0;}resize();});
   const playerVolumeEl=document.getElementById("player-volume");
   const playerNoteSpeedEl=document.getElementById("player-note-speed"),playerNoteSpeedValueEl=document.getElementById("player-note-speed-value");
   try{NOTE_SPEED=Math.max(300,Math.min(1000,Number(localStorage.getItem("speedyRhythmNoteSpeed"))||610));}catch(_){}
@@ -1241,10 +1245,11 @@ const blockGameContextMenu = event => {
     const rect = canvas.getBoundingClientRect();
     width = Math.max(320, rect.width);
     height = Math.max(430, rect.height);
-    dpr = 1; // Keep canvas rendering at CSS resolution on low-end integrated GPUs.
+    dpr = potetoMode ? 0.65 : 1;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.imageSmoothingEnabled=false;
     fieldTop = 105;
     fieldBottom = height - 49;
     judgeY = fieldBottom - 24;
@@ -2231,10 +2236,10 @@ const blockGameContextMenu = event => {
     ctx.globalAlpha=1;
   }
   function draw() {
-    const chartVisual=chartEffectVisualState();
+    const chartVisual=potetoMode?{background:"#0c0f18",saturation:1,tilt:0,flash:null,flicker:null,particles:[]}:chartEffectVisualState();
     ctx.fillStyle=chartVisual.background; ctx.fillRect(0,0,width,height);
     ctx.save();
-    if(chartVisual.saturation>1.001)ctx.filter="saturate("+chartVisual.saturation.toFixed(3)+")";
+    if(!potetoMode&&chartVisual.saturation>1.001)ctx.filter="saturate("+chartVisual.saturation.toFixed(3)+")";
     if(state==="playing" && BEAT>0 && notes.length) {
       const phase=((elapsed/BEAT)%1+1)%1;
       const beatPulse=Math.pow((1+Math.cos(phase*Math.PI*2))/2,3);
@@ -2252,24 +2257,23 @@ const blockGameContextMenu = event => {
       const x=(i*137+31)%width, y=(i*83+19)%height;
       ctx.fillStyle="#26334b"; ctx.fillRect(x,y,2,2);
     }
-    drawEdgeTriangles();
+    if(!potetoMode)drawEdgeTriangles();
     // The page HUD already shows score, combo, and accuracy; keep the playfield free of a duplicate banner.
     ctx.save();
     const tiltCenterX=(fieldLeft+fieldRight)/2,tiltCenterY=(fieldTop+fieldBottom)/2;
     ctx.translate(tiltCenterX,tiltCenterY);ctx.rotate(chartVisual.tilt*Math.PI/180);ctx.translate(-tiltCenterX,-tiltCenterY);
     drawField();drawNotes();
     ctx.restore();
-    drawLiveStats();
-    drawEffects();
+    if(!potetoMode){drawLiveStats();drawEffects();}
     ctx.restore();
-    drawChartEffectOverlays(chartVisual);
+    if(!potetoMode)drawChartEffectOverlays(chartVisual);
     drawFeverOverlay();
     const feverFlashAge=performance.now()-feverActivationFlickerAt;
-    if(feverFlashAge>=0&&feverFlashAge<850){const f=Math.floor(feverFlashAge/17),a=f%2===0?.34*Math.pow(1-f/49,2):0;if(a>0){ctx.save();ctx.globalCompositeOperation="saturation";ctx.globalAlpha=a;ctx.fillStyle="hsl("+((f*19)%360)+" 100% 50%)";ctx.fillRect(0,0,width,height);ctx.restore();}}
+    if(!potetoMode&&feverFlashAge>=0&&feverFlashAge<850){const f=Math.floor(feverFlashAge/17),a=f%2===0?.34*Math.pow(1-f/49,2):0;if(a>0){ctx.save();ctx.globalCompositeOperation="saturation";ctx.globalAlpha=a;ctx.fillStyle="hsl("+((f*19)%360)+" 100% 50%)";ctx.fillRect(0,0,width,height);ctx.restore();}}
     // 50 distinct 17ms frames: alternate red flashes with clear frames.
     // Quadratic fade keeps the red stronger initially, then eases smoothly to zero.
     const flickerAge=performance.now()-comboBreakFlickerAt;
-    if(flickerAge>=0&&flickerAge<850){
+    if(!potetoMode&&flickerAge>=0&&flickerAge<850){
       const flickerFrame=Math.floor(flickerAge/17);
       const fadeProgress=(flickerFrame/49);
       const flickerAlpha=flickerFrame%2===0?.20*Math.pow(1-fadeProgress,2):0;
@@ -2281,11 +2285,17 @@ const blockGameContextMenu = event => {
     if(!funModeEl.checked)return;
     const active=feverUntil>performance.now(),value=active?1:feverMeter/100,barX=13,barY=height*.19,barW=13,barH=height*.62;
     ctx.save();
-    if(active){const hue=(performance.now()/12)%360;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=24;ctx.strokeRect(4,barY-8,barW+18,barH+16);ctx.strokeStyle="hsl("+(hue+120)%360+" 100% 65%)";ctx.globalAlpha=.34;ctx.lineWidth=8;ctx.strokeRect(1,barY-11,barW+24,barH+22);
-      const edge=ctx.createLinearGradient(0,0,width,height);for(let k=0;k<=6;k++)edge.addColorStop(k/6,"hsl("+(hue+k*60)+" 100% 62%)");ctx.globalAlpha=.9;ctx.strokeStyle=edge;ctx.lineWidth=4;ctx.shadowColor="hsl("+hue+" 100% 65%)";ctx.shadowBlur=30;ctx.strokeRect(3,3,width-6,height-6);ctx.globalAlpha=.3;ctx.lineWidth=11;ctx.shadowBlur=42;ctx.strokeRect(1,1,width-2,height-2);}
+    if(active){
+      if(potetoMode){ctx.strokeStyle="#78cfff";ctx.lineWidth=2;ctx.strokeRect(3,3,width-6,height-6);}
+      else{const hue=(performance.now()/12)%360;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.strokeRect(4,barY-8,barW+18,barH+16);ctx.globalAlpha=.45;ctx.lineWidth=5;ctx.strokeRect(2,2,width-4,height-4);}
+    }
     ctx.globalAlpha=.9;ctx.fillStyle="rgba(15,24,42,.82)";ctx.beginPath();ctx.roundRect(barX,barY,barW,barH,7);ctx.fill();
-    const fillH=barH*value;if(fillH>0){const g=ctx.createLinearGradient(0,barY+barH,0,barY);g.addColorStop(0,"#59d9ff");g.addColorStop(.25,"#7cffc4");g.addColorStop(.5,"#fff06b");g.addColorStop(.75,"#ff8bd7");g.addColorStop(1,"#a58bff");ctx.fillStyle=g;ctx.shadowColor="#b9a2ff";ctx.shadowBlur=active?20:8;ctx.beginPath();ctx.roundRect(barX+2,barY+barH-fillH+2,barW-4,Math.max(0,fillH-4),5);ctx.fill();}
-    if(active){ctx.shadowBlur=0;ctx.globalAlpha=.55;ctx.strokeStyle="hsl("+(performance.now()/10)%360+" 100% 65%)";ctx.lineWidth=5;ctx.strokeRect(2,2,width-4,height-4);}
+    const fillH=barH*value;
+    if(fillH>0){
+      if(potetoMode)ctx.fillStyle="#78cfff";
+      else{const g=ctx.createLinearGradient(0,barY+barH,0,barY);g.addColorStop(0,"#59d9ff");g.addColorStop(.25,"#7cffc4");g.addColorStop(.5,"#fff06b");g.addColorStop(.75,"#ff8bd7");g.addColorStop(1,"#a58bff");ctx.fillStyle=g;ctx.shadowColor="#b9a2ff";ctx.shadowBlur=active?20:8;}
+      ctx.beginPath();ctx.roundRect(barX+2,barY+barH-fillH+2,barW-4,Math.max(0,fillH-4),5);ctx.fill();
+    }
     ctx.shadowBlur=0;ctx.globalAlpha=.85;ctx.fillStyle=active?"#fff":"#a9c9e8";ctx.font="800 9px Segoe UI,sans-serif";ctx.textAlign="center";ctx.translate(barX+barW/2,barY+barH+18);ctx.rotate(-Math.PI/2);ctx.fillText(active?"FEVER":"FEVER "+Math.round(feverMeter)+"%",0,0);ctx.restore();
   }
   function frame(now) {
