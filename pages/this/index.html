@@ -1312,7 +1312,7 @@ const blockGameContextMenu = event => {
   let elapsed = 0;
   let autoRestartRequested = false;
   let lastFrameAt = 0, lastRenderAt = 0;
-  let fpsFrames=0,fpsValue=0,fpsWindowStart=0,lastHudUpdate=0;
+  let fpsFrames=0,fpsValue=0,fpsWindowStart=0,lastHudUpdate=0,lastFpsHudUpdate=0;
   let notes = buildChart();
   let pressedKeys = new Set();
   let chartRecording=false,recordingKeys=new Map(),recordingSlide=null,recordedChartNotes=[];
@@ -2376,7 +2376,7 @@ const blockGameContextMenu = event => {
     drawFeverOverlay();
     const feverFlashAge=performance.now()-feverActivationFlickerAt;
     const feverFlashFrame=Math.floor(feverFlashAge/28);
-    const feverFlashOn=feverFlashAge>=0&&feverFlashAge<1550&&feverFlashFrame%2===0;
+    const feverFlashOn=!activeSlide&&feverFlashAge>=0&&feverFlashAge<1550&&feverFlashFrame%2===0;
     if(feverFlashOn){
       const strength=Math.pow(1-feverFlashAge/1550,1.35);
       // A subtle saturation-only pulse. No hue rotation or colored overlay.
@@ -2465,7 +2465,7 @@ const blockGameContextMenu = event => {
         ctx.globalAlpha=.18;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=2;ctx.strokeRect(4,4,width-8,height-8);
       }
     }
-    const barPulse=active?(0.78+0.18*(0.5+0.5*Math.sin(now/105))):1;
+    const barPulse=active&&!activeSlide?(0.78+0.18*(0.5+0.5*Math.sin(now/105))):1;
     makeBarPath();ctx.globalAlpha=.88;ctx.fillStyle="rgba(15,24,42,.84)";ctx.fill();
     if(value>0){
       ctx.save();ctx.globalAlpha=barPulse;makeBarPath();ctx.clip();
@@ -2488,7 +2488,7 @@ const blockGameContextMenu = event => {
     fpsFrames++;
     if(!fpsWindowStart)fpsWindowStart=now;
     if(now-fpsWindowStart>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsWindowStart));fpsFrames=0;fpsWindowStart=now;}
-    if(now-lastHudUpdate>=250){const fpsCounter=document.getElementById("fps-counter");if(fpsCounter)fpsCounter.textContent=fpsValue+" fps";lastHudUpdate=now;}
+    if(now-lastFpsHudUpdate>=250){const fpsCounter=document.getElementById("fps-counter");if(fpsCounter)fpsCounter.textContent=fpsValue+" fps";lastFpsHudUpdate=now;}
     if(document.hidden){lastFrameAt=now;lastRenderAt=now;return;}
     // Keep gameplay rendering synced to the display refresh rate; only throttle idle screens.
     if(state!=="playing"&&state!=="countdown"&&now-lastRenderAt<1000/20)return;
