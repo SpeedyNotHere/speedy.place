@@ -2378,8 +2378,17 @@ const blockGameContextMenu = event => {
     ctx.restore();
     // Keep chart-wide flashes behind the HUD, not over the fever bar or numbers.
     if(!potetoMode)drawChartEffectOverlays(chartVisual);
+    // Isolate transient effects from any canvas state left by note/slide drawing.
+    // In particular, slide route rendering must never inherit a faded alpha,
+    // clipping region, filter, or composite mode when sparks and hit effects draw.
+    ctx.save();
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation="source-over";
+    ctx.filter="none";
+    ctx.shadowBlur=0;
     if(potetoMode){drawEffects(true);}
     else{drawEffects();drawLiveStats();}
+    ctx.restore();
     ctx.restore();
     drawFeverOverlay();
     const feverFlashAge=performance.now()-feverActivationFlickerAt;
