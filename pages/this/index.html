@@ -798,8 +798,9 @@
     .game-shell>.stage{position:relative;order:1;flex:1 1 auto;width:100%;height:auto!important;min-height:0!important;overflow:hidden}
     .game-shell>.mobile-keys{order:2;flex:0 0 auto}
     .game-shell>.bottomline{display:none!important}
-    .stage>.hud{position:absolute;z-index:25;top:0;left:0;right:0;display:grid;grid-template-columns:1fr auto auto;gap:22px;padding:10px 18px;background:linear-gradient(180deg,rgba(10,15,26,.88),rgba(10,15,26,.45));border:0;pointer-events:none}
-    .stage>.progress-wrap{position:absolute;z-index:25;left:0;right:0;bottom:0;padding:8px 18px 10px;background:linear-gradient(0deg,rgba(10,15,26,.9),rgba(10,15,26,.35));pointer-events:none}
+    .stage>.progress-wrap{position:absolute;z-index:26;left:0;right:0;top:0;padding:0 18px;background:rgba(10,15,26,.45);pointer-events:none}
+    .stage>.progress-wrap .progress-track{height:4px;border-radius:0}
+    .stage>.hud{position:absolute;z-index:25;top:10px;left:0;right:0;display:grid;grid-template-columns:1fr auto auto;gap:22px;padding:10px 18px;background:linear-gradient(180deg,rgba(10,15,26,.88),rgba(10,15,26,.45));border:0;pointer-events:none}
     .stage>#account-open,.stage>.back{position:absolute;z-index:35;top:12px;right:16px;margin:0}
     .stage>.back{right:94px;font-size:11px}
     .stage>#account-open{padding:7px 12px;font-size:11px}
@@ -1004,7 +1005,6 @@
       </div>
       <div class="progress-wrap">
         <div class="progress-track"><div id="progress"></div></div>
-        <div class="progress-meta"><span id="current-time">0:00</span><span id="total-time">3:40</span></div>
       </div>
       <div class="stage" id="stage">
         <canvas id="game" tabindex="0" aria-label="rhythm game playfield"></canvas>
@@ -1853,8 +1853,7 @@ const blockGameContextMenu = event => {
       accuracyDisplayEl.value==="achievement-"?achievementMinus:achievementPlus;
     accuracyEl.textContent=displayAccuracy.toFixed(2)+"%";
     progressEl.style.width=(Math.max(0,Math.min(1,elapsed/SONG_LENGTH))*100)+"%";
-    currentTimeEl.textContent=formatTime(elapsed);
-    const totalTimeEl=document.getElementById("total-time"); if(totalTimeEl) totalTimeEl.textContent=formatTime(SONG_LENGTH);
+
   }
   function formatTime(seconds) {
     const s=Math.max(0,Math.floor(seconds));
