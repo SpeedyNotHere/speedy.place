@@ -238,6 +238,7 @@ async function loadChartAdminSection(section) {
   try {
     if(section==="users") await Promise.all([loadManagedUsers(),loadChartAdminStats()]);
     if(section==="charts") await loadManagedCharts();
+    if(section==="published") await loadAdminPublishedCharts();
   } catch(error) { showToast(error.message); }
 }
 async function loadChartAdminStats() {
