@@ -67,7 +67,7 @@
     }
     .overlay[hidden] { display: none; }
     .overlay-card { max-width: 440px; }
-    .overlay.results-overlay{place-items:start center;overflow-y:auto;padding:12px}.overlay-card.results-card{width:min(100%,1180px);max-width:none;margin:auto}.results-layout{display:grid;grid-template-columns:minmax(175px,220px) minmax(0,1fr) minmax(175px,220px);grid-template-areas:"hero hero hero" "stats charts judgements";gap:12px;align-items:start;text-align:left}.results-hero{grid-area:hero;text-align:center}.results-side{min-width:0;padding:12px;border:1px solid #2b3b56;border-radius:10px;background:#111a2a}.results-side h3{margin:0 0 9px;color:#dce8fa;font-size:11px;text-transform:uppercase;letter-spacing:.08em}.results-charts{grid-area:charts;min-width:0}.results-stats{grid-area:stats}.results-judgements{grid-area:judgements}.results-stats .result-grid{grid-template-columns:1fr;max-width:none;margin:0;gap:6px}.results-stats .result-grid>div{padding:7px 9px}.results-stats .result-grid b{font-size:16px}.results-judgements .result-breakdown{max-width:none;margin:0}.results-charts .timing-graph,.results-charts .accuracy-chart{width:100%;max-width:none;margin:0 0 10px}.results-charts .accuracy-chart svg{max-height:220px}.results-footer{text-align:center;grid-column:1/-1}
+    .overlay.results-overlay{place-items:start center;overflow-y:auto;padding:12px}.overlay-card.results-card{width:min(100%,1180px);max-width:none;margin:auto}.results-layout{display:grid;grid-template-columns:minmax(175px,220px) minmax(0,1fr) minmax(175px,220px);grid-template-areas:"hero hero hero" "stats charts judgements";gap:12px;align-items:start;text-align:left}.results-hero{grid-area:hero;text-align:center}.result-rank-reveal{animation:rank-reveal .65s cubic-bezier(.2,.8,.2,1) 1.15s both}.score-history{margin:10px 0;padding:12px;border:1px solid #2b3b56;border-radius:10px;background:#111a2a}.score-history svg{display:block;width:100%;max-height:170px;overflow:visible}@keyframes rank-reveal{from{opacity:0;transform:translateY(16px) scale(.7);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}.results-side{min-width:0;padding:12px;border:1px solid #2b3b56;border-radius:10px;background:#111a2a}.results-side h3{margin:0 0 9px;color:#dce8fa;font-size:11px;text-transform:uppercase;letter-spacing:.08em}.results-charts{grid-area:charts;min-width:0}.results-stats{grid-area:stats}.results-judgements{grid-area:judgements}.results-stats .result-grid{grid-template-columns:1fr;max-width:none;margin:0;gap:6px}.results-stats .result-grid>div{padding:7px 9px}.results-stats .result-grid b{font-size:16px}.results-judgements .result-breakdown{max-width:none;margin:0}.results-charts .timing-graph,.results-charts .accuracy-chart{width:100%;max-width:none;margin:0 0 10px}.results-charts .accuracy-chart svg{max-height:220px}.results-footer{text-align:center;grid-column:1/-1}
     @media(max-width:850px){.results-layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hero hero" "stats judgements" "charts charts"}.results-footer{grid-column:1/-1}}
     @media(max-width:520px){.overlay.results-overlay{padding:8px}.results-layout{gap:7px}.results-side{padding:8px}.results-stats .result-grid b{font-size:14px}.results-judgements .result-breakdown>div{grid-template-columns:8px 1fr 30px 40px;gap:4px;font-size:10px}.results-hero .result-rank{font-size:44px}.results-hero .result-score{font-size:29px}}
     .count-number { color: white; font-size: clamp(58px, 12vw, 88px); line-height: 1; font-weight: 800; text-shadow: 0 0 30px #91baff70; }
@@ -985,7 +985,7 @@
             </div>
             <div class="home-submenu" id="settings-menu" hidden>
               <h2>settings</h2><p>gameplay and restart preferences</p>
-              <label class="home-setting-row">skip countdown on restart<input type="checkbox" id="skip-restart-countdown"></label>
+              <label class="home-setting-row">fun mode (fever system)<input type="checkbox" id="fun-mode" checked></label><label class="home-setting-row">skip countdown on restart<input type="checkbox" id="skip-restart-countdown"></label>
               <label class="home-setting-row">music volume <input type="range" id="player-volume" min="0" max="100" value="85"></label><label class="home-setting-row">note speed <span><input type="range" id="player-note-speed" min="300" max="1000" step="10" value="610"><output id="player-note-speed-value" for="player-note-speed">610</output> px/s</span></label><label class="home-setting-row">practice speed <select id="practice-speed"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option><option value="0.5">50%</option><option value="0.4">40%</option><option value="0.3">30%</option><option value="0.2">20%</option></select></label><small class="home-setting-row" style="color:#91a2bf">below 100%: pitch preserved · scores are not saved</small>
               <label class="home-setting-row">accuracy display <select id="accuracy-display"><option value="achievement">achievement (+ / −)</option><option value="live">live accuracy</option></select></label>
               <label class="home-setting-row">skip empty chart ending<input type="checkbox" id="skip-empty-chart"></label>
@@ -1186,6 +1186,9 @@ const blockGameContextMenu = event => {
   const skipEmptyChartEl = document.getElementById("skip-empty-chart");
   const autoRestartGradeEl = document.getElementById("auto-restart-grade");
   const skipRestartCountdownEl=document.getElementById("skip-restart-countdown");
+  const funModeEl=document.getElementById("fun-mode");
+  try{funModeEl.checked=localStorage.getItem("speedyRhythmFunMode")!=="false";}catch(_){}
+  funModeEl.addEventListener("change",()=>{try{localStorage.setItem("speedyRhythmFunMode",String(funModeEl.checked));}catch(_){} if(!funModeEl.checked){feverMeter=0;feverUntil=0;}});
   const playerVolumeEl=document.getElementById("player-volume");
   const playerNoteSpeedEl=document.getElementById("player-note-speed"),playerNoteSpeedValueEl=document.getElementById("player-note-speed-value");
   try{NOTE_SPEED=Math.max(300,Math.min(1000,Number(localStorage.getItem("speedyRhythmNoteSpeed"))||610));}catch(_){}
@@ -1222,6 +1225,7 @@ const blockGameContextMenu = event => {
   let score = 0, combo = 0, maxCombo = 0, totalJudged = 0;
   let comboPulseAt = -Infinity;
   let comboBreakFlickerAt = -Infinity;
+  let feverMeter=0,feverUntil=0,feverActivationFlickerAt=-Infinity;
   let judgements = { CRIT:0, PERFECT:0, GREAT:0, GOOD:0, MISS:0 };
   let timingErrors = [];
   let performanceSamples = [];
@@ -1290,6 +1294,7 @@ const blockGameContextMenu = event => {
   }
   function finishNote(note, grade, label) {
     if (note.judged) return;
+    if(funModeEl.checked && grade!=="MISS" && feverUntil>performance.now() && grade==="GOOD")grade="GREAT";
     note.judged = true;
     note.state = "done";
     if (note.kind === "hold") activeHolds.delete(note.lane);
@@ -1304,7 +1309,9 @@ const blockGameContextMenu = event => {
     const restartThreshold=autoRestartGradeEl.value;
     const judgementOrder={CRIT:0,PERFECT:1,GREAT:2,GOOD:3,MISS:4};
     if (state==="playing" && restartThreshold && judgementOrder[grade]>=judgementOrder[restartThreshold]) autoRestartRequested=true;
+    if(funModeEl.checked){if(grade==="CRIT")feverMeter=Math.min(100,feverMeter+12);else if(grade==="PERFECT")feverMeter=Math.min(100,feverMeter+6);else if(grade==="GOOD")feverMeter=Math.max(0,feverMeter-5);}
     if (grade === "MISS") {
+      if(funModeEl.checked)feverMeter=Math.max(0,feverMeter-28);
       if(combo>=20)comboBreakFlickerAt=performance.now();
       combo = 0;
       spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
@@ -1323,6 +1330,7 @@ const blockGameContextMenu = event => {
     const points = { CRIT:1100, PERFECT:1000, GREAT:800, GOOD:500 }[grade];
     score += points + (note.kind === "slide" ? 500 : note.kind==="flick"?250:0) + Math.min(combo,100)*3;
     combo++;
+    if(funModeEl.checked && feverUntil<=performance.now() && feverMeter>=100){feverMeter=0;feverUntil=performance.now()+8000;feverActivationFlickerAt=performance.now();}
     comboPulseAt = performance.now();
     maxCombo = Math.max(maxCombo, combo);
     if (grade === "PERFECT" || grade === "CRIT") {
@@ -1462,6 +1470,7 @@ const blockGameContextMenu = event => {
     pressedKeys.clear(); activeHolds.clear(); activeSlide = null; activeFlick=null;
     slideProgress = 0; slideFailed = false; slideOffPathSince = null;
     score = 0; combo = 0; maxCombo = 0; totalJudged = 0; comboPulseAt = -Infinity;
+    feverMeter=0;feverUntil=0;feverActivationFlickerAt=-Infinity;
     judgements = {CRIT:0,PERFECT:0,GREAT:0,GOOD:0,MISS:0};
     timingErrors = [];
     performanceSamples = [];
@@ -1694,7 +1703,7 @@ const blockGameContextMenu = event => {
     const songName=selectedSong==="custom"?(customChart?.name||editor.name.value||"custom chart"):"Beethoven Virus";
     const songKey=(selectedSong==="custom"?"custom:":"builtin:")+songName.toLowerCase();
     const result={songKey,songName,score,accuracy:Number(accuracy.toFixed(2)),rank,maxCombo,totalJudged,judgements:{...judgements},date:new Date().toISOString()};
-    const history=practiceMode?{bestScore:0,records:[]}:saveLocalScoreResult(result),isNewBest=!practiceMode&&score>=history.bestScore&&history.records[0]===result;
+    const history=practiceMode?{bestScore:0,bestAccuracy:0,plays:0,records:[]}:saveLocalScoreResult(result),isNewBest=!practiceMode&&score>=history.bestScore&&history.records[0]===result;
     let cloudScoreStatus="";
     if(!practiceMode&&accountUser){
       accountRequest("/api/scores",{method:"POST",body:JSON.stringify({result})})
@@ -1704,8 +1713,17 @@ const blockGameContextMenu = event => {
     }else if(!practiceMode){
       cloudScoreStatus=' <span id="cloud-score-status"> · sign in to back up scores to the cloud</span>';
     }
+    const scoreHistoryGraph=(()=>{
+      const records=(history.records||[]).slice(0,10).reverse();if(!records.length)return "";
+      const values=records.map(r=>Number(r.score)||0),max=Math.max(1,...values),min=Math.min(0,...values),W=620,H=150,L=42,R=12,T=14,B=25,pw=W-L-R,ph=H-T-B;
+      const x=i=>L+(records.length===1?pw/2:i/(records.length-1)*pw),y=v=>T+(1-(v-min)/(max-min||1))*ph;
+      const pts=values.map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ");
+      const dots=values.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="#9de6ff"><title>play '+(i+1)+': '+v.toLocaleString()+'</title></circle>').join("");
+      return '<section class="score-history"><div class="timing-graph-head"><b>score history</b><span>last '+records.length+' plays</span></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Score across recent plays"><line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-R)+'" y2="'+(H-B)+'" stroke="#52627b"/><polyline points="'+pts+'" fill="none" stroke="#9de6ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'<text x="'+L+'" y="10" fill="#8296b6" font-size="9">'+max.toLocaleString()+'</text><text x="'+L+'" y="'+(H-5)+'" fill="#8296b6" font-size="9">older</text><text x="'+(W-R)+'" y="'+(H-5)+'" text-anchor="end" fill="#8296b6" font-size="9">newer</text></svg></section>';
+    })();
     overlayTitle.textContent=practiceMode?"practice complete":"chart complete";
-    overlayCopy.innerHTML=`<div class="results-layout"><header class="results-hero"><div class="result-rank">${rank}</div><div class="result-score">${score.toLocaleString()}</div><div class="result-accuracy">${accuracy.toFixed(2)}% accuracy</div><div class="result-record">${practiceMode?"practice run · score not saved":(isNewBest?"★ NEW PERSONAL BEST":"personal best · "+history.bestScore.toLocaleString())+" <span>play #"+history.plays+"</span>"}</div><div class="result-song">${songName} · ${new Date(result.date).toLocaleString()}</div></header><aside class="results-side results-stats"><h3>run statistics</h3><div class="result-stats result-grid"><div><b>${maxCombo.toLocaleString()}</b><span>max combo</span></div><div><b>${hitCount.toLocaleString()} / ${totalJudged.toLocaleString()}</b><span>notes cleared</span></div><div><b>${pct(perfectCount)}</b><span>crit + perfect rate</span></div><div><b>${pct(hitCount)}</b><span>clear rate</span></div><div><b>${practiceMode?"—":history.bestAccuracy.toFixed(2)+"%"}</b><span>best accuracy</span></div><div><b>${practiceMode?"—":history.plays}</b><span>total plays</span></div></div></aside><main class="results-charts">${timingGraph}${accuracyGraph}</main><aside class="results-side results-judgements"><h3>judgement breakdown</h3><div class="result-breakdown"><div><i class="crit-dot"></i><span>crit perfect</span><b>${judgements.CRIT}</b><small>${pct(judgements.CRIT)}</small></div><div><i class="perfect-dot"></i><span>perfect</span><b>${judgements.PERFECT}</b><small>${pct(judgements.PERFECT)}</small></div><div><i class="great-dot"></i><span>great</span><b>${judgements.GREAT}</b><small>${pct(judgements.GREAT)}</small></div><div><i class="good-dot"></i><span>good</span><b>${judgements.GOOD}</b><small>${pct(judgements.GOOD)}</small></div><div><i class="miss-dot"></i><span>miss</span><b>${judgements.MISS}</b><small>${pct(judgements.MISS)}</small></div></div></aside></div>`;
+    overlayCopy.innerHTML=`<div class="results-layout"><header class="results-hero"><div class="result-rank result-rank-reveal">${rank}</div><div class="result-score" id="climbing-result-score" data-score="${score}">0</div><div class="result-accuracy">${accuracy.toFixed(2)}% accuracy</div><div class="result-record">${practiceMode?"practice run · score not saved":(isNewBest?"★ NEW PERSONAL BEST":"personal best · "+history.bestScore.toLocaleString())+" <span>play #"+history.plays+"</span>"}</div><div class="result-song">${songName} · ${new Date(result.date).toLocaleString()}</div></header><aside class="results-side results-stats"><h3>run statistics</h3><div class="result-stats result-grid"><div><b>${maxCombo.toLocaleString()}</b><span>max combo</span></div><div><b>${hitCount.toLocaleString()} / ${totalJudged.toLocaleString()}</b><span>notes cleared</span></div><div><b>${pct(perfectCount)}</b><span>crit + perfect rate</span></div><div><b>${pct(hitCount)}</b><span>clear rate</span></div><div><b>${practiceMode?"—":history.bestAccuracy.toFixed(2)+"%"}</b><span>best accuracy</span></div><div><b>${practiceMode?"—":history.plays}</b><span>total plays</span></div></div></aside><main class="results-charts">${timingGraph}${accuracyGraph}${scoreHistoryGraph}</main><aside class="results-side results-judgements"><h3>judgement breakdown</h3><div class="result-breakdown"><div><i class="crit-dot"></i><span>crit perfect</span><b>${judgements.CRIT}</b><small>${pct(judgements.CRIT)}</small></div><div><i class="perfect-dot"></i><span>perfect</span><b>${judgements.PERFECT}</b><small>${pct(judgements.PERFECT)}</small></div><div><i class="great-dot"></i><span>great</span><b>${judgements.GREAT}</b><small>${pct(judgements.GREAT)}</small></div><div><i class="good-dot"></i><span>good</span><b>${judgements.GOOD}</b><small>${pct(judgements.GOOD)}</small></div><div><i class="miss-dot"></i><span>miss</span><b>${judgements.MISS}</b><small>${pct(judgements.MISS)}</small></div></div></aside></div>`;
+    const climbEl=document.getElementById("climbing-result-score");if(climbEl){const start=performance.now(),duration=1250;const climb=now=>{const p=Math.min(1,(now-start)/duration);climbEl.textContent=Math.floor(score*(1-Math.pow(1-p,3))).toLocaleString();if(p<1)requestAnimationFrame(climb);};requestAnimationFrame(climb);}
     overlaySmall.innerHTML=(practiceMode?"practice mode · this run was not saved · press R to retry":"scores are saved locally in this browser · press R to play again")+cloudScoreStatus;
     statusEl.textContent="complete · returning to chart editor in 5 seconds";
     if(returnToEditorAfterResults){
@@ -2203,6 +2221,9 @@ const blockGameContextMenu = event => {
     drawEffects();
     ctx.restore();
     drawChartEffectOverlays(chartVisual);
+    drawFeverOverlay();
+    const feverFlashAge=performance.now()-feverActivationFlickerAt;
+    if(feverFlashAge>=0&&feverFlashAge<850){const f=Math.floor(feverFlashAge/17),a=f%2===0?.24*Math.pow(1-f/49,2):0;if(a>0){ctx.save();ctx.fillStyle="rgba(255,255,255,"+a+")";ctx.fillRect(0,0,width,height);ctx.restore();}}
     // 50 distinct 17ms frames: alternate red flashes with clear frames.
     // Quadratic fade keeps the red stronger initially, then eases smoothly to zero.
     const flickerAge=performance.now()-comboBreakFlickerAt;
@@ -2214,6 +2235,16 @@ const blockGameContextMenu = event => {
     }
   }
 
+  function drawFeverOverlay(){
+    if(!funModeEl.checked)return;
+    const active=feverUntil>performance.now(),value=active?1:feverMeter/100,barX=13,barY=height*.19,barW=13,barH=height*.62;
+    ctx.save();
+    if(active){const hue=(performance.now()/12)%360;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=18;ctx.strokeRect(4,barY-8,barW+18,barH+16);ctx.strokeStyle="hsl("+(hue+120)%360+" 100% 65%)";ctx.globalAlpha=.34;ctx.lineWidth=8;ctx.strokeRect(1,barY-11,barW+24,barH+22);}
+    ctx.globalAlpha=.9;ctx.fillStyle="rgba(15,24,42,.82)";ctx.beginPath();ctx.roundRect(barX,barY,barW,barH,7);ctx.fill();
+    const fillH=barH*value;if(fillH>0){const g=ctx.createLinearGradient(0,barY+barH,0,barY);g.addColorStop(0,"#59d9ff");g.addColorStop(.25,"#7cffc4");g.addColorStop(.5,"#fff06b");g.addColorStop(.75,"#ff8bd7");g.addColorStop(1,"#a58bff");ctx.fillStyle=g;ctx.shadowColor="#b9a2ff";ctx.shadowBlur=active?20:8;ctx.beginPath();ctx.roundRect(barX+2,barY+barH-fillH+2,barW-4,Math.max(0,fillH-4),5);ctx.fill();}
+    if(active){ctx.shadowBlur=0;ctx.globalAlpha=.55;ctx.strokeStyle="hsl("+(performance.now()/10)%360+" 100% 65%)";ctx.lineWidth=5;ctx.strokeRect(2,2,width-4,height-4);}
+    ctx.shadowBlur=0;ctx.globalAlpha=.85;ctx.fillStyle=active?"#fff":"#a9c9e8";ctx.font="800 9px Segoe UI,sans-serif";ctx.textAlign="center";ctx.translate(barX+barW/2,barY+barH+18);ctx.rotate(-Math.PI/2);ctx.fillText(active?"FEVER":"FEVER "+Math.round(feverMeter)+"%",0,0);ctx.restore();
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     fpsFrames++;
