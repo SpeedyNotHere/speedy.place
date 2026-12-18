@@ -1849,20 +1849,6 @@ const blockGameContextMenu = event => {
     ctx.lineCap="round";ctx.lineJoin="round";
     ctx.strokeStyle=active?(slideFailed?"#572307":"#342b18"):"#24201a";ctx.lineWidth=active?32:28;ctx.stroke();
     ctx.strokeStyle=active?(slideFailed?"#b84b0b":(tracingCorrectly?"#fff0a6":"#ffe17a")):"#c6a64e";ctx.lineWidth=active?28:24;ctx.stroke();
-    if(active&&path.length>1){
-      const progress=Math.max(0,Math.min(path.length-1,slideProgress));
-      const segment=Math.min(path.length-2,Math.floor(progress));
-      const t=progress-segment;
-      const glowX=slideLaneX(path[segment][1])+(slideLaneX(path[segment+1][1])-slideLaneX(path[segment][1]))*t;
-      const y0=headY+slideOffsets(segment,note),y1=headY+slideOffsets(segment+1,note);
-      const glowY=y0+(y1-y0)*t;
-      const flicker=.94+.06*Math.sin(visualTime()*Math.PI*2*6);
-      const glow=ctx.createRadialGradient(glowX,glowY,1,glowX,glowY,29);
-      glow.addColorStop(0,`rgba(255,238,177,${.12*flicker})`);
-      glow.addColorStop(.55,`rgba(255,220,130,${.045*flicker})`);
-      glow.addColorStop(1,"rgba(255,220,130,0)");
-      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(glowX,glowY,29,0,Math.PI*2);ctx.fill();
-    }
     ctx.fillStyle=active?(slideFailed?"#c45a12":(tracingCorrectly?"#fff0a6":"#ffe17a")):"#c6a64e";
     for(let i=0;i<path.length;i+=3){
       const x=slideLaneX(path[i][1]),y=headY+slideOffsets(i,note);
@@ -1975,6 +1961,13 @@ const blockGameContextMenu = event => {
     }
     if (activeSlide) {
       drawSlideRoute(activeSlide,true);
+      const glowX=laneX[activeSlide.lane],glowY=judgeY;
+      const flicker=.94+.06*Math.sin(visualTime()*Math.PI*2*6);
+      const glow=ctx.createRadialGradient(glowX,glowY,1,glowX,glowY,34);
+      glow.addColorStop(0,`rgba(255,238,177,${.14*flicker})`);
+      glow.addColorStop(.55,`rgba(255,220,130,${.05*flicker})`);
+      glow.addColorStop(1,"rgba(255,220,130,0)");
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(glowX,glowY,34,0,Math.PI*2);ctx.fill();
       ctx.fillStyle=YELLOW; ctx.textAlign="left"; ctx.font="700 11px Segoe UI, sans-serif";
       ctx.fillText(`TRACE ${Math.floor(100*slideProgress/Math.max(1,activeSlide.path.length-1))}%  ·  FOLLOW THE MOVING PATH`,fieldLeft+10,fieldTop+22);
       if (mouseX>=0 && mouseX<=width && mouseY>=0 && mouseY<=height) {
