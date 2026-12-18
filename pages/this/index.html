@@ -2953,10 +2953,15 @@ const blockGameContextMenu = event => {
     try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;const context=new AudioCtx();
       const decoded=await context.decodeAudioData(await (await fetch(editorAudioData)).arrayBuffer());
       const beatSeconds=editorBeatSeconds(),offset=Number(editor.offset.value)||0,total=editorSongBeats(),channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i));
-      for(let beat=0;beat<total;beat++){const start=Math.max(0,offset+beat*beatSeconds),end=Math.min(decoded.duration,start+beatSeconds),first=Math.floor(start*decoded.sampleRate),last=Math.max(first+1,Math.floor(end*decoded.sampleRate));let sum=0,count=0;
-        for(let i=first;i<last;i+=Math.max(1,Math.floor((last-first)/96))){let sample=0;for(const channel of channels)sample+=channel[i]||0;sample/=channels.length;sum+=sample*sample;count++;}
-        editorVisualizerLevels[beat]=count?Math.min(1,Math.sqrt(sum/count)*3.2):0;
-      }await context.close();editorDraw();
+      const slices=Math.ceil(total*8);
+      for(let slice=0;slice<slices;slice++){
+        const start=Math.max(0,offset+(slice/8)*beatSeconds),end=Math.min(decoded.duration,offset+((slice+1)/8)*beatSeconds);
+        const first=Math.floor(start*decoded.sampleRate),last=Math.max(first+1,Math.floor(end*decoded.sampleRate));
+        let sum=0,count=0;const step=Math.max(1,Math.floor((last-first)/48));
+        for(let i=first;i<last;i+=step){let sample=0;for(const channel of channels)sample+=channel[i]||0;sample/=channels.length;sum+=sample*sample;count++;}
+        editorVisualizerLevels[slice]=count?Math.min(1,Math.sqrt(sum/count)*3.2):0;
+      }
+      await context.close();editorDraw();
     }catch(error){editorVisualizerLevels=[];editorSetStatus("audio visualizer unavailable: "+error.message);editorDraw();}
   }
   function editorAddBookmark(){
@@ -2977,7 +2982,7 @@ const blockGameContextMenu = event => {
       const bg=document.createElement("div");bg.className="chart-column";bg.style.left=(col*20)+"%";timeline.appendChild(bg);
     }
     timeline.style.backgroundImage="none";
-    if(beatPx>=8)editorVisualizerLevels.forEach((level,beat)=>{if(level<.025)return;const bar=document.createElement("div");bar.className="chart-audio-visualizer";bar.style.top=(height-12-beat*beatPx)+"px";bar.style.width=(Math.max(2,level*76))+"%";bar.style.opacity=String(.025+level*.055);timeline.appendChild(bar);});
+    if(beatPx>=2)editorVisualizerLevels.forEach((level,index)=>{if(level<.018)return;const beat=index/8;const bar=document.createElement("div");bar.className="chart-audio-visualizer";bar.style.top=(height-12-beat*beatPx)+"px";bar.style.width=(Math.max(1,level*72))+"%";bar.style.height="2px";bar.style.opacity=String(.018+level*.045);timeline.appendChild(bar);});
     editorBookmarks.forEach(mark=>{const line=document.createElement("div");line.className="editor-bookmark-line";line.style.top=(height-12-mark.beat*beatPx)+"px";line.style.borderColor=mark.color;const tag=document.createElement("div");tag.className="editor-bookmark-label";tag.textContent=mark.text;tag.style.background=mark.color;tag.dataset.bookmarkId=mark.id;line.appendChild(tag);timeline.appendChild(line);});
     timeline.classList.toggle("effects-onion",editorMode==="effects");
     timeline.classList.toggle("effects-note-mode",editorMode==="effects"&&editorEffectsNoteMode);
