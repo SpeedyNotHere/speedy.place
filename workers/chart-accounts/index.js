@@ -275,10 +275,14 @@ async function handle(request, env) {
         if (!env.CHARTS_BUCKET || !(await env.CHARTS_BUCKET.head("users/" + session.user_id + "/charts/" + chartId + "/audio"))) return json({ error: "uploaded_music_file_missing" }, 400, headers);
         const title = String(body.title || chart.title || "untitled chart").trim().slice(0, 100) || "untitled chart";
         const now = new Date().toISOString();
-        const existing = await env.DB.prepare("SELECT id, created_at FROM published_charts WHERE chart_id = ?").bind(chartId).first();
+        const existing = await env.DB.prepare("SELECT id, created_at FROM published_charts WHERE user_id = ? AND (chart_id = ? OR lower(title) = lower(?)) ORDER BY CASE WHEN chart_id = ? THEN 0 ELSE 1 END LIMIT 1").bind(session.user_id, chartId, title, chartId).first();
         const id = existing?.id || crypto.randomUUID(), createdAt = existing?.created_at || now;
-        await env.DB.prepare("INSERT INTO published_charts (id, chart_id, user_id, title, document_json, thumbnail_data_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(chart_id) DO UPDATE SET title = excluded.title, document_json = excluded.document_json, thumbnail_data_url = excluded.thumbnail_data_url, updated_at = excluded.updated_at").bind(id, chartId, session.user_id, title, document, thumbnail, createdAt, now).run();
-        return json({ ok: true, chart: { id, chart_id: chartId, title, created_at: createdAt, updated_at: now } }, existing ? 200 : 201, headers);
+        if (existing) {
+          await env.DB.prepare("UPDATE published_charts SET chart_id = ?, title = ?, document_json = ?, thumbnail_data_url = ?, updated_at = ? WHERE id = ? AND user_id = ?").bind(chartId, title, document, thumbnail, now, id, session.user_id).run();
+        } else {
+          await env.DB.prepare("INSERT INTO published_charts (id, chart_id, user_id, title, document_json, thumbnail_data_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, chartId, session.user_id, title, document, thumbnail, createdAt, now).run();
+        }
+        return json({ ok: true, updated: !!existing, chart: { id, chart_id: chartId, title, created_at: createdAt, updated_at: now } }, existing ? 200 : 201, headers);
       }
 
       const publishedDeleteId = path.startsWith("/api/admin/published-charts/") ? path.slice("/api/admin/published-charts/".length) : "";
