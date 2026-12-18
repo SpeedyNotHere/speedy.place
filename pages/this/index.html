@@ -1466,7 +1466,7 @@ const blockGameContextMenu = event => {
     const delta = elapsed - note.hitTime;
     const grade = timingGrade(delta,note.kind);
     if (grade === "MISS") return;
-    if (note.kind!=="flick" && Math.abs(delta) >= .008) {
+    if (grade!=="CRIT" && note.kind!=="flick" && Math.abs(delta) >= .008) {
       const timingLabel = delta < 0 ? "FAST" : "LATE";
       spawnEffect(width/2, judgeY-78, timingLabel, delta < 0 ? "#8fcaff" : "#ffc77a");
     }
