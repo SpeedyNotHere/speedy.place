@@ -49,3 +49,16 @@ CREATE TABLE IF NOT EXISTS scores (
 );
 
 CREATE INDEX IF NOT EXISTS scores_user_song_created_idx ON scores(user_id, song_key, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS published_charts (
+  id TEXT PRIMARY KEY,
+  chart_id TEXT NOT NULL UNIQUE REFERENCES charts(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  document_json TEXT NOT NULL,
+  thumbnail_data_url TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS published_charts_updated_idx ON published_charts(updated_at DESC);
