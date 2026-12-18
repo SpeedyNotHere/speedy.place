@@ -987,7 +987,7 @@
               <h2>settings</h2><p>gameplay and restart preferences</p>
               <label class="home-setting-row">fun mode (fever system)<input type="checkbox" id="fun-mode" checked></label><label class="home-setting-row">skip countdown on restart<input type="checkbox" id="skip-restart-countdown"></label>
               <label class="home-setting-row">music volume <input type="range" id="player-volume" min="0" max="100" value="85"></label><label class="home-setting-row">note speed <span><input type="range" id="player-note-speed" min="300" max="1000" step="10" value="610"><output id="player-note-speed-value" for="player-note-speed">610</output> px/s</span></label><label class="home-setting-row">practice speed <select id="practice-speed"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option><option value="0.5">50%</option><option value="0.4">40%</option><option value="0.3">30%</option><option value="0.2">20%</option></select></label><small class="home-setting-row" style="color:#91a2bf">below 100%: pitch preserved · scores are not saved</small>
-              <label class="home-setting-row">accuracy display <select id="accuracy-display"><option value="achievement">achievement (+ / −)</option><option value="live">live accuracy</option></select></label>
+              <label class="home-setting-row">accuracy display <select id="accuracy-display"><option value="achievement+">achievement +</option><option value="achievement-">achievement −</option><option value="live">live accuracy</option></select></label>
               <label class="home-setting-row">skip empty chart ending<input type="checkbox" id="skip-empty-chart"></label>
               <label class="home-setting-row">auto restart <select id="auto-restart-grade" aria-label="auto restart judgement threshold"><option value="">off</option><option value="MISS">miss</option><option value="GOOD">good or worse</option><option value="GREAT">great or worse</option><option value="PERFECT">perfect or worse</option><option value="CRIT">crit perfect or worse</option></select></label>
               <button type="button" class="menu-back" id="settings-back">back</button>
@@ -1753,11 +1753,11 @@ const blockGameContextMenu = event => {
     const liveAcc=(judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5)/total*100;
     const totalNotes=Math.max(1,notes.length);
     const earned=judgements.CRIT+judgements.PERFECT+judgements.GREAT*.8+judgements.GOOD*.5;
-    const achievement=100-(totalJudged*100-earned*100)/totalNotes;
-    const delta=achievement-100;
-    accuracyEl.textContent=accuracyDisplayEl.value==="live"
-      ?liveAcc.toFixed(2)+"%"
-      :achievement.toFixed(2)+"% ("+(delta>=0?"+":"")+delta.toFixed(2)+"%)";
+    const achievementPlus=100-(totalJudged*100-earned*100)/totalNotes;
+    const achievementMinus=earned/totalNotes*100;
+    const displayAccuracy=accuracyDisplayEl.value==="live"?liveAcc:
+      accuracyDisplayEl.value==="achievement-"?achievementMinus:achievementPlus;
+    accuracyEl.textContent=displayAccuracy.toFixed(2)+"%";
     progressEl.style.width=(Math.max(0,Math.min(1,elapsed/SONG_LENGTH))*100)+"%";
     currentTimeEl.textContent=formatTime(elapsed);
     const totalTimeEl=document.getElementById("total-time"); if(totalTimeEl) totalTimeEl.textContent=formatTime(SONG_LENGTH);
