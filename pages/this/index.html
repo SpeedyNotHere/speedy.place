@@ -2270,7 +2270,17 @@ const blockGameContextMenu = event => {
     if(!potetoMode)drawChartEffectOverlays(chartVisual);
     drawFeverOverlay();
     const feverFlashAge=performance.now()-feverActivationFlickerAt;
-    if(!potetoMode&&feverFlashAge>=0&&feverFlashAge<850){const f=Math.floor(feverFlashAge/17),a=f%2===0?.34*Math.pow(1-f/49,2):0;if(a>0){ctx.save();ctx.globalCompositeOperation="saturation";ctx.globalAlpha=a;ctx.fillStyle="hsl("+((f*19)%360)+" 100% 50%)";ctx.fillRect(0,0,width,height);ctx.restore();}}
+    const feverFlashFrame=Math.floor(feverFlashAge/17);
+    const feverFlashOn=!potetoMode&&feverFlashAge>=0&&feverFlashAge<850&&feverFlashFrame%2===0;
+    if(feverFlashOn){
+      const strength=Math.pow(1-feverFlashFrame/49,2);
+      ctx.save();ctx.globalCompositeOperation="saturation";ctx.globalAlpha=.5*strength;
+      ctx.fillStyle="hsl("+((feverFlashFrame*19)%360)+" 100% 50%)";ctx.fillRect(0,0,width,height);ctx.restore();
+      // CSS-filter fallback keeps the saturation pulse visible across canvas blend-mode implementations.
+      canvas.style.filter="saturate("+(1+2.2*strength)+") hue-rotate("+((feverFlashFrame*19)%360)+"deg)";
+    }else{
+      canvas.style.filter="";
+    }
     // 50 distinct 17ms frames: alternate red flashes with clear frames.
     // Quadratic fade keeps the red stronger initially, then eases smoothly to zero.
     const flickerAge=performance.now()-comboBreakFlickerAt;
