@@ -2025,7 +2025,68 @@ const blockGameContextMenu = event => {
     while(lo<hi){const mid=(lo+hi)>>1;if(notes[mid].hitTime<=toTime)lo=mid+1;else hi=mid;}
     return [start,lo];
   }
+  function drawNotesPoteto() {
+    const [start,end]=noteRange(elapsed-1.35,elapsed+2.6);
+    // Low-overhead note pass: solid geometry, no rounded-rectangle paths,
+    // decorative outlines, hold notches, route beads, or per-note gradients.
+    for(let ni=start;ni<end;ni++){
+      const note=notes[ni];
+      if(note.judged||note.kind!=="slide"||note.state==="sliding")continue;
+      const routeHeight=slideOffsets(note.path.length-1,note);
+      const headY=judgeY-routeHeight-(note.hitTime-elapsed)*NOTE_SPEED;
+      const endY=headY+routeHeight;
+      if(endY<fieldTop-700||headY>fieldBottom+30)continue;
+      ctx.beginPath();
+      for(let i=0;i<note.path.length;i++){
+        const px=slideLaneX(note.path[i][1]),py=headY+slideOffsets(i,note);
+        if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.strokeStyle="#c6a64e";ctx.lineWidth=9;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
+      const last=note.path[note.path.length-1];
+      if(last){ctx.fillStyle=YELLOW;ctx.fillRect(slideLaneX(last[1])-5,headY+routeHeight-5,10,10);}
+    }
+    for(let ni=start;ni<end;ni++){
+      const note=notes[ni];
+      if(note.judged||(note.kind==="hold"&&(note.state==="holding"||note.state==="released")))continue;
+      const y=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
+      if(y<fieldTop-700||y>fieldBottom+70)continue;
+      const x=laneX[note.lane],color=COLORS[note.lane];
+      if(note.kind==="tap"){
+        ctx.fillStyle=color;ctx.fillRect(x-laneWidth*.28,y-10,laneWidth*.56,20);
+      }else if(note.kind==="flick"){
+        const fw=laneWidth*.88,dir=Number(note.direction)<0?-1:1;
+        ctx.fillStyle="#f7a9c6";ctx.fillRect(x-fw/2,y-15,fw,30);
+        ctx.fillStyle="#171018";ctx.fillRect(x-2,y-8,4,16);
+        if(Number(note.direction)!==0){ctx.fillRect(x-13*dir,y-2,26,4);}
+      }else if(note.kind==="hold"){
+        const tailY=judgeY-(note.hitTime+note.duration-elapsed)*NOTE_SPEED;
+        const top=Math.max(fieldTop-50,Math.min(y,tailY)),bottom=Math.min(fieldBottom+60,Math.max(y,tailY));
+        if(bottom>top){ctx.fillStyle=note.state==="holding"?"#245c7a":"#173044";ctx.fillRect(x-17,top,34,bottom-top);}
+        ctx.fillStyle=color;ctx.fillRect(x-laneWidth*.28,y-10,laneWidth*.56,20);
+      }
+    }
+    for(const note of activeHolds.values()){
+      if(note.judged)continue;
+      const x=laneX[note.lane],tailY=judgeY-(note.hitTime+note.duration-elapsed)*NOTE_SPEED;
+      const top=Math.max(fieldTop-50,Math.min(judgeY,tailY)),bottom=Math.min(fieldBottom+60,Math.max(judgeY,tailY));
+      if(bottom>top){ctx.fillStyle=note.state==="holding"?"#245c7a":"#173044";ctx.fillRect(x-17,top,34,bottom-top);}
+      ctx.fillStyle=COLORS[note.lane];ctx.fillRect(x-laneWidth*.28,judgeY-10,laneWidth*.56,20);
+    }
+    if(activeSlide){
+      const path=activeSlide.path,routeHeight=slideOffsets(path.length-1,activeSlide);
+      const headY=judgeY-routeHeight-(activeSlide.hitTime-elapsed)*NOTE_SPEED;
+      ctx.beginPath();
+      for(let i=0;i<path.length;i++){
+        const px=slideLaneX(path[i][1]),py=headY+slideOffsets(i,activeSlide);
+        if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.strokeStyle=slideFailed?"#b84b0b":"#ffe17a";ctx.lineWidth=11;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
+      ctx.fillStyle=YELLOW;ctx.font="700 10px Segoe UI,sans-serif";ctx.textAlign="left";
+      ctx.fillText("TRACE "+Math.floor(100*slideProgress/Math.max(1,path.length-1))+"%",fieldLeft+8,fieldTop+16);
+    }
+  }
   function drawNotes() {
+    if(potetoMode){drawNotesPoteto();return;}
     const [start,end]=noteRange(elapsed-1.35,elapsed+2.6);
     for (let ni=start;ni<end;ni++) {
       const note=notes[ni];
