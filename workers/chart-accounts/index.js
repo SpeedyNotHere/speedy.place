@@ -279,9 +279,9 @@ async function handle(request, env) {
         return json({ ok: true, chart: { id, chart_id: chartId, title, created_at: createdAt, updated_at: now } }, existing ? 200 : 201, headers);
       }
 
-      const publishedDeleteMatch = path.match(/^\\/api\\/admin\\/published-charts\\/([a-f0-9-]{36})$/i);
-      if (method === "DELETE" && publishedDeleteMatch) {
-        const result = await env.DB.prepare("DELETE FROM published_charts WHERE id = ? AND user_id = ?").bind(publishedDeleteMatch[1], session.user_id).run();
+      const publishedDeleteId = path.startsWith("/api/admin/published-charts/") ? path.slice("/api/admin/published-charts/".length) : "";
+      if (method === "DELETE" && /^[a-f0-9-]{36}$/i.test(publishedDeleteId)) {
+        const result = await env.DB.prepare("DELETE FROM published_charts WHERE id = ? AND user_id = ?").bind(publishedDeleteId, session.user_id).run();
         if (!result.meta?.changes) return json({ error: "published_chart_not_found" }, 404, headers);
         return json({ ok: true }, 200, headers);
       }
