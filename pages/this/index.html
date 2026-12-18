@@ -1262,6 +1262,7 @@ const blockGameContextMenu = event => {
   new ResizeObserver(resize).observe(stage);
   window.addEventListener("resize", resize);
   resize();
+  preloadEffectPipelines();
 
   function gameTime() {
     // A song starting at media time zero is valid; do not use songStartedAt
@@ -2269,7 +2270,7 @@ const blockGameContextMenu = event => {
     if(!potetoMode)drawChartEffectOverlays(chartVisual);
     drawFeverOverlay();
     const feverFlashAge=performance.now()-feverActivationFlickerAt;
-    if(!potetoMode&&feverFlashAge>=0&&feverFlashAge<850){const f=Math.floor(feverFlashAge/17),a=f%2===0?.34*Math.pow(1-f/49,2):0;if(a>0){ctx.save();ctx.globalCompositeOperation="saturation";ctx.globalAlpha=a;ctx.fillStyle="hsl("+((f*19)%360)+" 100% 50%)";ctx.fillRect(0,0,width,height);ctx.restore();}}
+    if(feverFlashAge>=0&&feverFlashAge<850){const f=Math.floor(feverFlashAge/17),a=f%2===0?.34*Math.pow(1-f/49,2):0;if(a>0){ctx.save();ctx.globalCompositeOperation="saturation";ctx.globalAlpha=a;ctx.fillStyle="hsl("+((f*19)%360)+" 100% 50%)";ctx.fillRect(0,0,width,height);ctx.restore();}}
     // 50 distinct 17ms frames: alternate red flashes with clear frames.
     // Quadratic fade keeps the red stronger initially, then eases smoothly to zero.
     const flickerAge=performance.now()-comboBreakFlickerAt;
@@ -2281,6 +2282,47 @@ const blockGameContextMenu = event => {
     }
   }
 
+  function preloadEffectPipelines(){
+    const warmCanvas=document.createElement("canvas");
+    warmCanvas.width=128;warmCanvas.height=128;
+    const warm=warmCanvas.getContext("2d");
+    if(!warm)return;
+    const run=()=>{
+      warm.save();
+      warm.globalCompositeOperation="source-over";warm.globalAlpha=1;warm.shadowBlur=0;warm.filter="none";
+      warm.fillStyle="#0c0f18";warm.fillRect(0,0,128,128);
+      // Fever saturation flash and chart flash/flicker compositing.
+      warm.globalCompositeOperation="saturation";warm.globalAlpha=.34;warm.fillStyle="hsl(210 100% 50%)";warm.fillRect(0,0,128,128);
+      warm.globalCompositeOperation="source-over";warm.globalAlpha=.35;warm.fillStyle="#ffffff";warm.fillRect(0,0,128,128);
+      warm.fillStyle="#000000";warm.fillRect(0,0,128,128);
+      // Fever bar gradients, glow, and border strokes.
+      let gradient=warm.createLinearGradient(0,128,0,0);
+      for(let i=0;i<=4;i++)gradient.addColorStop(i/4,["#59d9ff","#7cffc4","#fff06b","#ff8bd7","#a58bff"][i]);
+      warm.fillStyle=gradient;warm.shadowColor="#b9a2ff";warm.shadowBlur=20;warm.fillRect(8,8,12,112);
+      gradient=warm.createLinearGradient(0,0,128,128);
+      for(let i=0;i<=6;i++)gradient.addColorStop(i/6,"hsl("+(i*60)+" 100% 62%)");
+      warm.shadowBlur=0;warm.strokeStyle=gradient;warm.lineWidth=5;warm.strokeRect(2,2,124,124);
+      // Slide glows, particle bursts, spark trails, and edge-triangle glows.
+      warm.globalCompositeOperation="lighter";
+      let radial=warm.createRadialGradient(64,64,0,64,64,48);
+      radial.addColorStop(0,"rgba(255,238,177,.25)");radial.addColorStop(1,"rgba(255,220,130,0)");
+      warm.fillStyle=radial;warm.beginPath();warm.arc(64,64,48,0,Math.PI*2);warm.fill();
+      warm.strokeStyle="#d9f3ff";warm.lineWidth=3;warm.beginPath();warm.moveTo(12,64);warm.lineTo(54,22);warm.stroke();
+      warm.fillStyle="#ffffff";warm.beginPath();warm.arc(64,64,5,0,Math.PI*2);warm.fill();
+      warm.beginPath();warm.moveTo(64,12);warm.lineTo(80,80);warm.lineTo(48,80);warm.closePath();warm.fill();
+      warm.globalAlpha=.7;warm.fillStyle="#ffffff";warm.beginPath();warm.arc(64,64,3,0,Math.PI*2);warm.fill();
+      // Flick sweeps and judgement text/glow.
+      warm.globalAlpha=.2;warm.fillStyle=warm.createLinearGradient(0,0,128,0);
+      warm.fillStyle.addColorStop?.(0,"rgba(240,139,184,0)");
+      warm.fillRect(0,0,128,128);
+      warm.globalAlpha=1;warm.shadowColor="#9fcfff";warm.shadowBlur=18;warm.font="800 25px Segoe UI,sans-serif";warm.textAlign="center";warm.fillText("CRIT",64,70);
+      warm.restore();
+      warm.clearRect(0,0,128,128);
+    };
+    run();
+    if(typeof requestIdleCallback==="function")requestIdleCallback(run,{timeout:1200});
+    else setTimeout(run,80);
+  }
   function drawFeverOverlay(){
     if(!funModeEl.checked)return;
     const active=feverUntil>performance.now(),value=active?1:feverMeter/100,barX=13,barY=height*.19,barW=13,barH=height*.62;
