@@ -2195,8 +2195,8 @@ const blockGameContextMenu = event => {
     drawChartEffectOverlays(chartVisual);
     // 20 quick red flicker frames, fading evenly all the way to zero.
     const flickerAge=performance.now()-comboBreakFlickerAt;
-    if(flickerAge>=0&&flickerAge<200){
-      const flickerFrame=Math.floor(flickerAge/10);
+    if(flickerAge>=0&&flickerAge<500){
+      const flickerFrame=Math.floor(flickerAge/25);
       const flickerAlpha=.20*(1-flickerFrame/19);
       if(flickerAlpha>0){ctx.save();ctx.fillStyle="rgba(255,35,55,"+flickerAlpha+")";ctx.fillRect(0,0,width,height);ctx.restore();}
     }
