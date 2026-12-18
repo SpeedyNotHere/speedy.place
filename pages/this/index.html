@@ -1309,9 +1309,9 @@ const blockGameContextMenu = event => {
     const restartThreshold=autoRestartGradeEl.value;
     const judgementOrder={CRIT:0,PERFECT:1,GREAT:2,GOOD:3,MISS:4};
     if (state==="playing" && restartThreshold && judgementOrder[grade]>=judgementOrder[restartThreshold]) autoRestartRequested=true;
-    if(funModeEl.checked){if(grade==="CRIT")feverMeter=Math.min(100,feverMeter+12);else if(grade==="PERFECT")feverMeter=Math.min(100,feverMeter+6);else if(grade==="GOOD")feverMeter=Math.max(0,feverMeter-5);}
+    if(funModeEl.checked){if(grade==="CRIT")feverMeter=Math.min(100,feverMeter+5);else if(grade==="PERFECT")feverMeter=Math.min(100,feverMeter+2.5);else if(grade==="GOOD")feverMeter=Math.max(0,feverMeter-8);}
     if (grade === "MISS") {
-      if(funModeEl.checked)feverMeter=Math.max(0,feverMeter-28);
+      if(funModeEl.checked){if(feverUntil>performance.now())feverUntil=performance.now()+(feverUntil-performance.now())*.5;else feverMeter=Math.max(0,feverMeter-35);}
       if(combo>=20)comboBreakFlickerAt=performance.now();
       combo = 0;
       spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
@@ -2223,7 +2223,7 @@ const blockGameContextMenu = event => {
     drawChartEffectOverlays(chartVisual);
     drawFeverOverlay();
     const feverFlashAge=performance.now()-feverActivationFlickerAt;
-    if(feverFlashAge>=0&&feverFlashAge<850){const f=Math.floor(feverFlashAge/17),a=f%2===0?.24*Math.pow(1-f/49,2):0;if(a>0){ctx.save();ctx.fillStyle="rgba(255,255,255,"+a+")";ctx.fillRect(0,0,width,height);ctx.restore();}}
+    if(feverFlashAge>=0&&feverFlashAge<850){const f=Math.floor(feverFlashAge/17),a=f%2===0?.34*Math.pow(1-f/49,2):0;if(a>0){ctx.save();ctx.globalCompositeOperation="saturation";ctx.globalAlpha=a;ctx.fillStyle="hsl("+((f*19)%360)+" 100% 50%)";ctx.fillRect(0,0,width,height);ctx.restore();}}
     // 50 distinct 17ms frames: alternate red flashes with clear frames.
     // Quadratic fade keeps the red stronger initially, then eases smoothly to zero.
     const flickerAge=performance.now()-comboBreakFlickerAt;
@@ -2239,7 +2239,8 @@ const blockGameContextMenu = event => {
     if(!funModeEl.checked)return;
     const active=feverUntil>performance.now(),value=active?1:feverMeter/100,barX=13,barY=height*.19,barW=13,barH=height*.62;
     ctx.save();
-    if(active){const hue=(performance.now()/12)%360;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=18;ctx.strokeRect(4,barY-8,barW+18,barH+16);ctx.strokeStyle="hsl("+(hue+120)%360+" 100% 65%)";ctx.globalAlpha=.34;ctx.lineWidth=8;ctx.strokeRect(1,barY-11,barW+24,barH+22);}
+    if(active){const hue=(performance.now()/12)%360;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=24;ctx.strokeRect(4,barY-8,barW+18,barH+16);ctx.strokeStyle="hsl("+(hue+120)%360+" 100% 65%)";ctx.globalAlpha=.34;ctx.lineWidth=8;ctx.strokeRect(1,barY-11,barW+24,barH+22);
+      const edge=ctx.createLinearGradient(0,0,width,height);for(let k=0;k<=6;k++)edge.addColorStop(k/6,"hsl("+(hue+k*60)+" 100% 62%)");ctx.globalAlpha=.9;ctx.strokeStyle=edge;ctx.lineWidth=4;ctx.shadowColor="hsl("+hue+" 100% 65%)";ctx.shadowBlur=30;ctx.strokeRect(3,3,width-6,height-6);ctx.globalAlpha=.3;ctx.lineWidth=11;ctx.shadowBlur=42;ctx.strokeRect(1,1,width-2,height-2);}
     ctx.globalAlpha=.9;ctx.fillStyle="rgba(15,24,42,.82)";ctx.beginPath();ctx.roundRect(barX,barY,barW,barH,7);ctx.fill();
     const fillH=barH*value;if(fillH>0){const g=ctx.createLinearGradient(0,barY+barH,0,barY);g.addColorStop(0,"#59d9ff");g.addColorStop(.25,"#7cffc4");g.addColorStop(.5,"#fff06b");g.addColorStop(.75,"#ff8bd7");g.addColorStop(1,"#a58bff");ctx.fillStyle=g;ctx.shadowColor="#b9a2ff";ctx.shadowBlur=active?20:8;ctx.beginPath();ctx.roundRect(barX+2,barY+barH-fillH+2,barW-4,Math.max(0,fillH-4),5);ctx.fill();}
     if(active){ctx.shadowBlur=0;ctx.globalAlpha=.55;ctx.strokeStyle="hsl("+(performance.now()/10)%360+" 100% 65%)";ctx.lineWidth=5;ctx.strokeRect(2,2,width-4,height-4);}
