@@ -1305,7 +1305,7 @@ const blockGameContextMenu = event => {
     const judgementOrder={CRIT:0,PERFECT:1,GREAT:2,GOOD:3,MISS:4};
     if (state==="playing" && restartThreshold && judgementOrder[grade]>=judgementOrder[restartThreshold]) autoRestartRequested=true;
     if (grade === "MISS") {
-      if(combo>0)comboBreakFlickerAt=performance.now();
+      if(combo>=20)comboBreakFlickerAt=performance.now();
       combo = 0;
       spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
       return;
@@ -2193,11 +2193,12 @@ const blockGameContextMenu = event => {
     drawEffects();
     ctx.restore();
     drawChartEffectOverlays(chartVisual);
-    // 20 quick red flicker frames, fading evenly all the way to zero.
+    // 20 distinct 25ms frames: alternate red flashes with clear frames.
+    // Fade the 10 red flashes progressively to zero.
     const flickerAge=performance.now()-comboBreakFlickerAt;
     if(flickerAge>=0&&flickerAge<500){
       const flickerFrame=Math.floor(flickerAge/25);
-      const flickerAlpha=.20*(1-flickerFrame/19);
+      const flickerAlpha=flickerFrame%2===0?.20*(1-(flickerFrame/2)/9):0;
       if(flickerAlpha>0){ctx.save();ctx.fillStyle="rgba(255,35,55,"+flickerAlpha+")";ctx.fillRect(0,0,width,height);ctx.restore();}
     }
   }
