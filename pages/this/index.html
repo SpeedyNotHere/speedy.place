@@ -1954,8 +1954,8 @@ const blockGameContextMenu = event => {
     const previousAlpha=ctx.globalAlpha;
     const tracingCorrectly=active && !slideFailed && slideOffPathSince===null;
     if(active) {
-      // Keep the active route fully visible while it is being traced.
-      ctx.globalAlpha=previousAlpha;
+      const flicker=.68+.32*(.5+.5*Math.sin(elapsed*Math.PI*2*16));
+      ctx.globalAlpha=previousAlpha*(slideFailed?Math.max(.78,flicker):flicker);
     }
     const routeHeight=slideOffsets(path.length-1,note);
     const headY=judgeY-routeHeight-(note.hitTime-elapsed)*NOTE_SPEED;
@@ -2082,9 +2082,10 @@ const blockGameContextMenu = event => {
       const glowIndex=Math.min(activeSlide.path.length-1,Math.max(0,Math.floor(slideProgress)));
       const glowPoint=activeSlide.path[glowIndex]||activeSlide.path[0];
       const glowX=laneX[glowPoint[1]],glowY=judgeY+slideOffsets(glowIndex,activeSlide);
+      const flicker=.94+.06*Math.sin(visualTime()*Math.PI*2*6);
       const glow=ctx.createRadialGradient(glowX,glowY,1,glowX,glowY,34);
-      glow.addColorStop(0,"rgba(255,238,177,.14)");
-      glow.addColorStop(.55,"rgba(255,220,130,.05)");
+      glow.addColorStop(0,`rgba(255,238,177,${.14*flicker})`);
+      glow.addColorStop(.55,`rgba(255,220,130,${.05*flicker})`);
       glow.addColorStop(1,"rgba(255,220,130,0)");
       ctx.fillStyle=glow;ctx.beginPath();ctx.arc(glowX,glowY,34,0,Math.PI*2);ctx.fill();
       ctx.fillStyle=YELLOW; ctx.textAlign="left"; ctx.font="700 11px Segoe UI, sans-serif";
@@ -2383,7 +2384,7 @@ const blockGameContextMenu = event => {
     drawFeverOverlay();
     const feverFlashAge=performance.now()-feverActivationFlickerAt;
     const feverFlashFrame=Math.floor(feverFlashAge/28);
-    const feverFlashOn=!activeSlide&&feverFlashAge>=0&&feverFlashAge<1550&&feverFlashFrame%2===0;
+    const feverFlashOn=feverFlashAge>=0&&feverFlashAge<1550&&feverFlashFrame%2===0;
     if(feverFlashOn){
       const strength=Math.pow(1-feverFlashAge/1550,1.35);
       // A subtle saturation-only pulse. No hue rotation or colored overlay.
@@ -2472,7 +2473,7 @@ const blockGameContextMenu = event => {
         ctx.globalAlpha=.18;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=2;ctx.strokeRect(4,4,width-8,height-8);
       }
     }
-    const barPulse=active&&!activeSlide?(0.78+0.18*(0.5+0.5*Math.sin(now/105))):1;
+    const barPulse=active?(0.78+0.18*(0.5+0.5*Math.sin(now/105))):1;
     makeBarPath();ctx.globalAlpha=.88;ctx.fillStyle="rgba(15,24,42,.84)";ctx.fill();
     if(value>0){
       ctx.save();ctx.globalAlpha=barPulse;makeBarPath();ctx.clip();
