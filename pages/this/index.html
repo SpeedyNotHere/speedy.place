@@ -1307,7 +1307,7 @@ const blockGameContextMenu = event => {
       ? Math.max(0,Math.min(1,(note.heldDuration||0)/Math.max(.001,note.duration)))
       : note.kind==="slide"
         ? Math.max(0,Math.min(1,slideProgress/Math.max(1,(note.path?.length||1)-1)))
-        : grade==="MISS"?0:1;
+        : ({CRIT:1,PERFECT:1,GREAT:.8,GOOD:.5,MISS:0}[grade]||0);
     technicalRaw+=technicalMultiplier*technicalCompletion;
     technicalMultiplier=grade==="CRIT"||grade==="PERFECT"
       ? Math.min(100,technicalMultiplier+1)
