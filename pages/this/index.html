@@ -1333,12 +1333,12 @@ const blockGameContextMenu = event => {
         const side = Math.floor(Math.random()*4);
         const inset = 3 + Math.random()*13;
         const along = 18 + Math.random()*Math.max(1,(side%2 ? height : width)-36);
-        const shape = Math.floor(Math.random()*6); const size = [1,1.25,1.55,1.9][Math.floor(Math.random()*4)]; const w = (shape===2||shape===4?105:shape===1?54:68+Math.random()*38)*size*1.25, h = (shape===0||shape===3?38:shape===2?17:20+Math.random()*14)*size*1.3;
+        const shape = Math.floor(Math.random()*6); const size = [1,1.25,1.55,1.9][Math.floor(Math.random()*4)]; const comboScale=.75+1.25*Math.min(combo/200,1),opacity=.5+.5*Math.min(combo/100,1); const w = (shape===2||shape===4?105:shape===1?54:68+Math.random()*38)*size*1.25*comboScale, h = (shape===0||shape===3?38:shape===2?17:20+Math.random()*14)*size*1.3*comboScale;
         const x = side===1 ? width-inset : side===3 ? inset : along;
         const y = side===0 ? inset : side===2 ? height-inset : along;
         const angle = [0, Math.PI/2, Math.PI, -Math.PI/2][side];
         const born=visualTime(),life=.85+Math.random()*.45;
-        edgeTriangles.push({x,y,w,h,shape,angle,color:colors[Math.floor(Math.random()*colors.length)],born,life,glowLife:life+1.05});
+        edgeTriangles.push({x,y,w,h,shape,angle,opacity,color:colors[Math.floor(Math.random()*colors.length)],born,life,glowLife:life+1.05});
       }
     }
     const gradeColor = grade === "CRIT" ? "hsl("+critHue+" 100% 68%)" : {PERFECT:"#9de6ff", GREAT:"#b9a2ff", GOOD:"#a5e9c5"}[grade];
@@ -2044,10 +2044,10 @@ const blockGameContextMenu = event => {
         const radius=Math.max(t.w,t.h)*1.08;
         const glow=ctx.createRadialGradient(t.x,t.y,0,t.x,t.y,radius);
         glow.addColorStop(0,t.color);glow.addColorStop(1,"rgba(0,0,0,0)");
-        ctx.globalAlpha=glowFade*.23;ctx.fillStyle=glow;ctx.beginPath();ctx.arc(t.x,t.y,radius,0,Math.PI*2);ctx.fill();
+        ctx.globalAlpha=glowFade*.23*(t.opacity??1);ctx.fillStyle=glow;ctx.beginPath();ctx.arc(t.x,t.y,radius,0,Math.PI*2);ctx.fill();
       }
       if(fade<=0)continue;
-      ctx.globalAlpha=fade*.38;ctx.fillStyle=t.color;ctx.beginPath();
+      ctx.globalAlpha=fade*.38*(t.opacity??1);ctx.fillStyle=t.color;ctx.beginPath();
       ctx.moveTo(t.x+ax*c-ay*sn,t.y+ax*sn+ay*c);
       ctx.lineTo(t.x+bx*c-by*sn,t.y+bx*sn+by*c);
       ctx.lineTo(t.x+cx*c-cy*sn,t.y+cx*sn+cy*c);
