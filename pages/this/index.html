@@ -3872,7 +3872,7 @@ const blockGameContextMenu = event => {
   document.getElementById("chart-snapshots-close").addEventListener("click",()=>{document.getElementById("chart-snapshots").hidden=true;});
   let editorLauncherShownThisVisit=false;
   async function editorOpenEntry(){
-    await accountRefresh();
+    if(!accountUser)await accountRefresh();
     if(!accountUser)return;
     if(!editorLauncherShownThisVisit){
       editorLauncherShownThisVisit=true;
@@ -3888,7 +3888,7 @@ const blockGameContextMenu = event => {
   document.getElementById("editor-toggle").addEventListener("click",()=>{
     const shell=document.getElementById("chart-editor");
     if(!shell.hidden){shell.hidden=true;document.getElementById("editor-toggle").textContent="open chart studio";document.getElementById("editor-toggle").setAttribute("aria-expanded","false");if(state==="ready")showHomeMenu();return;}
-    editorOpenEntry();
+    editorOpenEntry().catch(error=>{const status=document.getElementById("chart-launch-status");if(status)status.textContent="could not open chart studio: "+(error.message||"unknown error");});
   });
   document.getElementById("chart-start-scratch").addEventListener("click",()=>{
     document.getElementById("chart-library-list").hidden=true;
@@ -4455,6 +4455,8 @@ const blockGameContextMenu = event => {
     if(publishButton)publishButton.hidden=!(accountUser?.role==="admin"&&!!cloudChartId&&cloudSyncEnabled);
     const chartActions=document.getElementById("chart-launcher-actions");
     if(chartActions)chartActions.hidden=!accountUser;
+    const editorToggle=document.getElementById("editor-toggle");
+    if(editorToggle)editorToggle.hidden=!accountUser;
   }
   async function accountRequest(path,options={}){
     const response=await fetch(accountApi+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})}});
@@ -4463,8 +4465,9 @@ const blockGameContextMenu = event => {
     return data;
   }
   async function accountRefresh(){
-    try{const data=await accountRequest("/api/me",{method:"GET"});accountUser=data.user||null;accountRender();if(accountUser)await editorCloudInitialize();}
+    try{const data=await accountRequest("/api/me",{method:"GET"});accountUser=data.user||null;accountRender();}
     catch(_){accountUser=null;accountRender();}
+    if(accountUser)await editorCloudInitialize();
   }
   accountOpen.addEventListener("click",async()=>{accountModal.hidden=false;accountMessage("checking session…");await accountRefresh();if(accountUser)accountMessage("your account is signed in.","success");else accountMessage("");accountUsername.focus();});
   document.getElementById("account-close").addEventListener("click",()=>accountModal.hidden=true);
