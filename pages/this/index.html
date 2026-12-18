@@ -1377,7 +1377,17 @@ const blockGameContextMenu = event => {
     if(state==="playing"&&restartThreshold==="AP"&&grade!=="CRIT"&&grade!=="PERFECT")autoRestartRequested=true;
     else if(state==="playing"&&restartThreshold==="FC"&&grade==="MISS")autoRestartRequested=true;
     else if(state==="playing"&&restartThreshold&&judgementOrder[restartThreshold]!==undefined&&judgementOrder[grade]>=judgementOrder[restartThreshold])autoRestartRequested=true;
-    if(funModeEl.checked){if(grade==="CRIT")feverMeter=Math.min(100,feverMeter+3);else if(grade==="PERFECT")feverMeter=Math.min(100,feverMeter+1.5);else if(grade==="GOOD")feverMeter=Math.max(0,feverMeter-4);}
+    if(funModeEl.checked){
+      const feverNow=performance.now();
+      if(feverUntil>feverNow){
+        if(grade==="CRIT")feverUntil=Math.min(feverNow+8500,feverUntil+100);
+        else if(grade==="PERFECT")feverUntil=Math.min(feverNow+8500,feverUntil+50);
+      }else{
+        if(grade==="CRIT")feverMeter=Math.min(100,feverMeter+3);
+        else if(grade==="PERFECT")feverMeter=Math.min(100,feverMeter+1.5);
+        else if(grade==="GOOD")feverMeter=Math.max(0,feverMeter-4);
+      }
+    }
     if (grade === "MISS") {
       if(funModeEl.checked){if(feverUntil>performance.now())feverUntil=performance.now()+(feverUntil-performance.now())*.5;else feverMeter=Math.max(0,feverMeter-15);}
       if(combo>=20)comboBreakFlickerAt=performance.now();
