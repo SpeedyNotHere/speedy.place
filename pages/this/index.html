@@ -1893,6 +1893,17 @@ const blockGameContextMenu = event => {
       roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
       ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-laneWidth*.22,y);ctx.lineTo(x+laneWidth*.22,y);ctx.stroke();
     }
+    // Active hold bodies are drawn after the regular notes. Redraw visible tap
+    // heads last so a nearby tap is never buried beneath a same-lane hold tail.
+    for(let ni=start;ni<end;ni++){
+      const note=notes[ni];
+      if(note.judged||note.kind!=="tap")continue;
+      const y=judgeY-(note.hitTime-elapsed)*NOTE_SPEED;
+      if(y<fieldTop-700||y>fieldBottom+70)continue;
+      const x=laneX[note.lane],color=COLORS[note.lane];
+      roundedRect(x-laneWidth*.28,y-11,laneWidth*.56,22,5,color,"#e9f5ff",1);
+      ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-laneWidth*.22,y);ctx.lineTo(x+laneWidth*.22,y);ctx.stroke();
+    }
     if (activeSlide) {
       drawSlideRoute(activeSlide,true);
       ctx.fillStyle=YELLOW; ctx.textAlign="left"; ctx.font="700 11px Segoe UI, sans-serif";
