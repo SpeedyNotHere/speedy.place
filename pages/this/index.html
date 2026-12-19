@@ -1395,12 +1395,7 @@ const blockGameContextMenu = event => {
   }
   const visualTime=()=>performance.now()/1000;
   function spawnEffect(x,y,label,color) {
-    effects.push({x,y,label,color,born:visualTime(),pauseDuringSlide:!!activeSlide});
-  }
-  function holdVisibleFeedbackForSlide() {
-    for(const list of [effects,sparks,flickSweeps,edgeTriangles]){
-      for(const item of list)item.pauseDuringSlide=true;
-    }
+    effects.push({x,y,label,color,born:visualTime()});
   }
   function finishNote(note, grade, label) {
     if (note.judged) return;
@@ -1455,7 +1450,7 @@ const blockGameContextMenu = event => {
         const life=.24+Math.random()*.28;
         sparks.push({x:laneX[note.lane]+(Math.random()-.5)*8,y:judgeY+2,
           vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-          life,maxLife:life,size:2+Math.random()*2.4,color:"#48aaff",coreColor:"#d9f3ff",pauseDuringSlide:!!activeSlide});
+          life,maxLife:life,size:2+Math.random()*2.4,color:"#48aaff",coreColor:"#d9f3ff"});
       }
     }
     const points = { CRIT:1100, PERFECT:1000, GREAT:800, GOOD:500 }[grade];
@@ -1498,7 +1493,7 @@ const blockGameContextMenu = event => {
         const y = side===0 ? inset : side===2 ? height-inset : along;
         const angle = [0, Math.PI/2, Math.PI, -Math.PI/2][side];
         const born=visualTime(),life=.85+Math.random()*.45;
-        edgeTriangles.push({x,y,w,h,shape,angle,opacity,color:colors[Math.floor(Math.random()*colors.length)],born,life,glowLife:life+1.05,pauseDuringSlide:!!activeSlide});
+        edgeTriangles.push({x,y,w,h,shape,angle,opacity,color:colors[Math.floor(Math.random()*colors.length)],born,life,glowLife:life+1.05});
       }
     }
     const gradeColor = grade === "CRIT" ? "hsl("+critHue+" 100% 68%)" : {PERFECT:"#9de6ff", GREAT:"#b9a2ff", GOOD:"#a5e9c5"}[grade];
@@ -1547,7 +1542,6 @@ const blockGameContextMenu = event => {
       note.state = "sliding";
       note.activatedAt = elapsed;
       activeSlide = note;
-      holdVisibleFeedbackForSlide();
       slideProgress = 0;
       slideFailed = false;
       slideOffPathSince = null;
@@ -1733,7 +1727,6 @@ const blockGameContextMenu = event => {
   }
   function updateGame(deltaSeconds) {
     elapsed=gameTime();
-    const slideWasActive=!!activeSlide;
     const [nearStart,nearEnd]=noteRange(elapsed-.12,elapsed+.12);
     for(let ni=nearStart;ni<nearEnd;ni++){
       const note=notes[ni];
@@ -1757,7 +1750,7 @@ const blockGameContextMenu = event => {
           const life=.24+Math.random()*.28;
           sparks.push({x:laneX[note.lane]+(Math.random()-.5)*8,y:judgeY+2+(Math.random()-.5)*2,
             vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-            life,maxLife:life,size:2+Math.random()*2.4,color:"#48aaff",coreColor:"#d9f3ff",pauseDuringSlide:!!activeSlide});
+            life,maxLife:life,size:2+Math.random()*2.4,color:"#48aaff",coreColor:"#d9f3ff"});
         }
         note.lastSparkAt=elapsed;
       }
@@ -1776,7 +1769,7 @@ const blockGameContextMenu = event => {
           const life=.42+Math.random()*.28;
           sparks.push({x:mouseX+(Math.random()-.5)*8,y:judgeY+2+(Math.random()-.5)*2,
             vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-            life,maxLife:life,size:2.4+Math.random()*2.8,color:"#ff9a45",coreColor:"#fff2c8",pauseDuringSlide:false});
+            life,maxLife:life,size:2.4+Math.random()*2.8,color:"#ff9a45",coreColor:"#fff2c8"});
         }
         lastSparkAt=elapsed;
       }
@@ -1787,19 +1780,11 @@ const blockGameContextMenu = event => {
         finishNote(slide, slideCompletionGrade(completion), "slide");
       }
     }
-    for (const spark of sparks) {
-      if(slideWasActive&&spark.pauseDuringSlide)continue;
-      spark.x+=spark.vx*deltaSeconds;spark.y+=spark.vy*deltaSeconds;spark.life-=deltaSeconds;
-    }
-    if(slideWasActive){
-      for(const item of [...effects,...flickSweeps,...edgeTriangles]){
-        if(item.pauseDuringSlide)item.born+=deltaSeconds;
-      }
-    }
+    for (const spark of sparks) { spark.x+=spark.vx*deltaSeconds; spark.y+=spark.vy*deltaSeconds; spark.life-=deltaSeconds; }
     sparks=sparks.filter(s=>s.life>0);
     flickSweeps=flickSweeps.filter(s=>visualTime()-s.born<(s.full?.36:.24));
     edgeTriangles=edgeTriangles.filter(t=>visualTime()-t.born<t.glowLife);
-    effects=effects.filter(e=>visualTime()-e.born<.65);
+    effects=effects.filter(e=>visualTime()-e.born<(activeSlide?1.15:.65));
     if (skipEmptyChartEl.checked && notes.length>0 && notes.every(note=>note.judged) && activeHolds.size===0 && !activeSlide) showResults();
     else if (elapsed>=SONG_LENGTH) showResults();
   }
@@ -2182,7 +2167,7 @@ const blockGameContextMenu = event => {
     if (!latestGrade) return;
     const gradeAge=visualTime()-latestGrade.born;
     const timingAge=latestTiming ? visualTime()-latestTiming.born : Infinity;
-    const feedbackLifetime=.65;
+    const feedbackLifetime=activeSlide?1.15:.65;
     const centerY=height*.50;
     ctx.textAlign="center";
     if ((latestGrade.label === "PERFECT" || latestGrade.label === "CRIT") && gradeAge >= 0 && gradeAge < .28) {
@@ -2574,7 +2559,7 @@ const blockGameContextMenu = event => {
           }else if(progress>=100){
             const flickDelta=flick.swipeStartedAt-flick.hitTime-.0075;flick.timingError=flickDelta;
             const grade=timingGrade(flickDelta,"flick"),born=visualTime();
-            flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction:1,born,pauseDuringSlide:!!activeSlide},{full:true,y:judgeY-7,direction:1,born,pauseDuringSlide:!!activeSlide});
+            flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction:1,born},{full:true,y:judgeY-7,direction:1,born});
             if(Math.abs(flickDelta)>=.008)spawnEffect(width/2,judgeY-78,(flickDelta<0?"FAST":"LATE"),flickDelta<0?"#8fcaff":"#ffc77a");
             spawnEffect(laneX[flick.lane],judgeY-34,flick.direction===0?"FLICK ANY":flick.direction<0?"FLICK ←":"FLICK →","#f7a9c6");
             finishNote(flick,grade,"flick");
@@ -2593,7 +2578,7 @@ const blockGameContextMenu = event => {
           }else if(progress>=100){
             const flickDelta=flick.swipeStartedAt-flick.hitTime;flick.timingError=flickDelta;
             const grade=timingGrade(flickDelta,"flick"),direction=flick.direction,born=visualTime();
-            flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction,born,pauseDuringSlide:!!activeSlide},{full:true,y:judgeY-7,direction,born,pauseDuringSlide:!!activeSlide});
+            flickSweeps.push({x:laneX[flick.lane],y:judgeY-7,direction,born},{full:true,y:judgeY-7,direction,born});
             if(Math.abs(flickDelta)>=.008)spawnEffect(width/2,judgeY-78,(flickDelta<0?"FAST ":"LATE ")+Math.round(Math.abs(flickDelta)*1000)+"ms",flickDelta<0?"#8fcaff":"#ffc77a");
             spawnEffect(laneX[flick.lane],judgeY-34,flick.direction<0?"FLICK ←":"FLICK →","#f7a9c6");
             finishNote(flick,grade,"flick");
