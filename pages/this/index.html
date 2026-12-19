@@ -1766,10 +1766,10 @@ const blockGameContextMenu = event => {
         for(let i=0;i<7;i++){
           const angle=Math.PI/2+(Math.random()-.5)*2.4;
           const speed=150+Math.random()*250;
-          const life=.24+Math.random()*.28;
+          const life=.42+Math.random()*.28;
           sparks.push({x:mouseX+(Math.random()-.5)*8,y:judgeY+2+(Math.random()-.5)*2,
             vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-            life,maxLife:life,size:2+Math.random()*2.4});
+            life,maxLife:life,size:2.4+Math.random()*2.8,color:"#ff9a45",coreColor:"#fff2c8"});
         }
         lastSparkAt=elapsed;
       }
@@ -1784,7 +1784,7 @@ const blockGameContextMenu = event => {
     sparks=sparks.filter(s=>s.life>0);
     flickSweeps=flickSweeps.filter(s=>visualTime()-s.born<(s.full?.36:.24));
     edgeTriangles=edgeTriangles.filter(t=>visualTime()-t.born<t.glowLife);
-    effects=effects.filter(e=>visualTime()-e.born<.65);
+    effects=effects.filter(e=>visualTime()-e.born<(activeSlide?1.15:.65));
     if (skipEmptyChartEl.checked && notes.length>0 && notes.every(note=>note.judged) && activeHolds.size===0 && !activeSlide) showResults();
     else if (elapsed>=SONG_LENGTH) showResults();
   }
@@ -2167,6 +2167,7 @@ const blockGameContextMenu = event => {
     if (!latestGrade) return;
     const gradeAge=visualTime()-latestGrade.born;
     const timingAge=latestTiming ? visualTime()-latestTiming.born : Infinity;
+    const feedbackLifetime=activeSlide?1.15:.65;
     const centerY=height*.50;
     ctx.textAlign="center";
     if ((latestGrade.label === "PERFECT" || latestGrade.label === "CRIT") && gradeAge >= 0 && gradeAge < .28) {
@@ -2192,15 +2193,15 @@ const blockGameContextMenu = event => {
       ctx.fill();
       ctx.restore();
     }
-    ctx.globalAlpha=Math.max(0,1-gradeAge/.65)*.78;
+    ctx.globalAlpha=Math.max(0,1-gradeAge/feedbackLifetime)*.78;
     ctx.fillStyle="#a9c9ff"; ctx.font="700 14px Segoe UI, sans-serif";
     ctx.fillText("COMBO "+combo,width/2,centerY-35);
     ctx.fillStyle=latestGrade.color; ctx.font="800 25px Segoe UI, sans-serif";
     if(latestGrade.label==="CRIT"){
       ctx.save();ctx.shadowColor=latestGrade.color;ctx.shadowBlur=14;ctx.fillText(latestGrade.label,width/2,centerY);ctx.restore();
     }else ctx.fillText(latestGrade.label,width/2,centerY);
-    if (latestTiming && timingAge>=0 && timingAge<.65) {
-      ctx.globalAlpha=Math.max(0,1-timingAge/.65)*.72;
+    if (latestTiming && timingAge>=0 && timingAge<feedbackLifetime) {
+      ctx.globalAlpha=Math.max(0,1-timingAge/feedbackLifetime)*.72;
       ctx.fillStyle=latestTiming.color; ctx.font="800 19px Segoe UI, sans-serif";
       ctx.fillText(latestTiming.label,width/2,centerY+31);
     }
