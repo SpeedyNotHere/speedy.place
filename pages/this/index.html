@@ -2396,11 +2396,9 @@ const blockGameContextMenu = event => {
     ctx.restore();
     drawFeverOverlay();
     const feverFlashAge=performance.now()-feverActivationFlickerAt;
-    const feverFlashFrame=Math.floor(feverFlashAge/28);
-    const feverFlashOn=feverFlashAge>=0&&feverFlashAge<1550&&feverFlashFrame%2===0;
-    if(feverFlashOn){
+    if(feverFlashAge>=0&&feverFlashAge<1550){
+      // Smooth saturation fade; do not alternate the filter on/off.
       const strength=Math.pow(1-feverFlashAge/1550,1.35);
-      // A subtle saturation-only pulse. No hue rotation or colored overlay.
       canvas.style.filter="saturate("+(1+0.32*strength)+")";
     }else{
       canvas.style.filter="";
