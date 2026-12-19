@@ -2081,13 +2081,17 @@ const blockGameContextMenu = event => {
       drawSlideRoute(activeSlide,true);
       const glowIndex=Math.min(activeSlide.path.length-1,Math.max(0,Math.floor(slideProgress)));
       const glowPoint=activeSlide.path[glowIndex]||activeSlide.path[0];
-      const glowX=laneX[glowPoint[1]],glowY=judgeY+slideOffsets(glowIndex,activeSlide);
-      const flicker=.94+.06*Math.sin(visualTime()*Math.PI*2*6);
-      const glow=ctx.createRadialGradient(glowX,glowY,1,glowX,glowY,34);
-      glow.addColorStop(0,`rgba(255,238,177,${.14*flicker})`);
-      glow.addColorStop(.55,`rgba(255,220,130,${.05*flicker})`);
-      glow.addColorStop(1,"rgba(255,220,130,0)");
-      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(glowX,glowY,34,0,Math.PI*2);ctx.fill();
+      const glowPosition=Number(glowPoint?.[1]);
+      const glowX=slideLaneX(Number.isFinite(glowPosition)?glowPosition:activeSlide.lane);
+      const glowY=judgeY+slideOffsets(glowIndex,activeSlide);
+      if(Number.isFinite(glowX)&&Number.isFinite(glowY)){
+        const flicker=.94+.06*Math.sin(visualTime()*Math.PI*2*6);
+        const glow=ctx.createRadialGradient(glowX,glowY,1,glowX,glowY,34);
+        glow.addColorStop(0,`rgba(255,238,177,${.14*flicker})`);
+        glow.addColorStop(.55,`rgba(255,220,130,${.05*flicker})`);
+        glow.addColorStop(1,"rgba(255,220,130,0)");
+        ctx.fillStyle=glow;ctx.beginPath();ctx.arc(glowX,glowY,34,0,Math.PI*2);ctx.fill();
+      }
       ctx.fillStyle=YELLOW; ctx.textAlign="left"; ctx.font="700 11px Segoe UI, sans-serif";
       ctx.fillText(`TRACE ${Math.floor(100*slideProgress/Math.max(1,activeSlide.path.length-1))}%  ·  FOLLOW THE MOVING PATH`,fieldLeft+10,fieldTop+22);
       if (mouseX>=0 && mouseX<=width && mouseY>=0 && mouseY<=height) {
