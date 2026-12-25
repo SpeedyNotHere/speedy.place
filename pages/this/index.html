@@ -1293,22 +1293,26 @@ const blockGameContextMenu = event => {
   const playerVolumeEl=document.getElementById("player-volume");
   const sfxVolume=()=>Math.max(0,Math.min(1,Number(playerVolumeEl.value)/100));
   const holdTickPlayers=new Map();
-  function playSfx(name){
+  function judgementPitch(grade){
+    return ({CRIT:1.4,PERFECT:1.3,GREAT:1.15,GOOD:1,MISS:.8})[grade]??1;
+  }
+  function playSfx(name,grade="PERFECT"){
     const sound=new Audio("/sound_effects/"+name+".mp3");
-    sound.preload="auto";sound.volume=sfxVolume();
+    sound.preload="auto";sound.volume=sfxVolume();sound.playbackRate=judgementPitch(grade);
     sound.play().catch(()=>{});
   }
   function startHoldTick(note){
     stopHoldTick(note);
     const sound=new Audio("/sound_effects/note_holdtick.mp3");
-    sound.preload="auto";sound.loop=true;sound.volume=sfxVolume();
+    sound.preload="auto";sound.loop=true;sound.volume=sfxVolume();sound.playbackRate=1.4;
     holdTickPlayers.set(note,sound);
     sound.play().catch(()=>{});
   }
-  function stopHoldTick(note){
+  function stopHoldTick(note,grade=null){
     const sound=holdTickPlayers.get(note);
     if(!sound)return;
     sound.pause();sound.currentTime=0;holdTickPlayers.delete(note);
+    if(grade)playSfx("note_holdtick",grade);
   }
   function stopAllHoldTicks(){
     for(const note of [...holdTickPlayers.keys()])stopHoldTick(note);
@@ -1423,8 +1427,8 @@ const blockGameContextMenu = event => {
     if (note.judged) return;
     if(funModeEl.checked && grade!=="MISS" && feverUntil>performance.now() && grade==="GOOD")grade="GREAT";
     note.judged = true;
-    if(grade!=="MISS"&&(note.kind==="tap"||note.kind==="flick"))playSfx(note.kind==="tap"?"note_tap":"note_flick");
-    if(note.kind==="hold")stopHoldTick(note);
+    if(note.kind==="tap"||note.kind==="flick")playSfx(note.kind==="tap"?"note_tap":"note_flick",grade);
+    if(note.kind==="hold")stopHoldTick(note,grade);
     note.state = "done";
     if (note.kind === "hold") activeHolds.delete(note.lane);
     if(note.kind==="flick"&&activeFlick===note)activeFlick=null;
