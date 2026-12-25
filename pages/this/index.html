@@ -1128,6 +1128,9 @@
     gameplayClockMediaAnchor=Number(audio.currentTime)||0;
     gameplayClockPerfAnchor=performance.now();
   }
+  function feverClockNow(){
+    return state==="paused"&&pauseStartedAt?pauseStartedAt:performance.now();
+  }
   function gameplayClockNow() {
     const actual=Number(audio.currentTime)||0;
     if(audio.paused||audio.ended)return actual;
@@ -1451,7 +1454,7 @@ const blockGameContextMenu = event => {
   }
   function finishNote(note, grade, label) {
     if (note.judged) return;
-    if(funModeEl.checked && grade!=="MISS" && feverUntil>performance.now() && grade==="GOOD")grade="GREAT";
+    if(funModeEl.checked && state==="playing" && grade!=="MISS" && feverUntil>feverClockNow() && grade==="GOOD")grade="GREAT";
     note.judged = true;
     if(note.kind==="tap"||note.kind==="flick")playSfx(note.kind==="tap"?"note_tap":"note_flick",grade);
     if(note.kind==="hold")stopHoldTick(note,grade);
@@ -1479,8 +1482,8 @@ const blockGameContextMenu = event => {
     if(state==="playing"&&restartThreshold==="AP"&&grade!=="CRIT"&&grade!=="PERFECT")autoRestartRequested=true;
     else if(state==="playing"&&restartThreshold==="FC"&&grade==="MISS")autoRestartRequested=true;
     else if(state==="playing"&&restartThreshold&&judgementOrder[restartThreshold]!==undefined&&judgementOrder[grade]>=judgementOrder[restartThreshold])autoRestartRequested=true;
-    if(funModeEl.checked){
-      const feverNow=performance.now();
+    if(funModeEl.checked&&state==="playing"){
+      const feverNow=feverClockNow();
       if(feverUntil>feverNow){
         if(grade==="CRIT")feverUntil=Math.min(feverNow+8500,feverUntil+100);
         else if(grade==="PERFECT")feverUntil=Math.min(feverNow+8500,feverUntil+50);
@@ -1491,7 +1494,7 @@ const blockGameContextMenu = event => {
       }
     }
     if (grade === "MISS") {
-      if(funModeEl.checked){if(feverUntil>performance.now())feverUntil=performance.now()+(feverUntil-performance.now())*.5;else feverMeter=Math.max(0,feverMeter-15);}
+      if(funModeEl.checked&&state==="playing"){const feverNow=feverClockNow();if(feverUntil>feverNow)feverUntil=feverNow+(feverUntil-feverNow)*.5;else feverMeter=Math.max(0,feverMeter-15);}
       if(combo>=20)comboBreakFlickerAt=performance.now();
       combo = 0;
       spawnEffect(width/2, judgeY-48, "MISS", "#ff819e");
@@ -1531,7 +1534,7 @@ const blockGameContextMenu = event => {
         }
       }
     }
-    if(funModeEl.checked && feverUntil<=performance.now() && feverMeter>=100){feverMeter=0;feverUntil=performance.now()+8000;feverActivationFlickerAt=performance.now();}
+    if(funModeEl.checked && state==="playing" && feverUntil<=feverClockNow() && feverMeter>=100){const feverNow=feverClockNow();feverMeter=0;feverUntil=feverNow+8000;feverActivationFlickerAt=feverNow;}
     comboPulseAt = performance.now();
     maxCombo = Math.max(maxCombo, combo);
     if (grade === "PERFECT" || grade === "CRIT") {
@@ -1640,6 +1643,12 @@ const blockGameContextMenu = event => {
     if("preservesPitch" in audio)audio.preservesPitch=true;if("mozPreservesPitch" in audio)audio.mozPreservesPitch=true;if("webkitPreservesPitch" in audio)audio.webkitPreservesPitch=true;
     audio.addEventListener("playing", () => {
       if (state !== "starting-audio") return;
+      if(pauseStartedAt){
+        const pausedFor=performance.now()-pauseStartedAt;
+        if(feverUntil>pauseStartedAt)feverUntil+=pausedFor;
+        if(feverActivationFlickerAt>=pauseStartedAt)feverActivationFlickerAt+=pausedFor;
+        pauseStartedAt=0;
+      }
       resetGameplayClock();
       songStartedAt = gameplayClockNow() - elapsed;
       pausedTotal = 0;
@@ -2453,15 +2462,10 @@ const blockGameContextMenu = event => {
     ctx.restore();
     ctx.restore();
     drawFeverOverlay();
-    const feverFlashAge=performance.now()-feverActivationFlickerAt;
-    const feverFlashFrame=Math.floor(feverFlashAge/28);
-    const feverFlashOn=feverFlashAge>=0&&feverFlashAge<1550&&feverFlashFrame%2===0;
-    if(feverFlashOn){
-      const strength=Math.pow(1-feverFlashAge/1550,1.35);
-      canvas.style.filter="saturate("+(1+0.32*strength)+")";
-    }else{
-      canvas.style.filter="";
-    }
+    const feverFlashAge=feverClockNow()-feverActivationFlickerAt;
+    const feverFlashOn=feverFlashAge>=0&&feverFlashAge<1600&&Math.floor(feverFlashAge/90)%2===0;
+    const feverFilter=feverFlashOn?"saturate(1.9)":"";
+    if(canvas.style.filter!==feverFilter)canvas.style.filter=feverFilter;
     // 50 distinct 17ms frames: alternate red flashes with clear frames.
     // Quadratic fade keeps the red stronger initially, then eases smoothly to zero.
     const flickerAge=performance.now()-comboBreakFlickerAt;
@@ -2522,7 +2526,7 @@ const blockGameContextMenu = event => {
   }
   function drawFeverOverlay(){
     if(!funModeEl.checked)return;
-    const now=performance.now(),remaining=Math.max(0,feverUntil-now),active=remaining>0,value=active?Math.min(1,remaining/8000):feverMeter/100;
+    const now=feverClockNow(),remaining=Math.max(0,feverUntil-now),active=remaining>0,value=active?Math.min(1,remaining/8000):feverMeter/100;
     const barX=width*.035,barY=height*.12,barW=Math.min(width*.19,112),barH=height*.76;
     const points=[[0,0],[.91,0],[.55,.27],[1,.22],[.91,.74],[.57,.63],[.48,1],[.18,.99],[.23,.51],[.61,.54],[.61,.35],[.22,.40]];
     const makeBarPath=()=>{
@@ -2535,12 +2539,10 @@ const blockGameContextMenu = event => {
       if(potetoMode){
         ctx.strokeStyle="#78cfff";ctx.lineWidth=2;ctx.strokeRect(3,3,width-6,height-6);
       }else{
-        const hue=(performance.now()/12)%360;
-        const edge=ctx.createLinearGradient(0,0,width,height);
-        edge.addColorStop(0,"#59d9ff");edge.addColorStop(.25,"#7cffc4");edge.addColorStop(.5,"#fff06b");edge.addColorStop(.75,"#ff8bd7");edge.addColorStop(1,"#a58bff");
-        ctx.save();ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.shadowColor="rgba(183,139,255,.9)";ctx.shadowBlur=24;ctx.globalAlpha=.95;ctx.strokeRect(4,4,width-8,height-8);
-        ctx.shadowColor="rgba(89,217,255,.65)";ctx.shadowBlur=42;ctx.globalAlpha=.32;ctx.lineWidth=7;ctx.strokeRect(4,4,width-8,height-8);ctx.restore();
-        ctx.globalAlpha=.18;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=2;ctx.strokeRect(4,4,width-8,height-8);
+        // Keep the fever frame cheap: large animated canvas shadows caused a
+        // noticeable render spike on integrated graphics.
+        ctx.strokeStyle=(Math.floor(now/120)%2)?"#59d9ff":"#ff8bd7";
+        ctx.lineWidth=3;ctx.globalAlpha=.9;ctx.strokeRect(4,4,width-8,height-8);
       }
     }
     const barPulse=active?(0.78+0.18*(0.5+0.5*Math.sin(now/105))):1;
@@ -2551,7 +2553,7 @@ const blockGameContextMenu = event => {
       else{
         const g=ctx.createLinearGradient(0,barY+barH,0,barY);
         g.addColorStop(0,"#59d9ff");g.addColorStop(.25,"#7cffc4");g.addColorStop(.5,"#fff06b");g.addColorStop(.75,"#ff8bd7");g.addColorStop(1,"#a58bff");
-        ctx.fillStyle=g;ctx.shadowColor="#b9a2ff";ctx.shadowBlur=active?20:8;
+        ctx.fillStyle=g;ctx.shadowBlur=active?4:2;
       }
       ctx.fillRect(barX-8,barY+barH*(1-value),barW+20,barH*value+8);ctx.restore();
     }
