@@ -1,0 +1,8 @@
+name = "speedy-chart-accounts"
+main = "index.js"
+compatibility_date = "2026-12-09"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "speedy-chart-accounts"
+database_id = "677d37c9-c2d6-4b1f-bc2c-a4006a84183d"

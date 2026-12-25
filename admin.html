@@ -19,6 +19,13 @@ h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{
 .activity{display:grid}.activity-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:12px}.activity-row:first-child{border-top:0}.activity-mark{width:30px;height:30px;flex:none;border-radius:9px;background:#202a38;color:var(--blue);display:grid;place-items:center}.activity-row strong{display:block;font-weight:550;margin-bottom:3px}.activity-row small{color:var(--muted);font-size:10px}.activity-row time{margin-left:auto;color:var(--muted);font-size:10px;white-space:nowrap}
 .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick{padding:14px;border:1px solid var(--line);border-radius:10px;background:#171a20;text-align:left;color:var(--text)}.quick:hover{border-color:#465b78;background:#1b2029}.quick b{display:block;font-size:12px;margin:8px 0 4px}.quick small{font-size:10px;color:var(--muted);line-height:1.5}.quick-icon{font-size:16px;color:var(--blue)}
 .section{display:none}.section.active{display:block}.section-desc{font-size:12px;color:var(--muted);margin:0 0 22px;line-height:1.6}.notice{border:1px solid #39445a;background:#171e29;color:#bdcce1;border-radius:10px;padding:13px 15px;font-size:12px;line-height:1.6;margin-bottom:17px}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.field{background:#111318;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 11px;font-size:12px;min-width:0}.field:focus{outline:1px solid #5879a5;border-color:#5879a5}.search{width:min(320px,100%)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px;background:var(--panel)}table{width:100%;border-collapse:collapse;min-width:650px;text-align:left}th,td{padding:12px 14px;border-bottom:1px solid var(--line);font-size:11px}th{color:var(--muted);font-weight:600;background:#171a20}td{color:#d8dce4}tr:last-child td{border-bottom:0}.empty{text-align:center;padding:35px;color:var(--muted);font-size:12px}.entry-content{max-width:560px;white-space:normal;overflow-wrap:anywhere;line-height:1.5}.row-actions{display:flex;gap:6px}.small-button{border:1px solid var(--line);background:#1a1d23;color:#dce3ee;border-radius:6px;padding:6px 8px;font-size:10px}.small-button:hover{border-color:#536780}.small-button.delete{color:#ffabb2;border-color:#523039}.placeholder-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.placeholder{min-height:130px}.placeholder h3{font-size:13px;margin:0 0 7px}.placeholder p{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
+.account-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:15px 0}
+.account-stat{font-size:23px;font-weight:650;margin-top:9px}
+.table-actions{display:flex;gap:6px;flex-wrap:wrap}
+.state-pill{display:inline-block;border:1px solid #355640;background:#17251c;color:#9be0b3;padding:4px 7px;border-radius:99px;font-size:10px}
+.state-pill.banned{border-color:#66363d;background:#2a191d;color:#ffabb2}
+.danger-text{color:#ffabb2}
+@media(max-width:650px){.account-stats{grid-template-columns:1fr}}
 .modal-backdrop{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}.modal-backdrop.show{display:flex}.modal{width:min(520px,100%);background:#171a20;border:1px solid #343b48;border-radius:13px;padding:20px;box-shadow:0 20px 80px #0009}.modal h2{font-size:17px;margin:0 0 7px}.modal p{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 16px}.modal label{display:block;font-size:11px;color:var(--muted);margin:12px 0 6px}.modal input,.modal textarea{width:100%}.modal textarea{min-height:120px;resize:vertical}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}
 .toast{position:fixed;right:22px;bottom:22px;background:#202630;border:1px solid #3b4657;color:#e8edf5;padding:11px 15px;border-radius:9px;font-size:12px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:30}.toast.show{opacity:1;transform:translateY(0)}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}}
@@ -34,6 +41,8 @@ h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{
     <button class="nav-item active" data-section="overview"><span class="nav-icon">⌂</span>overview</button>
     <button class="nav-item" data-section="knowledge"><span class="nav-icon">◇</span>ai knowledge</button>
     <button class="nav-item" data-section="users"><span class="nav-icon">◎</span>users & bans</button>
+    <button class="nav-item" data-section="charts"><span class="nav-icon">♫</span>chart library</button>
+    <button class="nav-item" data-section="published"><span class="nav-icon">▣</span>published charts</button>
     <button class="nav-item" data-section="pages"><span class="nav-icon">▤</span>page manager</button>
     <button class="nav-item" data-section="website"><span class="nav-icon">◈</span>website</button>
   </nav>
@@ -56,7 +65,8 @@ h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{
       </div></div>
       <div class="card"><div class="card-head"><h2>quick actions</h2><span class="muted" style="font-size:10px">shortcuts</span></div><div class="grid quick-grid">
         <button class="quick" data-go="knowledge"><span class="quick-icon">◇</span><b>manage knowledge</b><small>add, edit and remove AI entries</small></button>
-        <button class="quick" data-go="users"><span class="quick-icon">◎</span><b>manage users</b><small>moderation tools coming later</small></button>
+        <button class="quick" data-go="users"><span class="quick-icon">◎</span><b>manage users</b><small>view accounts and manage access</small></button>
+        <button class="quick" data-go="charts"><span class="quick-icon">♫</span><b>chart library</b><small>browse cloud charts across accounts</small></button>
       </div></div>
     </div>
   </section>
@@ -72,14 +82,26 @@ h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{
     <div class="table-wrap"><table><thead><tr><th style="width:65px">id</th><th>knowledge entry</th><th>generation</th><th style="width:145px">actions</th></tr></thead><tbody id="knowledge-body"><tr><td colspan="4" class="empty">enter your admin key to load entries.</td></tr></tbody></table></div>
   </section>
   <section class="section" id="users">
-    <h1>users & bans</h1><p class="section-desc">manage access, restrictions and moderation.</p>
-    <div class="notice">user management is not connected yet. the current Worker does not have ban or visitor-management endpoints. this section is a placeholder, not a working control.</div>
-    <div class="grid placeholder-grid">
-      <div class="card placeholder"><h3>visitor lookup</h3><p>find a visitor by internal identifier and inspect usage and access status.</p></div>
-      <div class="card placeholder"><h3>active restrictions</h3><p>view temporary bans and IP-based blocks.</p></div>
-      <div class="card placeholder"><h3>unlimited access</h3><p>revoke compromised unlimited-access tokens.</p></div>
-      <div class="card placeholder"><h3>moderation log</h3><p>see who applied a restriction, when it happened and why.</p></div>
+    <div class="heading-row"><div><h1>users & bans</h1><p class="subtitle">manage speedy chart accounts and access.</p></div><button class="button secondary" id="refresh-users">↻ refresh users</button></div>
+    <div class="notice">banning an account changes its role and revokes all active sessions. unbanning restores normal login. admin accounts are protected. this controls chart accounts, not community AI visitor limits.</div>
+    <div class="grid account-stats">
+      <div class="card"><div class="stat-top">registered users</div><div class="account-stat" id="account-stat-users">—</div></div>
+      <div class="card"><div class="stat-top">cloud charts</div><div class="account-stat" id="account-stat-charts">—</div></div>
+      <div class="card"><div class="stat-top">active sessions</div><div class="account-stat" id="account-stat-sessions">—</div></div>
     </div>
+    <div class="toolbar"><input class="field search" id="user-search" placeholder="search usernames..."><span class="muted" id="user-count" style="font-size:11px"></span></div>
+    <div class="table-wrap"><table style="min-width:760px"><thead><tr><th>username</th><th>joined</th><th>charts</th><th>sessions</th><th>status</th><th>actions</th></tr></thead><tbody id="users-body"><tr><td colspan="6" class="empty">connect the chart account admin to load users.</td></tr></tbody></table></div>
+  </section>
+  <section class="section" id="charts">
+    <div class="heading-row"><div><h1>chart library</h1><p class="subtitle">browse charts saved by every account.</p></div><button class="button secondary" id="refresh-admin-charts">↻ refresh charts</button></div>
+    <div class="notice">read-only overview of cloud charts. opening or editing a chart is still done from its owner's account.</div>
+    <div class="toolbar"><input class="field search" id="admin-chart-search" placeholder="search chart or username..."><span class="muted" id="admin-chart-count" style="font-size:11px"></span></div>
+    <div class="table-wrap"><table style="min-width:700px"><thead><tr><th>chart</th><th>owner</th><th>created</th><th>last updated</th></tr></thead><tbody id="admin-charts-body"><tr><td colspan="4" class="empty">connect the chart account admin to load charts.</td></tr></tbody></table></div>
+  </section>
+  <section class="section" id="published">
+    <div class="heading-row"><div><h1>published charts</h1><p class="subtitle">charts published by the admin account and visible in the player song selection.</p></div><button class="button secondary" id="refresh-published-charts">↻ refresh</button></div>
+    <div class="notice">only charts owned by the admin account can be published from chart studio. each published chart needs a thumbnail.</div>
+    <div id="published-admin-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px"><p class="empty">connect the chart account admin to load published charts.</p></div>
   </section>
   <section class="section" id="pages">
     <div class="heading-row"><div><h1>page manager</h1><p class="subtitle">publish custom HTML, CSS and JavaScript pages to speedy.place.</p></div><button class="button" id="new-page">＋ create page</button></div>
@@ -105,6 +127,15 @@ h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:650}.subtitle{
     <p>enter your Cloudflare Worker admin key. it is kept in this tab's memory and is not saved to local storage.</p>
     <label for="admin-key-input">admin key</label><input class="field" id="admin-key-input" type="password" autocomplete="off" placeholder="enter admin key">
     <div class="modal-actions"><button class="button secondary" id="key-cancel">cancel</button><button class="button" id="key-save">connect</button></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="account-admin-modal">
+  <div class="modal">
+    <h2>chart account admin</h2>
+    <p>sign in with the admin username and your Cloudflare <code>SPEEDY_ADMIN_KEY</code>. this creates a secure admin session on api.speedy.place.</p>
+    <label for="account-admin-username">username</label><input class="field" id="account-admin-username" value="admin" autocomplete="username">
+    <label for="account-admin-password">admin key</label><input class="field" id="account-admin-password" type="password" autocomplete="current-password" placeholder="enter SPEEDY_ADMIN_KEY">
+    <div class="modal-actions"><button class="button secondary" id="account-admin-cancel">cancel</button><button class="button" id="account-admin-connect">connect</button></div>
   </div>
 </div>
 <div class="modal-backdrop" id="page-key-modal">
@@ -139,6 +170,10 @@ let pages = [];
 let editingPageSlug = null;
 let editingPageRoot = "pages";
 let toastTimer;
+const CHART_ACCOUNT_API = "https://api.speedy.place";
+let chartAdminConnected = false;
+let managedUsers = [];
+let managedCharts = [];
 
 const $ = id => document.getElementById(id);
 function showToast(message) {
@@ -155,9 +190,124 @@ function openSection(name) {
   history.replaceState(null, "", "#" + name);
   if (name === "knowledge" && adminKey) loadKnowledge();
   if (name === "pages" && pageAdminKey) loadPages();
+  if (name === "users" || name === "charts") loadChartAdminSection(name);
+  if (name === "published") loadAdminPublishedCharts();
 }
 document.querySelectorAll(".nav-item").forEach(b => b.addEventListener("click", () => openSection(b.dataset.section)));
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => openSection(b.dataset.go)));
+
+async function chartAdminRequest(path, options = {}) {
+  const response = await fetch(CHART_ACCOUNT_API + path, {
+    ...options, credentials: "include",
+    headers: { ...(options.body ? {"Content-Type":"application/json"} : {}), ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401 || response.status === 403) {
+    chartAdminConnected = false;
+    if (response.status === 401 || data.error === "admin_required") $("account-admin-modal").classList.add("show");
+    throw new Error(data.error === "admin_required" ? "this account does not have admin access" : (data.error || "admin session expired"));
+  }
+  if (!response.ok) throw new Error(data.error || `request failed (${response.status})`);
+  return data;
+}
+async function connectChartAdmin() {
+  const username = $("account-admin-username").value.trim();
+  const password = $("account-admin-password").value;
+  if (!username || !password) return showToast("enter the admin username and key");
+  const button = $("account-admin-connect");button.disabled = true;button.textContent = "checking...";
+  try {
+    const response = await fetch(CHART_ACCOUNT_API + "/api/admin/login", {
+      method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username,password})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "admin login failed");
+    chartAdminConnected = data.user?.role === "admin";
+    $("account-admin-password").value = "";
+    $("account-admin-modal").classList.remove("show");
+    showToast("chart account admin connected");
+    await loadChartAdminSection(document.querySelector(".nav-item.active")?.dataset.section || "users");
+  } catch(error) { showToast(error.message); }
+  finally { button.disabled = false;button.textContent = "connect"; }
+}
+$("account-admin-connect").addEventListener("click", connectChartAdmin);
+$("account-admin-password").addEventListener("keydown",e=>{if(e.key==="Enter")connectChartAdmin();});
+$("account-admin-cancel").addEventListener("click",()=>$("account-admin-modal").classList.remove("show"));
+async function loadChartAdminSection(section) {
+  if (!chartAdminConnected) {$("account-admin-modal").classList.add("show");return;}
+  try {
+    if(section==="users") await Promise.all([loadManagedUsers(),loadChartAdminStats()]);
+    if(section==="charts") await loadManagedCharts();
+    if(section==="published") await loadAdminPublishedCharts();
+  } catch(error) { showToast(error.message); }
+}
+async function loadChartAdminStats() {
+  const data=await chartAdminRequest("/api/admin/stats");
+  $("account-stat-users").textContent=data.users;
+  $("account-stat-charts").textContent=data.charts;
+  $("account-stat-sessions").textContent=data.active_sessions;
+}
+async function loadManagedUsers() {
+  $("users-body").innerHTML='<tr><td colspan="6" class="empty">loading accounts…</td></tr>';
+  const data=await chartAdminRequest("/api/admin/users");managedUsers=data.users||[];renderManagedUsers();
+}
+function renderManagedUsers() {
+  const query=$("user-search").value.trim().toLowerCase();
+  const rows=managedUsers.filter(user=>String(user.username).toLowerCase().includes(query));
+  $("user-count").textContent=rows.length+" of "+managedUsers.length+" accounts";
+  $("users-body").innerHTML=rows.length?rows.map(user=>`<tr>
+    <td><strong>${escapeHtml(user.username)}</strong><small style="display:block;color:var(--muted);margin-top:3px">${escapeHtml(user.id)}</small></td>
+    <td>${user.created_at?new Date(user.created_at).toLocaleDateString():"—"}</td>
+    <td>${Number(user.chart_count)||0}</td><td>${Number(user.active_sessions)||0}</td>
+    <td><span class="state-pill ${user.role==="banned"?"banned":""}">${user.role==="banned"?"banned":"active"}</span></td>
+    <td><div class="table-actions"><button class="small-button ${user.role==="banned"?"":"delete"}" data-user-toggle="${escapeHtml(user.id)}" data-next-role="${user.role==="banned"?"user":"banned"}">${user.role==="banned"?"unban":"ban"}</button></div></td>
+  </tr>`).join(""):'<tr><td colspan="6" class="empty">no matching accounts.</td></tr>';
+  $("users-body").querySelectorAll("[data-user-toggle]").forEach(button=>button.addEventListener("click",()=>changeManagedUserRole(button.dataset.userToggle,button.dataset.nextRole,button)));
+}
+async function changeManagedUserRole(id,role,button) {
+  const user=managedUsers.find(item=>item.id===id);if(!user)return;
+  const action=role==="banned"?"ban":"unban";
+  if(!confirm(`${action} @${user.username}?${role==="banned"?" this will revoke all active sessions.":""}`))return;
+  button.disabled=true;
+  try {
+    await chartAdminRequest("/api/admin/users/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({role})});
+    showToast("@"+user.username+" "+(role==="banned"?"banned":"unbanned"));
+    await Promise.all([loadManagedUsers(),loadChartAdminStats()]);
+  } catch(error){showToast(error.message);button.disabled=false;}
+}
+async function loadManagedCharts() {
+  $("admin-charts-body").innerHTML='<tr><td colspan="4" class="empty">loading charts…</td></tr>';
+  const data=await chartAdminRequest("/api/admin/charts");managedCharts=data.charts||[];renderManagedCharts();
+}
+async function loadAdminPublishedCharts(){
+  const host=$("published-admin-list");host.textContent="loading published charts…";
+  try{
+    const data=await chartAdminRequest("/api/admin/published-charts");const charts=data.charts||[];host.replaceChildren();
+    if(!charts.length){host.textContent="no charts have been published from the admin account yet.";return;}
+    charts.forEach(chart=>{
+      const card=document.createElement("div");card.className="card";card.style.padding="12px";
+      const img=document.createElement("img");img.src=chart.thumbnail_data_url;img.alt="thumbnail for "+chart.title;img.style.cssText="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px;background:#080d16";
+      const title=document.createElement("strong");title.textContent=chart.title;
+      const date=document.createElement("small");date.style.cssText="display:block;color:var(--muted);margin:5px 0 10px";date.textContent="updated "+(chart.updated_at?new Date(chart.updated_at).toLocaleString():"unknown");
+      const remove=document.createElement("button");remove.className="button secondary";remove.textContent="unpublish";remove.addEventListener("click",async()=>{
+        if(!confirm("unpublish "+chart.title+" from song selection?"))return;remove.disabled=true;
+        try{await chartAdminRequest("/api/admin/published-charts/"+encodeURIComponent(chart.id),{method:"DELETE"});card.remove();showToast("chart unpublished");if(!host.children.length)host.textContent="no charts have been published from the admin account yet.";}catch(error){showToast(error.message);remove.disabled=false;}
+      });
+      card.append(img,title,date,remove);host.appendChild(card);
+    });
+  }catch(error){host.textContent="could not load published charts: "+error.message;showToast(error.message);}
+}
+$("refresh-published-charts").addEventListener("click",loadAdminPublishedCharts);
+function renderManagedCharts() {
+  const query=$("admin-chart-search").value.trim().toLowerCase();
+  const rows=managedCharts.filter(chart=>(chart.title+" "+chart.username).toLowerCase().includes(query));
+  $("admin-chart-count").textContent=rows.length+" charts shown · "+managedCharts.length+" total (limit 500)";
+  $("admin-charts-body").innerHTML=rows.length?rows.map(chart=>`<tr><td><strong>${escapeHtml(chart.title||"untitled chart")}</strong><small style="display:block;color:var(--muted);margin-top:3px">${escapeHtml(chart.id)}</small></td><td>${escapeHtml(chart.username)}</td><td>${chart.created_at?new Date(chart.created_at).toLocaleString():"—"}</td><td>${chart.updated_at?new Date(chart.updated_at).toLocaleString():"—"}</td></tr>`).join(""):'<tr><td colspan="4" class="empty">no matching charts.</td></tr>';
+}
+$("refresh-users").addEventListener("click",()=>loadChartAdminSection("users"));
+$("refresh-admin-charts").addEventListener("click",()=>loadChartAdminSection("charts"));
+$("user-search").addEventListener("input",renderManagedUsers);
+$("admin-chart-search").addEventListener("input",renderManagedCharts);
 
 function showKeyModal() {
   $("admin-key-input").value = "";
