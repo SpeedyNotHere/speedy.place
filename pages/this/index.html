@@ -1120,10 +1120,29 @@
   const practiceSpeedEl=document.getElementById("practice-speed");
   let practiceMode=false;
   try{practiceSpeedEl.value=localStorage.getItem("speedyRhythmPracticeSpeed")||"1";}catch(_){}
-  // The media element is the source of truth at every speed. A separate
-  // performance/AudioContext clock drifts because it does not follow playbackRate.
+  // Interpolate between media-time updates with the high-resolution performance
+  // clock. Some browsers expose audio.currentTime in coarse steps, which makes
+  // notes visibly jump even while requestAnimationFrame is running at 60 fps.
+  let gameplayClockMediaAnchor=0,gameplayClockPerfAnchor=performance.now();
+  function resetGameplayClock(){
+    gameplayClockMediaAnchor=Number(audio.currentTime)||0;
+    gameplayClockPerfAnchor=performance.now();
+  }
   function gameplayClockNow() {
-    return Number(audio.currentTime)||0;
+    const actual=Number(audio.currentTime)||0;
+    if(audio.paused||audio.ended)return actual;
+    const now=performance.now();
+    const rate=Math.max(.01,Number(audio.playbackRate)||1);
+    const predicted=gameplayClockMediaAnchor+(now-gameplayClockPerfAnchor)/1000*rate;
+    const drift=actual-predicted;
+    // Re-anchor on seeks/stalls, but gently absorb ordinary media-clock rounding.
+    if(Math.abs(drift)>.16){
+      gameplayClockMediaAnchor=actual;
+      gameplayClockPerfAnchor=now;
+      return actual;
+    }
+    gameplayClockMediaAnchor+=drift*.035;
+    return Math.max(0,gameplayClockMediaAnchor+(now-gameplayClockPerfAnchor)/1000*rate);
   }
 
   let BPM = 162;
@@ -1621,6 +1640,7 @@ const blockGameContextMenu = event => {
     if("preservesPitch" in audio)audio.preservesPitch=true;if("mozPreservesPitch" in audio)audio.mozPreservesPitch=true;if("webkitPreservesPitch" in audio)audio.webkitPreservesPitch=true;
     audio.addEventListener("playing", () => {
       if (state !== "starting-audio") return;
+      resetGameplayClock();
       songStartedAt = gameplayClockNow() - elapsed;
       pausedTotal = 0;
       state = "playing";
