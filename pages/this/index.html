@@ -1393,6 +1393,20 @@ const blockGameContextMenu = event => {
   let sparks = [];
   let edgeTriangles = [];
   let lastSparkAt = -1;
+  let feverFrameCache=null;
+  function rebuildFeverFrameCache(){
+    if(!width||!height)return;
+    const layer=document.createElement("canvas");
+    layer.width=canvas.width;layer.height=canvas.height;
+    const layerCtx=layer.getContext("2d");
+    if(!layerCtx)return;
+    layerCtx.setTransform(dpr,0,0,dpr,0,0);
+    const edge=layerCtx.createLinearGradient(0,0,width,height);
+    edge.addColorStop(0,"#59d9ff");edge.addColorStop(.25,"#7cffc4");edge.addColorStop(.5,"#fff06b");edge.addColorStop(.75,"#ff8bd7");edge.addColorStop(1,"#a58bff");
+    layerCtx.save();layerCtx.strokeStyle=edge;layerCtx.lineWidth=3;layerCtx.shadowColor="rgba(183,139,255,.9)";layerCtx.shadowBlur=24;layerCtx.globalAlpha=.95;layerCtx.strokeRect(4,4,width-8,height-8);
+    layerCtx.shadowColor="rgba(89,217,255,.65)";layerCtx.shadowBlur=42;layerCtx.globalAlpha=.32;layerCtx.lineWidth=7;layerCtx.strokeRect(4,4,width-8,height-8);layerCtx.restore();
+    feverFrameCache=layer;
+  }
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -1411,6 +1425,7 @@ const blockGameContextMenu = event => {
     fieldLeft = (width - total) / 2;
     fieldRight = fieldLeft + total;
     laneX = [0,1,2].map(i => fieldLeft + laneWidth * (i + .5));
+    rebuildFeverFrameCache();
   }
   new ResizeObserver(resize).observe(stage);
   window.addEventListener("resize", resize);
@@ -2547,11 +2562,10 @@ const blockGameContextMenu = event => {
       if(potetoMode){
         ctx.strokeStyle="#78cfff";ctx.lineWidth=2;ctx.strokeRect(3,3,width-6,height-6);
       }else{
+        // Draw the full rainbow glow from a pre-rendered layer instead of
+        // recalculating large shadowBlur passes on every gameplay frame.
+        if(feverFrameCache)ctx.drawImage(feverFrameCache,0,0,width,height);
         const hue=(now/12)%360;
-        const edge=ctx.createLinearGradient(0,0,width,height);
-        edge.addColorStop(0,"#59d9ff");edge.addColorStop(.25,"#7cffc4");edge.addColorStop(.5,"#fff06b");edge.addColorStop(.75,"#ff8bd7");edge.addColorStop(1,"#a58bff");
-        ctx.save();ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.shadowColor="rgba(183,139,255,.9)";ctx.shadowBlur=24;ctx.globalAlpha=.95;ctx.strokeRect(4,4,width-8,height-8);
-        ctx.shadowColor="rgba(89,217,255,.65)";ctx.shadowBlur=42;ctx.globalAlpha=.32;ctx.lineWidth=7;ctx.strokeRect(4,4,width-8,height-8);ctx.restore();
         ctx.globalAlpha=.18;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=2;ctx.strokeRect(4,4,width-8,height-8);
       }
     }
