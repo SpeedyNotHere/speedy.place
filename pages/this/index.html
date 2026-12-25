@@ -1415,6 +1415,12 @@ const blockGameContextMenu = event => {
   new ResizeObserver(resize).observe(stage);
   window.addEventListener("resize", resize);
   resize();
+  // Allocate the canvas filter's compositor layer before gameplay, so fever
+  // activation does not pay the one-time GPU setup cost mid-song.
+  canvas.style.willChange="filter";
+  canvas.style.filter="saturate(1.32)";
+  void canvas.offsetWidth;
+  requestAnimationFrame(()=>{canvas.style.filter="";});
   preloadEffectPipelines();
 
   function gameTime() {
@@ -2463,8 +2469,10 @@ const blockGameContextMenu = event => {
     ctx.restore();
     drawFeverOverlay();
     const feverFlashAge=feverClockNow()-feverActivationFlickerAt;
-    const feverFlashOn=feverFlashAge>=0&&feverFlashAge<1600&&Math.floor(feverFlashAge/90)%2===0;
-    const feverFilter=feverFlashOn?"saturate(1.9)":"";
+    const feverFlashFrame=Math.floor(feverFlashAge/28);
+    const feverFlashOn=feverFlashAge>=0&&feverFlashAge<1550&&feverFlashFrame%2===0;
+    const feverStrength=feverFlashOn?Math.pow(1-feverFlashAge/1550,1.35):0;
+    const feverFilter=feverFlashOn?"saturate("+(1+0.32*feverStrength)+")":"";
     if(canvas.style.filter!==feverFilter)canvas.style.filter=feverFilter;
     // 50 distinct 17ms frames: alternate red flashes with clear frames.
     // Quadratic fade keeps the red stronger initially, then eases smoothly to zero.
@@ -2539,10 +2547,12 @@ const blockGameContextMenu = event => {
       if(potetoMode){
         ctx.strokeStyle="#78cfff";ctx.lineWidth=2;ctx.strokeRect(3,3,width-6,height-6);
       }else{
-        // Keep the fever frame cheap: large animated canvas shadows caused a
-        // noticeable render spike on integrated graphics.
-        ctx.strokeStyle=(Math.floor(now/120)%2)?"#59d9ff":"#ff8bd7";
-        ctx.lineWidth=3;ctx.globalAlpha=.9;ctx.strokeRect(4,4,width-8,height-8);
+        const hue=(now/12)%360;
+        const edge=ctx.createLinearGradient(0,0,width,height);
+        edge.addColorStop(0,"#59d9ff");edge.addColorStop(.25,"#7cffc4");edge.addColorStop(.5,"#fff06b");edge.addColorStop(.75,"#ff8bd7");edge.addColorStop(1,"#a58bff");
+        ctx.save();ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.shadowColor="rgba(183,139,255,.9)";ctx.shadowBlur=24;ctx.globalAlpha=.95;ctx.strokeRect(4,4,width-8,height-8);
+        ctx.shadowColor="rgba(89,217,255,.65)";ctx.shadowBlur=42;ctx.globalAlpha=.32;ctx.lineWidth=7;ctx.strokeRect(4,4,width-8,height-8);ctx.restore();
+        ctx.globalAlpha=.18;ctx.strokeStyle="hsl("+hue+" 100% 65%)";ctx.lineWidth=2;ctx.strokeRect(4,4,width-8,height-8);
       }
     }
     const barPulse=active?(0.78+0.18*(0.5+0.5*Math.sin(now/105))):1;
@@ -2553,7 +2563,7 @@ const blockGameContextMenu = event => {
       else{
         const g=ctx.createLinearGradient(0,barY+barH,0,barY);
         g.addColorStop(0,"#59d9ff");g.addColorStop(.25,"#7cffc4");g.addColorStop(.5,"#fff06b");g.addColorStop(.75,"#ff8bd7");g.addColorStop(1,"#a58bff");
-        ctx.fillStyle=g;ctx.shadowBlur=active?4:2;
+        ctx.fillStyle=g;ctx.shadowColor="#b9a2ff";ctx.shadowBlur=active?20:8;
       }
       ctx.fillRect(barX-8,barY+barH*(1-value),barW+20,barH*value+8);ctx.restore();
     }
